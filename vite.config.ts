@@ -50,6 +50,8 @@ export default defineConfig(() => {
                 // PDF/chart: lazy-loaded, tách riêng
                 if (id.includes('pdfjs-dist') || id.includes('pdf-lib') || id.includes('jspdf')) return 'vendor-pdf';
                 if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-')) return 'vendor-charts';
+                // three.js (~600KB): chỉ trang Sơ đồ kệ dùng → tách riêng, lazy-load
+                if (id.includes('/node_modules/three/')) return 'vendor-three';
                 // Supabase: tách riêng để cache độc lập
                 if (id.includes('@supabase')) return 'vendor-supabase';
                 // Icons: tách riêng (thường không đổi)

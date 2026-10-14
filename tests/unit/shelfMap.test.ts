@@ -1,0 +1,150 @@
+import { describe, it, expect } from 'vitest';
+import {
+  buildShelfInventory,
+  colorHexForName,
+  parseShelfLocation,
+  splitSku,
+  stockStatus,
+  storeTotals,
+} from '../../src/lib/shelfMap';
+import { STORE_SHELVES } from '../../constants/shelfLayout';
+import type { POSProduct } from '../../types';
+
+function product(over: Partial<POSProduct>): POSProduct {
+  return {
+    id: over.sku || Math.random().toString(36).slice(2),
+    sku: 'X',
+    name: 'Hàng test',
+    categoryId: 'Dép mủ nữ',
+    categoryPath: 'Dép >> Dép mủ nữ',
+    importPrice: 0,
+    salePrice: 0,
+    stock: 0,
+    minStock: 0,
+    unit: 'Đôi',
+    status: 'Active',
+    ...over,
+  };
+}
+
+describe('stockStatus', () => {
+  it('chia theo quy tắc 5 đôi một mã', () => {
+    expect(stockStatus(5)).toBe('ok');
+    expect(stockStatus(4)).toBe('ok');
+    expect(stockStatus(3)).toBe('warn');
+    expect(stockStatus(2)).toBe('bad');
+    expect(stockStatus(1)).toBe('bad');
+    expect(stockStatus(0)).toBe('out');
+    expect(stockStatus(-2)).toBe('out');
+  });
+});
+
+describe('parseShelfLocation', () => {
+  it.each([
+    ['K5-A', 'K5', 'A'],
+    ['K05B', 'K5', 'B'],
+    ['Kệ 5 mặt B', 'K5', 'B'],
+    ['kệ 12', 'K12', 'X'],
+    ['5a', 'K5', 'A'],
+    ['KT5', 'KT5', 'X'],
+    ['Kệ tường 9', 'KT9', 'X'],
+    ['T1', 'T1', 'X'],
+    ['Kệ treo 3', 'T3', 'X'],
+    ['ĐĐ1', 'DD1', 'X'],
+    ['Khu đổ đống 2', 'DD2', 'X'],
+    ['Tủ 3', 'TU3', 'X'],
+    ['K6-A, K7-B', 'K6', 'A'],
+  ])('%s → %s mặt %s', (raw, shelfId, side) => {
+    expect(parseShelfLocation(raw)).toEqual({ shelfId, side });
+  });
+
+  it('trả null khi không nhận ra', () => {
+    expect(parseShelfLocation('')).toBeNull();
+    expect(parseShelfLocation(null)).toBeNull();
+    expect(parseShelfLocation('Kho sau')).toBeNull();
+  });
+});
+
+describe('splitSku', () => {
+  it('tách mẫu, màu, size', () => {
+    expect(splitSku('PS123-DEN')).toEqual({ modelCode: 'PS123', colorCode: 'DEN', sizeCode: null });
+    expect(splitSku('PS123-DEN-38')).toEqual({ modelCode: 'PS123', colorCode: 'DEN', sizeCode: '38' });
+    expect(splitSku('PS123-38')).toEqual({ modelCode: 'PS123', colorCode: null, sizeCode: '38' });
+    expect(splitSku('SP012439')).toEqual({ modelCode: 'SP012439', colorCode: null, sizeCode: null });
+  });
+});
+
+describe('colorHexForName', () => {
+  it('nhận tên màu có dấu và không dấu', () => {
+    expect(colorHexForName('Đen')).toBe(colorHexForName('DEN'));
+    expect(colorHexForName('Xanh dương')).toBe('#3c6db4');
+    expect(colorHexForName('XANH-REU')).toBe('#5f7d4a');
+    expect(colorHexForName('Màu lạ')).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe('buildShelfInventory', () => {
+  it('gom mã theo kệ, mặt, mẫu và màu', () => {
+    const inv = buildShelfInventory(
+      [
+        product({ sku: 'PS123-DEN', stock: 5, location: 'K5-A' }),
+        product({ sku: 'PS123-TRANG', stock: 2, location: 'K5-A' }),
+        product({ sku: 'PS200-KEM', stock: 3, location: 'K5-B' }),
+        product({ sku: 'PS300-DEN', stock: 4 }), // chưa gán
+        product({ sku: 'PS400-DEN', stock: 4, location: 'Kho sau' }), // không nhận ra
+        product({ sku: 'PS500-DEN', stock: 4, location: 'K5-A', status: 'Inactive' }), // bỏ qua
+      ],
+      STORE_SHELVES
+    );
+    const k5 = inv.shelves.K5;
+    expect(k5.sides.A!.models).toHaveLength(1);
+    const model = k5.sides.A!.models[0];
+    expect(model.code).toBe('PS123');
+    expect(model.total).toBe(7);
+    expect(model.colors.map(c => [c.label, c.qty, c.status])).toEqual([
+      ['DEN', 5, 'ok'],
+      ['TRANG', 2, 'bad'],
+    ]);
+    expect(k5.sides.A!.summary).toMatchObject({ ma: 2, ok: 1, bad: 1, need: 1, level: 'warn' });
+    expect(k5.sides.B!.summary).toMatchObject({ ma: 1, warn: 1, level: 'bad' });
+    expect(k5.sides.X).toBeUndefined();
+    expect(inv.unassigned).toBe(1);
+    expect(inv.unrecognized).toEqual({ 'Kho sau': 1 });
+    expect(inv.placed).toBe(3);
+  });
+
+  it('gom hàng cùng loại KiotViet theo hàng cha và lấy vị trí của hàng cha', () => {
+    const parent = product({ id: 'p1', sku: '__PARENT__SP0001', name: 'Dép kẹp da nam 01', isParent: true, location: 'K25-B' });
+    const inv = buildShelfInventory(
+      [
+        parent,
+        product({ id: 'c1', sku: 'SP0001', parentId: 'p1', stock: 4, variantAttributes: { 'Màu sắc': 'Đen', Size: '40' } }),
+        product({ id: 'c2', sku: 'SP0002', parentId: 'p1', stock: 1, variantAttributes: { 'Màu sắc': 'Đen', Size: '41' } }),
+        product({ id: 'c3', sku: 'SP0003', parentId: 'p1', stock: 1, variantAttributes: { 'Màu sắc': 'Nâu' } }),
+      ],
+      STORE_SHELVES
+    );
+    const side = inv.shelves.K25.sides.B!;
+    expect(side.models).toHaveLength(1);
+    expect(side.models[0]).toMatchObject({ code: 'SP0001', name: 'Dép kẹp da nam 01', total: 6 });
+    const den = side.models[0].colors.find(c => c.label === 'Đen')!;
+    expect(den.qty).toBe(5);
+    expect(den.sizes).toEqual([
+      { label: '40', qty: 4 },
+      { label: '41', qty: 1 },
+    ]);
+    expect(den.status).toBe('ok');
+  });
+
+  it('kệ chỉ đếm số lượng không xét đủ size, kệ trống là empty', () => {
+    const inv = buildShelfInventory([product({ sku: 'VO-01', stock: 20, location: 'T1' })], STORE_SHELVES);
+    expect(inv.shelves.T1.sides.X!.summary.level).toBe('qty');
+    expect(inv.shelves.K8.sides.A!.summary.level).toBe('empty');
+    expect(storeTotals(inv).ma).toBe(0); // kệ treo không tính vào tổng đủ size
+  });
+
+  it('hàng ghi kệ đôi nhưng thiếu mặt nằm ở nhóm X', () => {
+    const inv = buildShelfInventory([product({ sku: 'PS9-DEN', stock: 5, location: 'Kệ 3' })], STORE_SHELVES);
+    expect(inv.shelves.K3.sides.X!.models).toHaveLength(1);
+  });
+});

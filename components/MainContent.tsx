@@ -58,6 +58,7 @@ const ShippingOrders = React.lazy(() => import('./orders/ShippingOrders'));
 const PurchaseInvoices = React.lazy(() => import('./orders/PurchaseInvoices'));
 const GoodsInternalUse = React.lazy(() => import('./inventory/GoodsInternalUse'));
 const GoodsDisposal = React.lazy(() => import('./inventory/GoodsDisposal'));
+const ShelfMapPage = React.lazy(() => import('./shelf-map/ShelfMapPage'));
 const AnalysisContainer = React.lazy(() => import('./analysis/AnalysisContainer'));
 const CashLedgerPage = React.lazy(() => import('./finance/CashLedgerPage'));
 const EndOfDayReportPage = React.lazy(() => import('./reports/EndOfDayReportPage'));
@@ -768,6 +769,8 @@ const MainContent: React.FC<MainContentProps> = ({
             onUpdateSurgical={updateSurgical}
           />
         );
+      case 'shelf-map':
+        return <ShelfMapPage products={data.posProducts || []} isDataReady={isDataReady} />;
       case 'goods-disposal':
         return (
           <GoodsDisposal

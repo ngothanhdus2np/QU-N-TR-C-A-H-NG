@@ -7,6 +7,14 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 SHELF-MAP-01 — Sơ đồ kệ: hoàn thiện với dữ liệu thật *(trang đã có từ 2026-10-14)*
+
+> Trang `/shelf-map` đã chạy bằng `pos_products.location`. Còn chờ chủ cửa hàng:
+> 1. **Ghi cột Vị trí** cho hàng hoá theo dạng `K5-A`, `KT5`, `T1`, `DD1`, `TU3` (trên KiotViet rồi nhập lại, hoặc sửa trong CFO Brain) — trước khi ghi, sơ đồ trống.
+> 2. **Kệ 28 bị trùng số** trên bản vẽ (dãy trên cạnh Khu đổ đống 1 và góc dưới bên trái). Đang để kệ dãy trên là `K28-TREN`, không gán được hàng. Cần số mới → sửa `constants/shelfLayout.ts`.
+> 3. **Xác nhận ngưỡng**: mã còn 3 đôi đang xếp "Cảnh báo" (vàng); vớ/phụ kiện/đổ đống đang chỉ đếm số lượng.
+> 4. **Đối chiếu quy tắc mã**: logic gom mẫu giả định mã dạng `PS123-DEN` hoặc hàng cùng loại KiotViet. Nếu mã thật là dạng `SP0xxxxx` không có hàng cha, mỗi mã sẽ thành 1 mẫu riêng — cần xem file KiotViet thật để chỉnh `splitSku()`.
+
 ### [x] 🟡 ORDERS-EDIT-01 — Sửa hóa đơn trong POS (mở đơn cũ để đổi sản phẩm/số lượng/giá) *(xong 2026-07-03)*
 
 > Nút "Sửa trong POS" ở trang Hóa đơn — mở lại đơn vào máy tính tiền, sửa xong lưu đè đúng id cũ (hoàn tồn kho + trừ/cộng doanh thu + tính lại doanh số NV, không nhân đôi lịch sử). Theo quyết định user: không giới hạn quyền/ngày, chưa xử lý riêng đơn có phiếu trả hàng liên kết (rủi ro đã ghi). Chưa hỗ trợ sửa đơn trả/đổi hàng. Chi tiết HISTORY.md.

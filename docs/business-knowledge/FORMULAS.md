@@ -847,3 +847,37 @@ cùng ranh giới với `edit_pos_order_tx`.
 Với luồng này, **TXN-RPC-01 hoàn tất toàn bộ 4 luồng** (xóa đơn, hủy phiếu trả,
 sửa đơn, tạo đơn) — không còn luồng POS nào dùng chuỗi nhiều lời gọi mạng +
 rollback thủ công phía client.
+
+## 12. SƠ ĐỒ KỆ — TÌNH TRẠNG ĐỦ SIZE THEO MẶT KỆ — thêm 2026-10-14
+
+**Source**: `src/lib/shelfMap.ts` (`stockStatus`, `parseShelfLocation`, `splitSku`, `buildShelfInventory`, `summarizeSide`, `storeTotals`). Bố trí kệ: `constants/shelfLayout.ts`. Trang: `components/shelf-map/ShelfMapPage.tsx` (tab `shelf-map`).
+
+**Nguồn dữ liệu**: bảng `pos_products` — cột `stock` (tồn kho, nhập từ KiotViet hoặc cập nhật qua POS) và `location` (cột "Vị trí" của KiotViet, cột 24 khi import; hoặc sửa ở form Hàng hoá). Chỉ tính mã `status = 'Active'`, không phải hàng cha (`is_parent`/`__PARENT__`), không phải Dịch vụ. Biến thể trống vị trí → lấy `location` của hàng cha.
+
+**Vị trí → kệ** (`parseShelfLocation`, bỏ dấu, không phân biệt hoa thường, lấy vị trí đầu nếu có nhiều):
+- `K5-A` / `K05A` / `Kệ 5 mặt A` / `5A` → kệ đôi 5, mặt A (bên trái bản vẽ); `-B` → mặt B (bên phải); không ghi mặt → nhóm "Chưa ghi mặt"
+- `KT5` / `Kệ tường 5` → kệ tường; `T1` / `Kệ treo 1` → kệ treo; `DD1` / `Đổ đống 1` → khu đổ đống; `TU3` / `Tủ 3` → tủ
+- Không khớp kệ nào trong `STORE_SHELVES` → đếm vào "Vị trí không khớp"
+
+**Gom mẫu / màu**:
+- Hàng cùng loại KiotViet (`parentId`) → 1 mẫu; màu = thuộc tính có tên chứa "Màu"/"Color"; size = thuộc tính "Size"/"Số"/"Cỡ"
+- Mã độc lập → tách theo dấu gạch: `PS123-DEN` → mẫu PS123, màu DEN; `PS123-DEN-38` → thêm size 38; mã không có gạch (vd `SP012439`) → mỗi mã là 1 mẫu
+- Số lượng của 1 màu = Σ max(0, stock) các mã cùng màu (cộng dồn các size)
+
+**Tình trạng 1 màu** (mỗi mã nhập 5 đôi = 1 dãy size):
+```
+qty ≥ 4  → Đủ size
+qty = 3  → Cảnh báo
+qty 1–2  → Lẻ size (cần nhập)
+qty ≤ 0  → Hết
+```
+
+**Tình trạng 1 mặt kệ**:
+```
+Tỷ lệ đủ size = số màu Đủ size / tổng số màu trên mặt kệ
+≥ 60%  → xanh · 35–60% → vàng · < 35% → đỏ
+Mã cần nhập = số màu Lẻ size + số màu Hết
+```
+Kệ có `qtyOnly` (kệ treo vớ, kệ 29 lót giày, khu đổ đống, tủ 3) chỉ cộng số lượng, không xét đủ size, không tính vào tổng "Mã còn đủ size" toàn cửa hàng.
+
+**Lưu ý**: ngưỡng 4/3/1–2 và 60%/35% nằm ở `SHELF_STOCK_RULES`. Ngưỡng "3 đôi = cảnh báo" đang chờ chủ cửa hàng xác nhận.

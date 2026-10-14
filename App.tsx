@@ -195,7 +195,8 @@ const App: React.FC = () => {
     activeTab.startsWith('payroll-') ||
     activeTab === 'shopee-revenue' ||
     activeTab === 'delivery-partners' ||
-    activeTab === 'shipping-orders';
+    activeTab === 'shipping-orders' ||
+    activeTab === 'shelf-map';
 
   return (
     <AuthGate>
