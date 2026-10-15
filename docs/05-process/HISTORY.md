@@ -3,6 +3,15 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-15 — Sơ đồ kệ: thêm bản 2D + nút chuyển 2D ⇄ 3D
+
+- **Bản 2D** (`ShelfMap2D.tsx`, SVG theo đúng toạ độ bản vẽ): ô kệ tô màu theo tình trạng từng mặt (kệ đôi chia nửa A/B, Khu đổ đống 1 chia dép nam/nữ + dải mặt ngoài Kệ 30), đồ trang trí (bàn tính tiền, tủ, Ông Địa, ghế, gương, loa). Chạm nửa kệ → mở đúng mặt đó, sơ đồ phóng mượt tới kệ, viền đỏ nhấp nháy, các kệ khác mờ đi. Kéo để di chuyển, chụm 2 ngón / lăn chuột để phóng to. Bấm phím Enter trên kệ cũng chọn được.
+- **Nút 2D | 3D** góc trên sơ đồ. Mặc định 2D (theo chủ cửa hàng chọn), nhớ lựa chọn theo từng máy (`localStorage` key `cfo_shelf_map_mode`, có try/catch). Đang chọn kệ nào thì chuyển chế độ vẫn giữ kệ đó.
+- **Bản 3D tải lười**: tách `ShelfMap3DView.tsx` + `React.lazy` → three.js chỉ tải khi bấm 3D (đã kiểm tra: mở trang ở 2D không tải three). Máy không có WebGL tự về 2D, nút 3D bị khoá kèm thông báo.
+- Tách `LEVEL_HEX`/`capLevels` sang `shelfMapColors.ts` để bảng thông tin và bản 2D không kéo three.js vào bundle chính.
+- Kiểm tra: tsc sạch, 357 test pass (file payrollSyncMapping lỗi sẵn do thiếu SUPABASE_URL, không liên quan), build OK; thử chạm từng nửa kệ, Khu đổ đống 1, chuyển 2D→3D→2D giữ lựa chọn, lăn chuột + kéo, điện thoại 390px.
+- Files: `components/shelf-map/ShelfMap2D.tsx` (mới), `components/shelf-map/ShelfMap3DView.tsx` (mới), `components/shelf-map/shelfMapColors.ts` (mới), `components/shelf-map/ShelfMapPage.tsx`, `components/shelf-map/ShelfMapScene.ts`, `components/shelf-map/ShelfMapPanel.tsx`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
 ### 2026-10-15 — Sơ đồ kệ: sửa Kệ 28 trùng số → Kệ 30 + chia Khu đổ đống 1 (SHELF-MAP-01 mục 2)
 
 - Theo mô tả thực tế của chủ cửa hàng: kệ dài cạnh Khu đổ đống 1 (bản vẽ ghi nhầm "Kệ 28") có mặt trong là **Kệ 30 — giày đi làm nam** (`K30`, xét đủ size), mặt ngoài là **đổ đống dép nam**. Khu đổ đống 1 chia đôi dọc chiều dài: nửa ngoài **dép nam**, nửa trong **dép nữ**. Các phần nằm sát nhau, không có lối đi.

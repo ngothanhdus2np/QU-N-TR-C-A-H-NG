@@ -12,7 +12,7 @@ import {
   normalizeVi,
   storeTotals,
 } from '../../src/lib/shelfMap';
-import { LEVEL_HEX } from './ShelfMapScene';
+import { LEVEL_HEX } from './shelfMapColors';
 
 function kindLabel(shelf: ShelfDef): string {
   switch (shelf.kind) {

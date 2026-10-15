@@ -16,14 +16,9 @@ import {
   shelfFaces,
 } from '../../constants/shelfLayout';
 import type { ShelfInventory, ShelfSideInventory, SideKey, SideLevel, StoreShelfInventory } from '../../src/lib/shelfMap';
+import { LEVEL_HEX, capLevels } from './shelfMapColors';
 
-export const LEVEL_HEX: Record<SideLevel, string> = {
-  ok: '#2faa63',
-  warn: '#efb12a',
-  bad: '#e3484b',
-  qty: '#7f9cc4',
-  empty: '#c9ced5',
-};
+export { LEVEL_HEX, capLevels };
 
 const FONT = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
 const BRAND_RED = 0xe63329;
@@ -74,16 +69,6 @@ export interface ShelfMapSceneOptions {
 interface PickTarget {
   id: string;
   face?: SideKey;
-}
-
-/** Màu tình trạng theo từng mặt của khu (khu một mặt: 1 phần tử). */
-export function capLevels(inv: ShelfInventory | undefined, def: ShelfDef): SideLevel[] {
-  const faces = shelfFaces(def);
-  if (!faces.length) return [inv?.sides.X?.summary.level || 'empty'];
-  const levels = faces.map(f => inv?.sides[f.key]?.summary.level || 'empty');
-  const x = inv?.sides.X?.summary.level;
-  if (x && levels.every(l => l === 'empty')) return levels.map(() => x);
-  return levels;
 }
 
 function unionBox(list: ShelfBox[]): ShelfBox {
