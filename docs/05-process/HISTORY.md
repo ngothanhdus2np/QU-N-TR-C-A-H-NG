@@ -3,6 +3,14 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-15 — Sơ đồ kệ: sửa Kệ 28 trùng số → Kệ 30 + chia Khu đổ đống 1 (SHELF-MAP-01 mục 2)
+
+- Theo mô tả thực tế của chủ cửa hàng: kệ dài cạnh Khu đổ đống 1 (bản vẽ ghi nhầm "Kệ 28") có mặt trong là **Kệ 30 — giày đi làm nam** (`K30`, xét đủ size), mặt ngoài là **đổ đống dép nam**. Khu đổ đống 1 chia đôi dọc chiều dài: nửa ngoài **dép nam**, nửa trong **dép nữ**. Các phần nằm sát nhau, không có lối đi.
+- Đổ đống dép nam (nửa ngoài ĐĐ1 + mặt ngoài Kệ 30) **gộp chung 1 danh sách**, ghi vị trí `DD1-A`; dép nữ ghi `DD1-B`. Chạm vào phần dép nam nào trên sơ đồ 3D thì cả hai phần cùng sáng và hiện chung danh sách.
+- Kỹ thuật: thêm `faces` (mặt ghi vị trí riêng) + `extraParts` (phần trưng bày ở chỗ khác thuộc một mặt) vào `ShelfDef`; `shelfFaces()` thay cho các chỗ kiểm tra `kind === 'gondola'`; parser nhận `DD1-A`/`DD1-B`; cảnh 3D vẽ thùng chia đôi, vùng chạm theo từng nửa, khung chọn nhiều phần; khu đổ đống nhìn từ phía trong cửa hàng để chữ đọc xuôi. Bỏ `K28-TREN` và cảnh báo trùng số.
+- +6 unit test (27 test trong `shelfMap.test.ts`). Kiểm tra bằng dữ liệu mẫu trên desktop + điện thoại, chạm thử từng phần trên sơ đồ.
+- Files: `constants/shelfLayout.ts`, `src/lib/shelfMap.ts`, `components/shelf-map/ShelfMapScene.ts`, `components/shelf-map/ShelfMapPanel.tsx`, `components/shelf-map/ShelfMapPage.tsx`, `tests/unit/shelfMap.test.ts`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/TODO.md`, `docs/05-process/HISTORY.md`
+
 ### 2026-10-14 — Trang Sơ đồ kệ 3D (shelf-map)
 
 - **Trang mới "Sơ đồ kệ"** (Hàng hóa › Kho hàng, route `/shelf-map`): sơ đồ 3D cửa hàng dựng theo bản vẽ "Sơ đồ tủ kệ" (Kệ 1–29, Kệ tường 1–9, Kệ treo 1–5, Khu đổ đống 1–2, Tủ 3). Nắp mỗi kệ tô màu theo tình trạng đủ size của từng mặt (A trái / B phải). Chạm kệ → camera bay tới mặt kệ, tự ẩn các kệ đang che; bảng bên phải (điện thoại: bảng dưới) liệt kê mẫu, số đôi theo màu, size. Có ô tìm mẫu để biết nằm kệ nào, danh sách mặt kệ cần nhập nhiều nhất, thống kê mã chưa ghi vị trí / vị trí không khớp.

@@ -51,7 +51,11 @@ describe('parseShelfLocation', () => {
     ['T1', 'T1', 'X'],
     ['Kệ treo 3', 'T3', 'X'],
     ['ĐĐ1', 'DD1', 'X'],
+    ['DD1-A', 'DD1', 'A'],
+    ['Đổ đống 1 B', 'DD1', 'B'],
     ['Khu đổ đống 2', 'DD2', 'X'],
+    ['K30', 'K30', 'X'],
+    ['Kệ 30', 'K30', 'X'],
     ['Tủ 3', 'TU3', 'X'],
     ['K6-A, K7-B', 'K6', 'A'],
   ])('%s → %s mặt %s', (raw, shelfId, side) => {
@@ -141,6 +145,32 @@ describe('buildShelfInventory', () => {
     expect(inv.shelves.T1.sides.X!.summary.level).toBe('qty');
     expect(inv.shelves.K8.sides.A!.summary.level).toBe('empty');
     expect(storeTotals(inv).ma).toBe(0); // kệ treo không tính vào tổng đủ size
+  });
+
+  it('Khu đổ đống 1 tách dép nam (A) / dép nữ (B), Kệ 30 xét đủ size', () => {
+    const inv = buildShelfInventory(
+      [
+        product({ sku: 'DN1-DEN', stock: 12, location: 'DD1-A' }),
+        product({ sku: 'DN2-NAU', stock: 8, location: 'Đổ đống 1 A' }),
+        product({ sku: 'DU1-HONG', stock: 9, location: 'DD1-B' }),
+        product({ sku: 'GL1-DEN', stock: 5, location: 'K30' }),
+        product({ sku: 'GL2-NAU', stock: 2, location: 'Kệ 30' }),
+      ],
+      STORE_SHELVES
+    );
+    const dd1 = inv.shelves.DD1;
+    expect(dd1.sides.A!.summary).toMatchObject({ models: 2, pairs: 20, level: 'qty' });
+    expect(dd1.sides.B!.summary).toMatchObject({ models: 1, pairs: 9, level: 'qty' });
+    expect(dd1.sides.X).toBeUndefined();
+    const k30 = inv.shelves.K30.sides.X!;
+    expect(k30.summary).toMatchObject({ ma: 2, ok: 1, bad: 1, level: 'warn' });
+    expect(inv.unrecognized).toEqual({});
+  });
+
+  it('không còn kệ trùng số 28', () => {
+    expect(STORE_SHELVES.filter(s => s.name === 'Kệ 28')).toHaveLength(1);
+    expect(STORE_SHELVES.some(s => s.warn)).toBe(false);
+    expect(new Set(STORE_SHELVES.map(s => s.id)).size).toBe(STORE_SHELVES.length);
   });
 
   it('hàng ghi kệ đôi nhưng thiếu mặt nằm ở nhóm X', () => {

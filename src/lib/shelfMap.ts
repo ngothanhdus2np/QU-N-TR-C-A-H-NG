@@ -3,7 +3,7 @@
 // Công thức được ghi lại ở docs/business-knowledge/FORMULAS.md (mục "Sơ đồ kệ").
 
 import type { POSProduct } from '../../types';
-import type { ShelfDef } from '../../constants/shelfLayout';
+import { shelfFaces, type ShelfDef } from '../../constants/shelfLayout';
 
 /* ───────────── Quy tắc tình trạng ───────────── */
 
@@ -57,7 +57,7 @@ export interface ParsedLocation {
 /**
  * Đọc chuỗi "Vị trí" của hàng hoá thành mã kệ trong STORE_SHELVES.
  * Chấp nhận: "K5-A", "K05A", "Kệ 5 mặt B", "5B", "KT5", "Kệ tường 5", "T1", "Kệ treo 1",
- * "DD1", "Đổ đống 2", "TU3", "Tủ 3". Có nhiều vị trí (cách nhau bằng , ; /) → lấy vị trí đầu.
+ * "DD1-A", "Đổ đống 1 B", "DD2", "TU3", "Tủ 3". Có nhiều vị trí (cách nhau bằng , ; /) → lấy vị trí đầu.
  * Trả null nếu không nhận ra.
  */
 export function parseShelfLocation(raw: string | null | undefined): ParsedLocation | null {
@@ -72,8 +72,8 @@ export function parseShelfLocation(raw: string | null | undefined): ParsedLocati
   if (m) return { shelfId: `KT${Number(m[1])}`, side: 'X' };
   m = s.match(/^(?:KETREO|TREO|T)0*(\d+)$/);
   if (m) return { shelfId: `T${Number(m[1])}`, side: 'X' };
-  m = s.match(/^(?:KHUDODONG|DODONG|DD)0*(\d+)$/);
-  if (m) return { shelfId: `DD${Number(m[1])}`, side: 'X' };
+  m = s.match(/^(?:KHUDODONG|DODONG|DD)0*(\d+)([AB])?$/);
+  if (m) return { shelfId: `DD${Number(m[1])}`, side: (m[2] as SideKey | undefined) || 'X' };
   m = s.match(/^TU0*(\d+)$/);
   if (m) return { shelfId: `TU${Number(m[1])}`, side: 'X' };
   m = s.match(/^(?:KE|K)?0*(\d+)([AB])?$/);
@@ -291,7 +291,8 @@ export function buildShelfInventory(products: POSProduct[], shelves: ShelfDef[])
       result.unrecognized[rawLoc] = (result.unrecognized[rawLoc] || 0) + 1;
       continue;
     }
-    const side: SideKey = shelf.kind === 'gondola' ? loc.side : 'X';
+    const faceKeys = shelfFaces(shelf).map(f => f.key as SideKey);
+    const side: SideKey = faceKeys.includes(loc.side) ? loc.side : 'X';
     result.placed++;
 
     const parts = splitSku(p.sku);
@@ -329,7 +330,8 @@ export function buildShelfInventory(products: POSProduct[], shelves: ShelfDef[])
   for (const shelf of shelves) {
     const sides = buckets.get(shelf.id);
     const inv: ShelfInventory = { shelf, sides: {} };
-    const keys: SideKey[] = shelf.kind === 'gondola' ? ['A', 'B', 'X'] : ['X'];
+    const faceKeys = shelfFaces(shelf).map(f => f.key as SideKey);
+    const keys: SideKey[] = [...faceKeys, 'X'];
     for (const key of keys) {
       const models = [...(sides?.get(key)?.values() || [])];
       for (const m of models) {
@@ -342,8 +344,8 @@ export function buildShelfInventory(products: POSProduct[], shelves: ShelfDef[])
         m.needCount = m.colors.filter(c => c.status === 'bad' || c.status === 'out').length;
       }
       models.sort((a, b) => b.needCount - a.needCount || a.code.localeCompare(b.code, 'vi', { numeric: true }));
-      // Kệ đôi luôn có A và B (kể cả trống); X chỉ khi có hàng chưa ghi mặt
-      if (key === 'X' && shelf.kind === 'gondola' && !models.length) continue;
+      // Khu nhiều mặt luôn có đủ các mặt (kể cả trống); X chỉ khi có hàng chưa ghi mặt
+      if (key === 'X' && faceKeys.length && !models.length) continue;
       inv.sides[key] = { side: key, models, summary: summarizeSide(models, !!shelf.qtyOnly) };
     }
     result.shelves[shelf.id] = inv;

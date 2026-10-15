@@ -13,6 +13,7 @@ import {
   STORE_WALLS,
   STORE_YARD,
   ShelfDef,
+  shelfFaces,
 } from '../../constants/shelfLayout';
 import type { ShelfInventory, ShelfSideInventory, SideKey, SideLevel, StoreShelfInventory } from '../../src/lib/shelfMap';
 
@@ -65,19 +66,40 @@ interface CameraView {
 }
 
 export interface ShelfMapSceneOptions {
-  onPick: (shelfId: string) => void;
-  onHover: (shelfId: string | null, clientX: number, clientY: number) => void;
+  /** face: mặt được chạm (chỉ có với khu chia mặt như Khu đổ đống 1) */
+  onPick: (shelfId: string, face?: SideKey) => void;
+  onHover: (shelfId: string | null, clientX: number, clientY: number, face?: SideKey) => void;
 }
 
-/** Màu tình trạng hiển thị cho mặt A/B của kệ (kệ một mặt: 1 phần tử). */
+interface PickTarget {
+  id: string;
+  face?: SideKey;
+}
+
+/** Màu tình trạng theo từng mặt của khu (khu một mặt: 1 phần tử). */
 export function capLevels(inv: ShelfInventory | undefined, def: ShelfDef): SideLevel[] {
-  if (!inv) return def.kind === 'gondola' ? ['empty', 'empty'] : ['empty'];
-  if (def.kind !== 'gondola') return [inv.sides.X?.summary.level || 'empty'];
-  const a = inv.sides.A?.summary.level || 'empty';
-  const b = inv.sides.B?.summary.level || 'empty';
-  const x = inv.sides.X?.summary.level;
-  if (a === 'empty' && b === 'empty' && x) return [x, x];
-  return [a, b];
+  const faces = shelfFaces(def);
+  if (!faces.length) return [inv?.sides.X?.summary.level || 'empty'];
+  const levels = faces.map(f => inv?.sides[f.key]?.summary.level || 'empty');
+  const x = inv?.sides.X?.summary.level;
+  if (x && levels.every(l => l === 'empty')) return levels.map(() => x);
+  return levels;
+}
+
+function unionBox(list: ShelfBox[]): ShelfBox {
+  if (list.length === 1) return list[0];
+  const minX = Math.min(...list.map(b => b.cx - b.sx / 2));
+  const maxX = Math.max(...list.map(b => b.cx + b.sx / 2));
+  const minZ = Math.min(...list.map(b => b.cz - b.sz / 2));
+  const maxZ = Math.max(...list.map(b => b.cz + b.sz / 2));
+  return { cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, sx: maxX - minX, sz: maxZ - minZ, h: Math.max(...list.map(b => b.h)) };
+}
+
+/** Nửa khu thuộc một mặt (khu đổ đống chia đôi theo chiều dài; A nằm phía `normal`). */
+function halfBox(b: ShelfBox, normal: [number, number], face: SideKey): ShelfBox {
+  const sign = face === 'B' ? -1 : 1;
+  if (normal[0] !== 0) return { ...b, cx: b.cx + (sign * normal[0] * b.sx) / 4, sx: b.sx / 2 };
+  return { ...b, cz: b.cz + (sign * normal[1] * b.sz) / 4, sz: b.sz / 2 };
 }
 
 export class ShelfMapScene {
@@ -88,6 +110,7 @@ export class ShelfMapScene {
   private dynamic = new THREE.Group();
   private hits: THREE.Mesh[] = [];
   private boxes = new Map<string, ShelfBox>();
+  private defs = new Map<string, ShelfDef>();
   /** Nhóm chứa toàn bộ hình của từng kệ — để ẩn kệ đang che khi zoom vào một kệ */
   private roots = new Map<string, THREE.Group>();
   /** Đồ trang trí gắn với kệ (gương soi ở đầu kệ) — ẩn/hiện cùng kệ */
@@ -95,8 +118,9 @@ export class ShelfMapScene {
   private tmpRay = new THREE.Ray();
   private tmpBox = new THREE.Box3();
   private tmpHit = new THREE.Vector3();
-  private selPlane: THREE.Mesh;
-  private selEdges: THREE.LineSegments;
+  /** Khung chọn — có thể sáng nhiều phần cùng lúc (khu đổ đống dép nam gồm 2 chỗ) */
+  private selPlanes: THREE.Mesh[] = [];
+  private selEdgeList: THREE.LineSegments[] = [];
   private selMat: THREE.MeshBasicMaterial;
   private anim: { p0: THREE.Vector3; t0: THREE.Vector3; p1: THREE.Vector3; t1: THREE.Vector3; start: number; dur: number } | null = null;
   private resizeObs: ResizeObserver;
@@ -165,16 +189,20 @@ export class ShelfMapScene {
     this.scene.add(this.dynamic);
 
     this.selMat = new THREE.MeshBasicMaterial({ color: BRAND_RED, transparent: true, opacity: 0.28, depthWrite: false });
-    this.selPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.selMat);
-    this.selPlane.rotation.x = -Math.PI / 2;
-    this.selPlane.visible = false;
-    this.scene.add(this.selPlane);
-    this.selEdges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
-      new THREE.LineBasicMaterial({ color: BRAND_RED })
-    );
-    this.selEdges.visible = false;
-    this.scene.add(this.selEdges);
+    const selGeo = new THREE.PlaneGeometry(1, 1);
+    const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    const edgeMat = new THREE.LineBasicMaterial({ color: BRAND_RED });
+    for (let i = 0; i < 3; i++) {
+      const plane = new THREE.Mesh(selGeo, this.selMat);
+      plane.rotation.x = -Math.PI / 2;
+      plane.visible = false;
+      this.scene.add(plane);
+      this.selPlanes.push(plane);
+      const edges = new THREE.LineSegments(edgeGeo, edgeMat);
+      edges.visible = false;
+      this.scene.add(edges);
+      this.selEdgeList.push(edges);
+    }
 
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointerup', this.onPointerUp);
@@ -200,6 +228,7 @@ export class ShelfMapScene {
       root.name = def.id;
       this.dynamic.add(root);
       this.roots.set(def.id, root);
+      this.defs.set(def.id, def);
       const instances: { m: THREE.Matrix4; c: THREE.Color }[] = [];
       const box =
         def.kind === 'hang'
@@ -222,26 +251,27 @@ export class ShelfMapScene {
         items.receiveShadow = true;
         root.add(items);
       }
-      const hit = new THREE.Mesh(this.shared.box, this.shared.hit);
-      hit.scale.set(box.sx + 0.3, box.h + 0.6, box.sz + 0.3);
-      hit.position.set(box.cx, (box.h + 0.6) / 2, box.cz);
-      hit.userData.id = def.id;
-      this.dynamic.add(hit);
-      this.hits.push(hit);
+      const faces = shelfFaces(def);
+      if (def.kind === 'bin' && faces.length) {
+        // Khu đổ đống chia mặt: mỗi nửa một vùng chạm riêng, cộng các phần phụ (vd mặt ngoài Kệ 30)
+        faces.forEach(f => this.addHit(halfBox(box, def.normal, f.key), 0.15, { id: def.id, face: f.key }));
+        def.extraParts?.forEach(part => this.addHit({ ...rinfo(part.rect), h: box.h }, 0.15, { id: def.id, face: part.face }));
+      } else {
+        this.addHit(box, 0.3, { id: def.id });
+      }
     }
-    if (this.current) this.placeSelection(this.current.id);
+    if (this.current) this.placeSelection(this.current.id, this.current.side);
   }
 
   focusShelf(id: string, side: SideKey, def: ShelfDef) {
     this.current = { id, side };
-    this.placeSelection(id);
+    this.placeSelection(id, side);
     this.applyView(this.shelfView(def, side), false);
   }
 
   showOverview() {
     this.current = null;
-    this.selPlane.visible = false;
-    this.selEdges.visible = false;
+    this.hideSelection();
     this.roots.forEach(r => (r.visible = true));
     this.attachments.forEach(list => list.forEach(a => (a.visible = true)));
     this.applyView(this.overviewView(), false);
@@ -290,7 +320,7 @@ export class ShelfMapScene {
     }
     this.controls.update();
     if (this.current && this.currentDef) this.updateOcclusion(this.currentDef, this.current.side);
-    if (this.selPlane.visible) this.selMat.opacity = 0.18 + 0.14 * (0.5 + 0.5 * Math.sin(now / 320));
+    if (this.selPlanes[0].visible) this.selMat.opacity = 0.18 + 0.14 * (0.5 + 0.5 * Math.sin(now / 320));
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -337,10 +367,18 @@ export class ShelfMapScene {
     const len = Math.max(b.sx, b.sz);
     const tan = new THREE.Vector3(-n.z, 0, n.x);
     if (def.kind === 'bin') {
-      const d = len * 0.55 + 7;
+      // Khu đổ đống: nhìn từ trên xuống, ôm trọn mọi phần đang chọn (vd dép nam = nửa ngoài ĐĐ1 + mặt ngoài Kệ 30)
+      // Luôn nhìn từ phía trong cửa hàng (nam → bắc) để chữ trên sơ đồ đọc xuôi; kệ chắn phía trước tự ẩn.
+      const u = unionBox(this.selectionBoxes(def.id, side));
+      const vf = (this.camera.fov * Math.PI) / 180;
+      const hf = 2 * Math.atan(Math.tan(vf / 2) * this.camera.aspect);
+      const fitW = u.sx / 2 / Math.tan(hf / 2);
+      const fitD = Math.max(u.sz, 4) / 2 / Math.tan(vf / 2);
+      const d = Math.max(fitW, fitD, 8) * 1.15;
+      const dir = new THREE.Vector3(0, 0.88, 0.47).normalize();
       return {
-        t: new THREE.Vector3(b.cx, 0.8, b.cz),
-        p: new THREE.Vector3(b.cx, 0, b.cz).addScaledVector(n, d * 0.55).add(new THREE.Vector3(0, d * 0.95, 0)),
+        t: new THREE.Vector3(u.cx, 0.8, u.cz),
+        p: new THREE.Vector3(u.cx, 0.8, u.cz).addScaledVector(dir, d),
       };
     }
     const portrait = this.camera.aspect < 1;
@@ -423,26 +461,58 @@ export class ShelfMapScene {
     });
   }
 
-  private placeSelection(id: string) {
+  /** Các phần cần sáng khi chọn một mặt: khu đổ đống chia mặt → nửa tương ứng + phần phụ cùng mặt */
+  private selectionBoxes(id: string, side: SideKey): ShelfBox[] {
+    const def = this.defs.get(id);
     const b = this.boxes.get(id);
-    if (!b) return;
-    this.selPlane.visible = true;
-    this.selEdges.visible = true;
-    this.selPlane.scale.set(b.sx + 1.2, b.sz + 1.2, 1);
-    this.selPlane.position.set(b.cx, 0.03, b.cz);
-    this.selEdges.scale.set(b.sx + 0.35, b.h + 0.3, b.sz + 0.35);
-    this.selEdges.position.set(b.cx, (b.h + 0.3) / 2, b.cz);
+    if (!def || !b) return b ? [b] : [];
+    if (def.kind === 'bin' && shelfFaces(def).length && side !== 'X') {
+      const list = [halfBox(b, def.normal, side)];
+      def.extraParts?.filter(p => p.face === side).forEach(p => list.push({ ...rinfo(p.rect), h: b.h }));
+      return list;
+    }
+    return [b];
+  }
+
+  private hideSelection() {
+    this.selPlanes.forEach(p => (p.visible = false));
+    this.selEdgeList.forEach(e => (e.visible = false));
+  }
+
+  private placeSelection(id: string, side: SideKey) {
+    this.hideSelection();
+    this.selectionBoxes(id, side)
+      .slice(0, this.selPlanes.length)
+      .forEach((b, i) => {
+        const plane = this.selPlanes[i];
+        const edges = this.selEdgeList[i];
+        plane.visible = true;
+        edges.visible = true;
+        plane.scale.set(b.sx + 1.2, b.sz + 1.2, 1);
+        plane.position.set(b.cx, 0.03, b.cz);
+        edges.scale.set(b.sx + 0.35, b.h + 0.3, b.sz + 0.35);
+        edges.position.set(b.cx, (b.h + 0.3) / 2, b.cz);
+      });
+  }
+
+  private addHit(b: ShelfBox, pad: number, target: PickTarget) {
+    const hit = new THREE.Mesh(this.shared.box, this.shared.hit);
+    hit.scale.set(b.sx + pad, b.h + 0.6, b.sz + pad);
+    hit.position.set(b.cx, (b.h + 0.6) / 2, b.cz);
+    hit.userData = { ...target };
+    this.dynamic.add(hit);
+    this.hits.push(hit);
   }
 
   /* ───────────── Chạm / rê chuột ───────────── */
 
-  private pickAt(clientX: number, clientY: number): string | null {
+  private pickAt(clientX: number, clientY: number): PickTarget | null {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.pointer.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const visibleHits = this.hits.filter(h => this.roots.get(h.userData.id as string)?.visible !== false);
     const hit = this.raycaster.intersectObjects(visibleHits, false)[0];
-    return hit ? (hit.object.userData.id as string) : null;
+    return hit ? (hit.object.userData as PickTarget) : null;
   }
 
   private onPointerDown = (e: PointerEvent) => {
@@ -455,16 +525,16 @@ export class ShelfMapScene {
     const dt = performance.now() - this.down.t;
     this.down = null;
     if (moved < 7 && dt < 500) {
-      const id = this.pickAt(e.clientX, e.clientY);
-      if (id) this.opts.onPick(id);
+      const target = this.pickAt(e.clientX, e.clientY);
+      if (target) this.opts.onPick(target.id, target.face);
     }
   };
 
   private onPointerMove = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
-    const id = this.pickAt(e.clientX, e.clientY);
-    this.renderer.domElement.style.cursor = id ? 'pointer' : 'grab';
-    this.opts.onHover(id, e.clientX, e.clientY);
+    const target = this.pickAt(e.clientX, e.clientY);
+    this.renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
+    this.opts.onHover(target?.id ?? null, e.clientX, e.clientY, target?.face);
   };
 
   private onPointerLeave = () => this.opts.onHover(null, 0, 0);
@@ -628,7 +698,7 @@ export class ShelfMapScene {
     root.add(p);
   }
 
-  private frameFor(def: ShelfDef, root: THREE.Group) {
+  private frameFor(def: { rect: ShelfDef['rect']; normal: ShelfDef['normal'] }, root: THREE.Group) {
     const { cx, cz, sx, sz } = rinfo(def.rect);
     const n = def.normal;
     const L = n[0] !== 0 ? sz : sx;
@@ -774,31 +844,90 @@ export class ShelfMapScene {
     out: { m: THREE.Matrix4; c: THREE.Color }[],
     root: THREE.Group
   ): ShelfBox {
-    const sh = this.shared;
     const H = 1.7;
-    const { g, cx, cz, sx, sz, L, D } = this.frameFor(def, root);
+    const faces = shelfFaces(def);
+    const frame = this.frameFor(def, root);
+    const { cx, cz, sx, sz } = frame;
+    const n = new THREE.Vector3(def.normal[0], 0, def.normal[1]);
+    if (!faces.length) {
+      this.binShell(frame, H, def.legendGroups.length, false);
+      this.fillBin(frame, inv?.sides.X, rand, out, -0.5, 0.5);
+      const lvl = capLevels(inv, def)[0];
+      this.textPlane(def.short, cx, cz, Math.min(sx, 8), sz * 0.9, H + 0.9, root, {
+        color: lvl === 'empty' ? '#6b7280' : '#1b1d22',
+        alpha: 0.9,
+      });
+      return { cx, cz, sx, sz, h: H };
+    }
+    // Chia đôi theo chiều dài: mặt A ở nửa phía `normal`, mặt B nửa còn lại
+    this.binShell(frame, H, 0, true);
+    const levels = capLevels(inv, def);
+    const noFaceData = faces.every(f => !inv?.sides[f.key]?.models.length);
+    const depth = Math.abs(def.normal[0]) > 0 ? sx : sz;
+    const width = Math.abs(def.normal[0]) > 0 ? sz : sx;
+    faces.forEach((f, i) => {
+      const sideInv = noFaceData ? inv?.sides.X : inv?.sides[f.key];
+      const sign = f.key === 'A' ? 1 : -1;
+      this.fillBin(frame, sideInv, rand, out, sign > 0 ? 0.02 : -0.5, sign > 0 ? 0.5 : -0.02);
+      const c = new THREE.Vector3(cx, 0, cz).addScaledVector(n, (sign * depth) / 4);
+      const labelW = Math.min(width, 9);
+      const labelD = (depth / 2) * 0.9;
+      this.textPlane(f.label || f.title, c.x, c.z, Math.abs(def.normal[0]) > 0 ? labelD : labelW, Math.abs(def.normal[0]) > 0 ? labelW : labelD, H + 0.9, root, {
+        color: levels[i] === 'empty' ? '#6b7280' : '#1b1d22',
+        alpha: 0.9,
+      });
+    });
+    // Phần phụ cùng mặt ở chỗ khác (vd mặt ngoài Kệ 30 = đổ đống dép nam)
+    def.extraParts?.forEach(part => {
+      const pf = this.frameFor(part, root);
+      this.binShell(pf, H, 0, false);
+      const face = faces.find(f => f.key === part.face);
+      this.fillBin(pf, noFaceData ? inv?.sides.X : inv?.sides[part.face], rand, out, -0.5, 0.5);
+      const pDepth = Math.abs(part.normal[0]) > 0 ? pf.sx : pf.sz;
+      const pWidth = Math.abs(part.normal[0]) > 0 ? pf.sz : pf.sx;
+      const lw = Math.min(pWidth, 9);
+      const ld = pDepth * 0.9;
+      this.textPlane(face?.label || face?.title || def.short, pf.cx, pf.cz, Math.abs(part.normal[0]) > 0 ? ld : lw, Math.abs(part.normal[0]) > 0 ? lw : ld, H + 0.9, root, {
+        color: '#1b1d22',
+        alpha: 0.9,
+      });
+    });
+    return { cx, cz, sx, sz, h: H };
+  }
+
+  /** Thành thùng đổ đống; `split` = vách dọc giữa, `crossDividers` = số ngăn theo chiều ngang */
+  private binShell(frame: { g: THREE.Group; L: number; D: number }, H: number, crossDividers: number, split: boolean) {
+    const sh = this.shared;
+    const { g, L, D } = frame;
     this.boxMesh(L, 0.2, D, sh.body, 0, 0.1, 0, g);
     this.boxMesh(L, H, 0.12, sh.post, 0, H / 2, D / 2 - 0.06, g);
     this.boxMesh(L, H, 0.12, sh.post, 0, H / 2, -D / 2 + 0.06, g);
     this.boxMesh(0.12, H, D, sh.post, L / 2 - 0.06, H / 2, 0, g);
     this.boxMesh(0.12, H, D, sh.post, -L / 2 + 0.06, H / 2, 0, g);
-    const nDiv = def.legendGroups.length;
-    for (let i = 1; i < nDiv; i++) this.boxMesh(0.08, H * 0.8, D - 0.2, sh.post, -L / 2 + (i * L) / nDiv, H * 0.4, 0, g);
-    const side = inv?.sides.X;
+    if (split) this.boxMesh(L - 0.2, H * 0.9, 0.1, sh.red, 0, H * 0.45, 0, g);
+    for (let i = 1; i < crossDividers; i++) this.boxMesh(0.08, H * 0.8, D - 0.2, sh.post, -L / 2 + (i * L) / crossDividers, H * 0.4, 0, g);
+  }
+
+  /** Rải hàng vào thùng trong khoảng độ sâu [zFrom, zTo] (tỷ lệ theo D, 0 = giữa) */
+  private fillBin(
+    frame: { g: THREE.Group; L: number; D: number },
+    side: ShelfSideInventory | undefined,
+    rand: () => number,
+    out: { m: THREE.Matrix4; c: THREE.Color }[],
+    zFrom: number,
+    zTo: number
+  ) {
+    const { g, L, D } = frame;
     const fill = this.fillRatio(side, 14);
     const pick = this.colorPicker(side, rand);
-    const cnt = Math.floor(L * D * 1.1 * fill);
+    const usableD = Math.max(0.2, (zTo - zFrom) * D - 0.6);
+    const cnt = Math.floor(L * usableD * 1.1 * fill);
+    const zMid = ((zFrom + zTo) / 2) * D;
     for (let i = 0; i < cnt; i++) {
       const x = (rand() - 0.5) * (L - 0.8);
-      const z = (rand() - 0.5) * (D - 0.6);
+      const z = zMid + (rand() - 0.5) * usableD;
       this.addItem(out, g, [x, 0.35 + rand() * 0.9, z], [0.8, 0.36, 0.5], pick(), [rand() * 0.6, rand() * 3.14, rand() * 0.6]);
     }
-    const lvl = capLevels(inv, def)[0];
-    this.textPlane(def.short, cx, cz, Math.min(sx, 8), sz * 0.9, H + 0.9, root, {
-      color: lvl === 'empty' ? '#6b7280' : '#1b1d22',
-      alpha: 0.9,
-    });
-    return { cx, cz, sx, sz, h: H };
   }
 
   private buildCab(
@@ -840,6 +969,7 @@ export class ShelfMapScene {
     this.hits = [];
     this.boxes.clear();
     this.roots.clear();
+    this.defs.clear();
   }
 
   private buildStatic() {

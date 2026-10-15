@@ -856,7 +856,8 @@ rollback thủ công phía client.
 
 **Vị trí → kệ** (`parseShelfLocation`, bỏ dấu, không phân biệt hoa thường, lấy vị trí đầu nếu có nhiều):
 - `K5-A` / `K05A` / `Kệ 5 mặt A` / `5A` → kệ đôi 5, mặt A (bên trái bản vẽ); `-B` → mặt B (bên phải); không ghi mặt → nhóm "Chưa ghi mặt"
-- `KT5` / `Kệ tường 5` → kệ tường; `T1` / `Kệ treo 1` → kệ treo; `DD1` / `Đổ đống 1` → khu đổ đống; `TU3` / `Tủ 3` → tủ
+- `KT5` / `Kệ tường 5` → kệ tường; `T1` / `Kệ treo 1` → kệ treo; `K30` / `Kệ 30` → kệ 30 (giày đi làm nam, 1 mặt); `TU3` / `Tủ 3` → tủ
+- `DD1-A` / `Đổ đống 1 A` → **đổ đống dép nam** = nửa ngoài Khu đổ đống 1 **+ mặt ngoài Kệ 30** (2 chỗ sát nhau, gộp chung 1 danh sách); `DD1-B` → **đổ đống dép nữ** = nửa trong Khu đổ đống 1; `DD1` không ghi mặt → "Chưa ghi mặt"; `DD2` → Khu đổ đống 2
 - Không khớp kệ nào trong `STORE_SHELVES` → đếm vào "Vị trí không khớp"
 
 **Gom mẫu / màu**:

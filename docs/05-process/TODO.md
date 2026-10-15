@@ -10,8 +10,8 @@
 ### [ ] 🟡 SHELF-MAP-01 — Sơ đồ kệ: hoàn thiện với dữ liệu thật *(trang đã có từ 2026-10-14)*
 
 > Trang `/shelf-map` đã chạy bằng `pos_products.location`. Còn chờ chủ cửa hàng:
-> 1. **Ghi cột Vị trí** cho hàng hoá theo dạng `K5-A`, `KT5`, `T1`, `DD1`, `TU3` (trên KiotViet rồi nhập lại, hoặc sửa trong CFO Brain) — trước khi ghi, sơ đồ trống.
-> 2. **Kệ 28 bị trùng số** trên bản vẽ (dãy trên cạnh Khu đổ đống 1 và góc dưới bên trái). Đang để kệ dãy trên là `K28-TREN`, không gán được hàng. Cần số mới → sửa `constants/shelfLayout.ts`.
+> 1. **Ghi cột Vị trí** cho hàng hoá theo dạng `K5-A`, `KT5`, `T1`, `K30`, `DD1-A`, `DD1-B`, `TU3` (trên KiotViet rồi nhập lại, hoặc sửa trong CFO Brain) — trước khi ghi, sơ đồ trống.
+> 2. ~~Kệ 28 bị trùng số~~ ✅ *(xong 2026-10-15)*: kệ dãy trên cạnh Khu đổ đống 1 = **Kệ 30** (mặt trong, giày đi làm nam, `K30`) + mặt ngoài là đổ đống dép nam gộp với nửa ngoài Khu đổ đống 1 (`DD1-A`); nửa trong Khu đổ đống 1 = đổ đống dép nữ (`DD1-B`). Kệ 28 góc dưới giữ nguyên.
 > 3. **Xác nhận ngưỡng**: mã còn 3 đôi đang xếp "Cảnh báo" (vàng); vớ/phụ kiện/đổ đống đang chỉ đếm số lượng.
 > 4. **Đối chiếu quy tắc mã**: logic gom mẫu giả định mã dạng `PS123-DEN` hoặc hàng cùng loại KiotViet. Nếu mã thật là dạng `SP0xxxxx` không có hàng cha, mỗi mã sẽ thành 1 mẫu riêng — cần xem file KiotViet thật để chỉnh `splitSku()`.
 

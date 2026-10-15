@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
-import type { ShelfDef } from '../../constants/shelfLayout';
+import { shelfFaces, type ShelfDef } from '../../constants/shelfLayout';
 import {
   SHELF_STOCK_RULES,
   ShelfInventory,
@@ -14,19 +14,32 @@ import {
 } from '../../src/lib/shelfMap';
 import { LEVEL_HEX } from './ShelfMapScene';
 
-const KIND_LABEL: Record<ShelfDef['kind'], string> = {
-  gondola: 'Kệ đôi · 2 mặt',
-  wall: 'Kệ tường · 1 mặt',
-  hang: 'Kệ treo',
-  bin: 'Khu đổ đống',
-  cab: 'Tủ trưng bày',
-};
+function kindLabel(shelf: ShelfDef): string {
+  switch (shelf.kind) {
+    case 'gondola':
+      return 'Kệ đôi · 2 mặt';
+    case 'wall':
+      return shelf.id.startsWith('KT') ? 'Kệ tường · 1 mặt' : 'Kệ 1 mặt';
+    case 'hang':
+      return 'Kệ treo';
+    case 'bin':
+      return shelfFaces(shelf).length ? 'Khu đổ đống · 2 nửa' : 'Khu đổ đống';
+    default:
+      return 'Tủ trưng bày';
+  }
+}
 
-const SIDE_LABEL: Record<SideKey, { title: string; hint: string }> = {
-  A: { title: 'Mặt A', hint: 'bên trái' },
-  B: { title: 'Mặt B', hint: 'bên phải' },
-  X: { title: 'Chưa ghi mặt', hint: 'ghi K5-A hoặc K5-B' },
-};
+/** Tên + mô tả của một mặt; X = hàng ghi kệ nhưng chưa ghi mặt */
+function faceInfo(shelf: ShelfDef, key: SideKey): { title: string; hint: string } {
+  const face = shelfFaces(shelf).find(f => f.key === key);
+  if (face) return { title: face.title, hint: face.hint };
+  return { title: 'Chưa ghi mặt', hint: `ghi ${shelf.id}-A hoặc ${shelf.id}-B` };
+}
+
+/** " · Mặt A" / " · Dép nam" sau tên khu, rỗng với khu một mặt */
+function faceSuffix(shelf: ShelfDef, key: SideKey): string {
+  return shelfFaces(shelf).length && key !== 'X' ? ` · ${faceInfo(shelf, key).title}` : '';
+}
 
 const CHIP_CLASS: Record<StockStatus | 'qty', string> = {
   ok: 'bg-emerald-50 text-emerald-700',
@@ -126,7 +139,7 @@ function Overview({ inventory, shelves, onSelect, isDataReady }: PanelProps) {
               </span>
               <span className="shrink-0 text-xs font-semibold text-slate-700">
                 {m.shelf.name}
-                {m.shelf.kind === 'gondola' && m.side !== 'X' ? ` · ${SIDE_LABEL[m.side].title}` : ''}
+                {faceSuffix(m.shelf, m.side)}
               </span>
             </button>
           ))}
@@ -177,7 +190,7 @@ function Overview({ inventory, shelves, onSelect, isDataReady }: PanelProps) {
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-slate-800">
                     {r.shelf.name}
-                    {r.shelf.kind === 'gondola' ? ` · ${SIDE_LABEL[r.side].title}` : ''}
+                    {faceSuffix(r.shelf, r.side)}
                   </span>
                   <span className="block truncate text-xs text-slate-500">{groupsOf(r.data).join(', ')}</span>
                 </span>
@@ -206,7 +219,7 @@ function Overview({ inventory, shelves, onSelect, isDataReady }: PanelProps) {
           </div>
         )}
         <p className="text-xs text-slate-500">
-          Cách ghi vị trí: <b>K5-A</b> / <b>K5-B</b> (kệ đôi số 5, mặt trái/phải), <b>KT5</b> (kệ tường), <b>T1</b> (kệ treo), <b>DD1</b> (đổ đống), <b>TU3</b> (tủ).
+          Cách ghi vị trí: <b>K5-A</b> / <b>K5-B</b> (kệ đôi số 5, mặt trái/phải), <b>KT5</b> (kệ tường), <b>T1</b> (kệ treo), <b>DD1-A</b> / <b>DD1-B</b> (đổ đống dép nam / nữ), <b>TU3</b> (tủ).
           Ghi trên KiotViet rồi nhập lại file hàng hoá, hoặc sửa trực tiếp ở Hàng hoá. Biến thể trống vị trí sẽ lấy vị trí của hàng cha.
         </p>
       </section>
@@ -226,6 +239,9 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
   const models = (data?.models || []).filter(m => showSoldOut || m.total > 0);
   const hidden = (data?.models.length || 0) - models.length;
   const qtyOnly = !!shelf.qtyOnly;
+  const activeFace = shelfFaces(shelf).find(f => f.key === activeKey);
+  const legend = activeFace?.legendGroups?.length ? activeFace.legendGroups : shelf.legendGroups;
+  const merged = shelf.extraParts?.some(p => p.face === activeKey);
 
   return (
     <div className="space-y-4">
@@ -233,10 +249,10 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
         <ArrowLeft size={15} /> Toàn cửa hàng
       </button>
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{KIND_LABEL[shelf.kind]}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{kindLabel(shelf)}</p>
         <h2 className="text-xl font-bold text-slate-900">{shelf.name}</h2>
         <p className="text-sm text-slate-500">
-          {allGroups.length ? allGroups.join(' · ') : shelf.legendGroups.length ? `Theo sơ đồ: ${shelf.legendGroups.join(' · ')}` : 'Chưa có nhóm hàng'}
+          {allGroups.length ? allGroups.join(' · ') : legend.length ? `Theo sơ đồ: ${legend.join(' · ')}` : 'Chưa có nhóm hàng'}
         </p>
       </div>
       {shelf.warn && <div className="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">{shelf.warn}</div>}
@@ -254,8 +270,8 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
                 onClick={() => onSide(k)}
                 className={`flex-1 rounded-lg border px-2.5 py-2 text-left ${k === activeKey ? 'border-slate-800 bg-slate-50' : 'border-slate-200 hover:bg-slate-50'}`}
               >
-                <span className="block text-[11px] text-slate-500">{SIDE_LABEL[k].hint}</span>
-                <span className="text-sm font-bold text-slate-800">{SIDE_LABEL[k].title}</span>
+                <span className="block text-[11px] text-slate-500">{faceInfo(shelf, k).hint}</span>
+                <span className="text-sm font-bold text-slate-800">{faceInfo(shelf, k).title}</span>
                 <span className="ml-1 text-xs font-semibold" style={{ color: s.models.length ? LEVEL_HEX[s.summary.level] : '#94a3b8' }}>
                   {s.models.length ? (qtyOnly ? `${nf(s.summary.pairs)} cái` : `${pct(s.summary.ratio)} đủ`) : 'trống'}
                 </span>
@@ -265,9 +281,15 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
         </div>
       )}
 
+      {merged && activeFace && (
+        <p className="rounded-lg bg-sky-50 p-2.5 text-xs text-sky-800">
+          Danh sách gộp chung hai chỗ: {activeFace.hint}. Ghi vị trí <b>{shelf.id}-{activeKey}</b> cho hàng ở cả hai chỗ.
+        </p>
+      )}
+
       {!data || !data.models.length ? (
         <p className="text-sm text-slate-500">
-          Chưa có mã nào ghi vị trí {shelf.kind === 'gondola' && activeKey !== 'X' ? `${shelf.id}-${activeKey}` : shelf.id}. Khi bạn ghi vị trí cho hàng hoá, mẫu sẽ hiện ở đây.
+          Chưa có mã nào ghi vị trí {shelfFaces(shelf).length && activeKey !== 'X' ? `${shelf.id}-${activeKey}` : shelf.id}. Khi bạn ghi vị trí cho hàng hoá, mẫu sẽ hiện ở đây.
         </p>
       ) : (
         <>

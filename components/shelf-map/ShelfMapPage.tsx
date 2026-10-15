@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2 } from 'lucide-react';
 import type { POSProduct } from '../../types';
-import { STORE_SHELVES } from '../../constants/shelfLayout';
+import { STORE_SHELVES, shelfFaces } from '../../constants/shelfLayout';
 import { SideKey, buildShelfInventory } from '../../src/lib/shelfMap';
 import ShelfMapPanel from './ShelfMapPanel';
 import { ShelfMapScene } from './ShelfMapScene';
@@ -60,11 +60,13 @@ export default function ShelfMapPage({ products, isDataReady = true }: ShelfMapP
     let scene: ShelfMapScene;
     try {
       scene = new ShelfMapScene(el, {
-        onPick: id => selectRef.current(id),
-        onHover: (id, x, y) => {
+        onPick: (id, face) => selectRef.current(id, face),
+        onHover: (id, x, y, face) => {
           if (!id) return setTip(null);
+          const def = shelfById.get(id);
+          const faceTitle = def && face ? shelfFaces(def).find(f => f.key === face)?.title : undefined;
           const r = el.getBoundingClientRect();
-          setTip({ text: shelfById.get(id)?.name || id, x: x - r.left, y: y - r.top });
+          setTip({ text: faceTitle ? `${def?.name} · ${faceTitle}` : def?.name || id, x: x - r.left, y: y - r.top });
         },
       });
     } catch (err) {
