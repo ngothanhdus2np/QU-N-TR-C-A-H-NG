@@ -1,0 +1,33 @@
+name: Deploy lên iMac
+
+# CHỈ chạy khi bấm tay: GitHub → tab Actions → "Deploy lên iMac" → Run workflow.
+# Không tự chạy khi push/merge — để mỗi lần deploy đều do chủ app quyết định.
+on:
+  workflow_dispatch:
+    inputs:
+      run_migrations:
+        description: 'Chạy migration SQL còn thiếu trên DB prod (khuyên để Có)'
+        type: boolean
+        default: true
+
+# Không cho 2 lần deploy chạy chồng nhau; lần sau xếp hàng chờ lần trước xong
+concurrency:
+  group: deploy-imac
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build và restart app trên iMac
+    # Chỉ deploy bản code ở nhánh main — chọn nhầm nhánh khác sẽ bị bỏ qua
+    if: github.ref == 'refs/heads/main'
+    # Chạy trên máy iMac (runner tự host), không phải máy chủ của GitHub
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 20
+    steps:
+      - name: Lấy code mới nhất
+        uses: actions/checkout@v4
+
+      - name: Deploy
+        env:
+          RUN_MIGRATIONS: ${{ inputs.run_migrations }}
+        run: ./scripts/deploy-local.sh
