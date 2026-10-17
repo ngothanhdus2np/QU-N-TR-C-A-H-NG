@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import TopNav from './components/TopNav';
+import AppSidebar from './components/layout/AppSidebar';
 import MainContent from './components/MainContent';
 import FloatingCFOChat from './components/FloatingCFOChat';
 import { BotProgressBar } from './components/shared/BotProgressBar';
@@ -11,6 +12,7 @@ import AuthGate from './components/AuthGate';
 import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTheme } from './hooks/useTheme';
+import { useLayoutMode } from './hooks/useLayoutMode';
 import { SIDEBAR_SECTIONS } from './constants/navigation';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
@@ -103,6 +105,8 @@ const App: React.FC = () => {
 
   const { themeId, setThemeId, customization, updateCustomization, resetCustomization } =
     useTheme();
+  const { layoutMode, setLayoutMode, sidebarCollapsed, toggleSidebarCollapsed } = useLayoutMode();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [alerts, setAlerts] = useState<AppAlert[]>([]);
   const [userRole, setUserRole] = useState<string>('owner');
   const [userDisplayName, setUserDisplayName] = useState<string>('');
@@ -191,6 +195,13 @@ const App: React.FC = () => {
 
   const isSettingsTab = activeTab === 'settings';
 
+  // Mục "hidden" (Marketing) chỉ hiện trên localhost — dùng chung cho cả menu ngang và menu dọc.
+  const navSections = SIDEBAR_SECTIONS.filter(s => {
+    if (!('hidden' in s && s.hidden)) return true;
+    return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  });
+  const useSidebarLayout = layoutMode === 'sidebar' && activeTab !== 'pos';
+
   const isFixedViewportTab =
     activeTab === 'staff' ||
     activeTab === 'staff-ledger' ||
@@ -202,7 +213,26 @@ const App: React.FC = () => {
 
   return (
     <AuthGate>
-    <div className="flex flex-col h-screen overflow-hidden" style={{ backgroundColor: 'var(--app-bg)' }}>
+    <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--app-bg)' }}>
+      {useSidebarLayout && (
+        <AppSidebar
+          sections={navSections}
+          activeId={activeTab}
+          onSelect={handleSetActiveTab}
+          brandName={brandProfile?.name}
+          logoUrl={brandProfile?.logo || '/logo.png'}
+          collapsed={sidebarCollapsed}
+          onToggleCollapsed={toggleSidebarCollapsed}
+          mobileOpen={mobileNavOpen}
+          onCloseMobile={() => setMobileNavOpen(false)}
+          isCloudConnected={isCloudConnected}
+          isSyncing={isSyncing || isDraining}
+          lastSyncTime={lastSyncTime}
+          onRefresh={() => fetchData(true)}
+          onSwitchToClassic={() => setLayoutMode('classic')}
+        />
+      )}
+    <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
       <OfflineIndicator />
       {import.meta.env.DEV && <DevUpdateBanner />}
       <AnimatePresence initial={false}>
@@ -216,11 +246,7 @@ const App: React.FC = () => {
             className="shrink-0"
           >
             <TopNav
-              sections={SIDEBAR_SECTIONS.filter(s => {
-                if (!('hidden' in s && s.hidden)) return true;
-                // Chỉ ẩn trên production (app.phucsang.com.vn), hiện trên localhost
-                return window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-              })}
+              sections={navSections}
               activeId={activeTab}
               onSelect={(id: string) => handleSetActiveTab(id)}
               isCloudConnected={isCloudConnected}
@@ -238,6 +264,8 @@ const App: React.FC = () => {
               onSignOut={() => signOut()}
               currentUserName={userDisplayName}
               currentUserRole={userRole}
+              hideSectionNav={useSidebarLayout}
+              onOpenMobileNav={() => setMobileNavOpen(true)}
             />
           </motion.div>
         )}
@@ -328,6 +356,7 @@ const App: React.FC = () => {
             userRole={userRole}
             activeThemeId={themeId}
             onThemeChange={setThemeId}
+            alerts={alerts}
             onManagerUnlocked={() => {
               setManagerUnlocked(true);
               navigate('/overview');
@@ -335,6 +364,7 @@ const App: React.FC = () => {
           />
         )}
       </main>
+    </div>
       <BotProgressBar />
       <FloatingCFOChat data={data} messages={chatMessages} setMessages={setChatMessages} />
     </div>

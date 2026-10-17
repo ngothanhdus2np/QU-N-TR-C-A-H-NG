@@ -7,6 +7,7 @@ import { DashboardEodBanner } from './dashboard/DashboardEodBanner';
 import OnlineSidebarNav from './online/OnlineSidebarNav';
 import TimeFilter from './TimeFilter';
 import {
+  AppAlert,
   AppData,
   AppDataSurgicalUpdate,
   BrandProfile,
@@ -19,6 +20,7 @@ import {
   RevenueDelta,
 } from '../types';
 import { AppThemeId } from '../constants/themes';
+import { useLayoutMode } from '../hooks/useLayoutMode';
 import { CardSkeleton, TableSkeleton } from './shared/ui/Skeleton';
 import ErrorBoundary from './ui/ErrorBoundary';
 import {
@@ -35,6 +37,7 @@ import { supabase } from '../services/supabase';
 
 const HelpCenter = React.lazy(() => import('./help/HelpCenter'));
 const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
+const OverviewDashboard = React.lazy(() => import('./overview/OverviewDashboard'));
 const RevenueManager = React.lazy(() => import('./RevenueManager'));
 const ExpenseManager = React.lazy(() => import('./ExpenseManager'));
 const PayrollManager = React.lazy(() => import('./PayrollManager'));
@@ -136,6 +139,8 @@ interface MainContentProps {
   onManagerUnlocked?: () => void;
   activeThemeId?: AppThemeId;
   onThemeChange?: (id: AppThemeId) => void;
+  /** Cảnh báo từ /api/alerts — màn Tổng quan mới đưa vào danh sách "Cần bạn xử lý". */
+  alerts?: AppAlert[];
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -166,7 +171,7 @@ const MainContent: React.FC<MainContentProps> = ({
   pushBatch,
   loadInventoryOut,
   isDataReady = true,
-  offlinePendingCount: _offlinePendingCount,
+  offlinePendingCount,
   offlineOrderPendingCount,
   isDraining,
   isSyncing,
@@ -176,8 +181,10 @@ const MainContent: React.FC<MainContentProps> = ({
   onManagerUnlocked,
   activeThemeId,
   onThemeChange,
+  alerts,
 }) => {
   const location = useLocation();
+  const { layoutMode } = useLayoutMode();
   const editProductId = new URLSearchParams(location.search).get('edit') ?? undefined;
   const viewProductId = new URLSearchParams(location.search).get('view') ?? undefined;
 
@@ -368,7 +375,19 @@ const MainContent: React.FC<MainContentProps> = ({
       case 'help':
         return <HelpCenter />;
       case 'overview':
-        return <OverviewPage data={activeData} isLoading={!isDataReady} />;
+        // Bố cục mới dùng màn Tổng quan mới; bố cục cũ giữ nguyên màn cũ (LAYOUT-SIDEBAR-01).
+        return layoutMode === 'sidebar' ? (
+          <OverviewDashboard
+            data={activeData}
+            isLoading={!isDataReady}
+            alerts={alerts}
+            offlinePendingCount={offlinePendingCount}
+            onDrainOfflineQueue={onDrainOfflineQueue}
+            onNavigate={setActiveTab}
+          />
+        ) : (
+          <OverviewPage data={activeData} isLoading={!isDataReady} />
+        );
       case 'orders':
         return <PendingOrdersPage orders={activePosOrders} />;
       case 'customers':

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Monitor, RotateCcw, Smartphone } from 'lucide-react';
+import { Check, Copy, Monitor, PanelLeft, PanelTop, RotateCcw, Smartphone } from 'lucide-react';
+import { LayoutMode, useLayoutMode } from '../../../hooks/useLayoutMode';
 import {
   APP_THEMES,
   AppTheme,
@@ -623,6 +624,69 @@ const AdvancedTab: React.FC<{ values: ThemeCustomization; hasCustom: boolean }> 
 
 /* ============================================================ */
 
+const LAYOUT_OPTIONS: {
+  id: LayoutMode;
+  label: string;
+  description: string;
+  icon: React.ElementType;
+}[] = [
+  {
+    id: 'sidebar',
+    label: 'Bố cục mới',
+    description: 'Menu dọc bên trái, màn Tổng quan mới.',
+    icon: PanelLeft,
+  },
+  {
+    id: 'classic',
+    label: 'Bố cục cũ',
+    description: 'Menu ngang 2 tầng như trước.',
+    icon: PanelTop,
+  },
+];
+
+/** Chọn khung app (LAYOUT-SIDEBAR-01). Đổi là áp dụng ngay, lưu theo từng máy. */
+const LayoutModePicker: React.FC<{
+  activeThemeId: AppThemeId;
+  onThemeChange: (themeId: AppThemeId) => void;
+}> = ({ activeThemeId, onThemeChange }) => {
+  const { layoutMode, setLayoutMode } = useLayoutMode();
+  return (
+    <section className="border-b border-slate-100 px-4 py-4">
+      <p className="mb-3 text-xs font-normal text-slate-500">Bố cục</p>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Bố cục">
+        {LAYOUT_OPTIONS.map(option => {
+          const Icon = option.icon;
+          const selected = layoutMode === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => {
+                setLayoutMode(option.id);
+                // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu"; ai đã tự chọn theme khác thì giữ nguyên.
+                if (option.id === 'sidebar' && activeThemeId === 'classic') onThemeChange('diu');
+              }}
+              className={`flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                selected
+                  ? 'border-indigo-500 bg-indigo-50'
+                  : 'border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {option.label}
+              </span>
+              <span className="text-xs leading-snug text-slate-500">{option.description}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
 const AppearanceTab: React.FC<AppearanceTabProps> = ({
   activeThemeId,
   onThemeChange,
@@ -676,6 +740,8 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             Chỉnh token ở đây là toàn app đổi theo ngay.
           </p>
         </div>
+
+        <LayoutModePicker activeThemeId={activeThemeId} onThemeChange={onThemeChange} />
 
         <div className="flex gap-1 border-b border-slate-100 px-2 py-2">
           {STUDIO_TABS.map(tab => (

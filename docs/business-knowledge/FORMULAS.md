@@ -1066,3 +1066,73 @@ cùng ranh giới với `edit_pos_order_tx`.
 Với luồng này, **TXN-RPC-01 hoàn tất toàn bộ 4 luồng** (xóa đơn, hủy phiếu trả,
 sửa đơn, tạo đơn) — không còn luồng POS nào dùng chuỗi nhiều lời gọi mạng +
 rollback thủ công phía client.
+
+---
+
+## 12. TỔNG QUAN MỚI — "Bố cục mới" (LAYOUT-SIDEBAR-01) — thêm 2026-10-17
+
+> Source: `src/lib/overviewMetrics.ts` (test: `tests/unit/overviewMetrics.test.ts`).
+> Chỉ hiện khi người dùng chọn **Bố cục mới** (Cài đặt → Giao diện → Bố cục). Màn Tổng quan cũ (`OverviewPage.tsx`) giữ nguyên công thức của nó.
+> Dữ liệu đầu vào: `posOrders` đã tải sẵn (60 ngày gần nhất, đã bỏ đơn `cancelled`), `posProducts`, `inventoryTransactions`, `/api/alerts`.
+
+### 12.1 Doanh thu & lãi gộp
+
+Không tự tính lại — gọi `getSalesProfitRowsByDate(orders, products, range, { status: 'completed' }, inventoryTransactions)` (cùng hàm Báo cáo bán hàng, xem 2.1–2.4), nên **doanh thu = tiền hàng − giảm giá − tiền trả hàng** và **giá vốn theo thứ tự WAC → item.importPrice → product.importPrice**.
+
+```
+Doanh thu hôm nay        = revenue(hôm nay)
+So sánh                  = (hôm nay − cùng thứ tuần trước) / cùng thứ tuần trước      (null nếu tuần trước = 0)
+Doanh thu 7 ngày         = Σ revenue(6 ngày trước … hôm nay);  so với 7 ngày liền trước
+Lãi gộp tháng            = Σ profit(ngày 1 … hôm nay);  Biên = lãi gộp / doanh thu tháng
+Biên tháng trước         = chỉ hiện khi đơn đã tải phủ từ ngày 1 tháng trước (earliest order ≤ ngày 1)
+Tỷ trọng cuối tuần       = Σ revenue(T7 + CN, 28 ngày) / Σ revenue(28 ngày)
+```
+
+### 12.2 Quy tắc size theo mã
+
+Mỗi mã (mỗi màu) nhập 5 đôi:
+
+```
+tồn ≥ 4  → đủ size        tồn = 3 → thiếu vài size
+tồn 1–2  → gãy size        tồn ≤ 0 → hết hàng (không tính là "đang bày")
+```
+
+- Mẫu chia size thành biến thể (`parentId`): **cộng tồn các biến thể về mã cha** rồi mới xếp loại — nếu không mỗi size 1 đôi bị tính nhầm là gãy size.
+- Bỏ hàng `Inactive` và `productType = 'Dịch vụ'`; bỏ dòng cha `isParent` (chỉ là tiêu đề).
+- **Mã bán chạy** = bán ≥ 2 đôi trong 14 ngày (chỉ đơn bán hoàn thành).
+
+### 12.3 Sức khỏe kệ
+
+- Chia theo ô **Vị trí** (`product.location`) nếu ≥ 50% mã đang bày đã có vị trí; ngược lại tạm chia theo **nhóm hàng** (cấp cuối của `categoryPath`) và màn hình nhắc người dùng điền Vị trí.
+
+```
+tỷ lệ gãy      = số mã gãy / số mã đang bày trên kệ
+tỷ lệ chưa đủ  = (số mã gãy + số mã thiếu vài size) / số mã đang bày
+Gãy size nhiều nếu tỷ lệ gãy ≥ 30%
+Thiếu vài size nếu tỷ lệ chưa đủ ≥ 20%
+Còn lại: Đủ size
+```
+
+### 12.4 Việc cần xử lý (giai đoạn 1 — tính tại chỗ, chưa có bảng "việc")
+
+| Việc | Điều kiện | Ảnh hưởng lớn khi |
+|---|---|---|
+| Kệ gãy size | Kệ ở mức "Gãy size nhiều" — lấy tối đa 3 kệ nhiều mã gãy nhất | Có ít nhất 1 mã gãy size là mã bán chạy |
+| Cảnh báo hệ thống | Mỗi dòng từ `/api/alerts` (tồn thấp, nợ NCC quá hạn, doanh thu giảm) | `severity = critical` |
+| Chưa đồng bộ | `offlinePendingCount > 0` | Luôn |
+| Hàng chậm | Còn hàng, **0 đôi bán trong 45 ngày**, và mã đã có ≥ 45 ngày (theo `createdAt` hoặc lần nhập gần nhất) | — |
+
+- "Hàng chậm" **chỉ tính khi đơn đã tải phủ đủ 45 ngày**, để không báo nhầm.
+- "Dự kiến hết" = tồn của các mã gãy / (số đôi bán 7 ngày ÷ 7), làm tròn ngày.
+- Sắp xếp: ảnh hưởng lớn trước; cùng mức thì Kệ → Đồng bộ → Cảnh báo → Hàng chậm.
+
+### 12.5 Gợi ý cải thiện (theo quy tắc, chưa dùng AI)
+
+```
+với mỗi nhóm hàng có ≥ 3 mã gãy:
+  tỷ trọng gãy = mã gãy của nhóm / tổng mã gãy
+  tỷ trọng mã  = mã đang bày của nhóm / tổng mã đang bày
+chọn nhóm có (tỷ trọng gãy − tỷ trọng mã) lớn nhất, với tỷ trọng gãy ≥ 25% và chênh > 10 điểm
+```
+
+Chỉ hiện khi có ≥ 10 mã đang bày và ≥ 3 mã gãy. Nếu tỷ trọng cuối tuần (12.1) ≥ 35% thì thêm câu nhắc bổ sung size trước cuối tuần. Luôn ghi nguồn số liệu dưới gợi ý.

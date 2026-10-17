@@ -7,6 +7,16 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 LAYOUT-SIDEBAR-01 — Bố cục mới: nghiệm thu giai đoạn 1, rồi làm giai đoạn 2–3
+
+> **Giai đoạn 1 xong 2026-10-17** trên nhánh `feat/bo-cuc-moi` (chi tiết HISTORY.md): menu dọc, màn Tổng quan mới, theme "Phúc Sang Dịu". Chưa deploy.
+>
+> **Còn lại giai đoạn 1**: user xem trên app thật (Cài đặt → Giao diện → Bố cục mới) → sửa chỗ lệch → gộp vào nhánh đang deploy. Kiểm tra riêng: các trang bảng rộng (Hàng hóa, Hóa đơn) khi có menu dọc; nếu chật thì bấm "Thu gọn menu". Biểu đồ Recharts ở trang khác vẫn dùng màu hex viết cứng.
+>
+> **Giai đoạn 2**: bảng `action_items` thật trong Supabase + quy tắc tự sinh việc (kệ gãy size, hóa đơn XML lệch phiếu nhập, hàng chậm), trạng thái Cần bạn / Chờ NCC / Xong hôm nay, nút duyệt. Hiện "việc" chỉ tính tại chỗ mỗi lần mở màn.
+>
+> **Giai đoạn 3**: gợi ý AI có trích nguồn (qua `routes/ai.ts`), câu hỏi nhân viên theo nội quy (RAG).
+
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 
 > **Phát hiện 2026-09-18** khi user hỏi vì sao logo trong Cài đặt cửa hàng báo lỗi. Đào ra thì vấn đề lớn hơn cái logo nhiều — **toàn bộ Storage đang chết ở cả hai môi trường**.

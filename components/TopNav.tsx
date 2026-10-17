@@ -18,10 +18,13 @@ import {
   ChevronDown,
   Palette,
   LogOut,
+  Menu,
+  PanelLeft,
 } from 'lucide-react';
 import type { AppThemeId } from '../constants/themes';
 import { APP_THEMES } from '../constants/themes';
 import type { AppAlert } from '../types';
+import { useLayoutMode } from '../hooks/useLayoutMode';
 
 interface NavItem {
   id: string;
@@ -55,6 +58,13 @@ interface TopNavProps {
   onSignOut?: () => void;
   currentUserName?: string;
   currentUserRole?: string;
+  /**
+   * Bố cục mới (menu dọc bên trái): chỉ giữ hàng tiện ích (đồng bộ, thông báo, tài khoản…),
+   * bỏ hàng menu ngang và logo — menu và logo đã nằm ở AppSidebar.
+   */
+  hideSectionNav?: boolean;
+  /** Nút mở menu dạng ngăn kéo trên điện thoại (chỉ dùng khi hideSectionNav). */
+  onOpenMobileNav?: () => void;
 }
 
 const ALERT_ICONS: Record<string, React.ElementType> = {
@@ -88,7 +98,10 @@ const TopNav: React.FC<TopNavProps> = ({
   onSignOut,
   currentUserName = '',
   currentUserRole = 'owner',
+  hideSectionNav = false,
+  onOpenMobileNav,
 }) => {
+  const { layoutMode, setLayoutMode } = useLayoutMode();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
@@ -167,8 +180,18 @@ const TopNav: React.FC<TopNavProps> = ({
     <>
       {/* Row 1 — Logo + Utility */}
       <header className="h-12 bg-white border-b border-slate-100 flex items-center px-4 md:px-6 gap-2 relative z-[60] shrink-0 shadow-sm">
-        {/* Logo */}
-        <div className="shrink-0 mr-2">
+        {hideSectionNav && onOpenMobileNav && (
+          <button
+            type="button"
+            onClick={onOpenMobileNav}
+            aria-label="Mở menu"
+            className="lg:hidden -ml-2 flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-50"
+          >
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+        {/* Logo — bố cục mới: logo nằm ở menu trái, chỉ hiện ở đây trên màn nhỏ */}
+        <div className={`shrink-0 mr-2 ${hideSectionNav ? 'lg:hidden' : ''}`}>
           <img src="/logo.png" className="h-10 w-auto object-contain" alt="logo" />
         </div>
 
@@ -283,6 +306,31 @@ const TopNav: React.FC<TopNavProps> = ({
                         )}
                       </button>
                     ))}
+                  </div>
+                  <div className="border-t border-slate-100 p-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = layoutMode === 'sidebar' ? 'classic' : 'sidebar';
+                        setLayoutMode(next);
+                        // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu".
+                        if (next === 'sidebar' && activeThemeId === 'classic') onThemeChange('diu');
+                        setShowThemePicker(false);
+                      }}
+                      className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all hover:bg-slate-50"
+                    >
+                      <PanelLeft className="w-5 h-5 text-slate-500 shrink-0" aria-hidden="true" />
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-bold text-slate-800">
+                          {layoutMode === 'sidebar' ? 'Quay về bố cục cũ' : 'Dùng bố cục mới'}
+                        </span>
+                        <span className="block text-xs text-slate-400 mt-0.5 leading-relaxed">
+                          {layoutMode === 'sidebar'
+                            ? 'Menu ngang 2 tầng như trước.'
+                            : 'Menu dọc bên trái và màn Tổng quan mới.'}
+                        </span>
+                      </span>
+                    </button>
                   </div>
                 </div>
               </>
@@ -447,7 +495,8 @@ const TopNav: React.FC<TopNavProps> = ({
         </div>
       </header>
 
-      {/* Row 2 — Hover dropdown nav + Bán hàng CTA */}
+      {/* Row 2 — Hover dropdown nav + Bán hàng CTA (bố cục mới: menu nằm ở AppSidebar) */}
+      {!hideSectionNav && (
       <div className="h-12 bg-indigo-600 flex items-center px-4 md:px-6 relative z-50 shrink-0 shadow-sm overflow-visible">
         <nav className="flex items-center gap-0.5 flex-1">
           {activeId !== 'pos' &&
@@ -610,7 +659,7 @@ const TopNav: React.FC<TopNavProps> = ({
           Bán hàng
         </button>
       </div>
-
+      )}
     </>
   );
 };

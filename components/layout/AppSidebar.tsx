@@ -1,0 +1,410 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BarChart2,
+  ChevronDown,
+  ChevronsLeft,
+  ChevronsRight,
+  Globe,
+  HelpCircle,
+  Landmark,
+  LayoutDashboard,
+  Library,
+  Megaphone,
+  Package,
+  PackagePlus,
+  ReceiptText,
+  RefreshCw,
+  Settings,
+  ShoppingCart,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+
+/**
+ * Menu dọc bên trái cho "Bố cục mới" (LAYOUT-SIDEBAR-01).
+ *
+ * Dùng chung SIDEBAR_SECTIONS với TopNav nên không phải khai báo menu 2 lần —
+ * thêm trang mới vào constants/navigation.ts là cả hai bố cục cùng có.
+ *
+ * Màu chỉ dùng các class Tailwind mà hệ theme đã map (slate/indigo/white), nên
+ * menu tự đổi theo theme đang chọn (Classic, Phúc Sang Dịu, ...).
+ */
+
+export interface SidebarNavItem {
+  id: string;
+  label: string;
+  icon: React.ElementType;
+  badge?: string;
+}
+
+export interface SidebarNavSection {
+  title: string;
+  items: SidebarNavItem[];
+  groups?: { header: string; itemIds: string[] }[];
+}
+
+interface AppSidebarProps {
+  sections: SidebarNavSection[];
+  activeId: string;
+  onSelect: (id: string) => void;
+  brandName?: string;
+  logoUrl?: string;
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+  /** Điện thoại / máy tính bảng: menu mở dạng ngăn kéo phủ lên nội dung. */
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  isCloudConnected: boolean;
+  isSyncing: boolean;
+  lastSyncTime: string | null;
+  onRefresh: () => void;
+  onSwitchToClassic: () => void;
+}
+
+const SECTION_ICONS: Record<string, React.ElementType> = {
+  'Tổng quan': LayoutDashboard,
+  'Hàng hóa': Package,
+  'Mua hàng': PackagePlus,
+  'Đơn hàng': ReceiptText,
+  'Khách hàng': Users,
+  'Nhân sự': UserPlus,
+  'Sổ quỹ': Landmark,
+  'Bán online': Globe,
+  'Phân tích': BarChart2,
+  Marketing: Megaphone,
+  'Hệ thống': Library,
+};
+
+const sectionIcon = (section: SidebarNavSection) =>
+  SECTION_ICONS[section.title] ?? section.items[0]?.icon ?? LayoutDashboard;
+
+/** Chia item của một mục thành các nhóm có tiêu đề (nếu mục khai báo `groups`). */
+export const groupSectionItems = (section: SidebarNavSection) => {
+  if (!section.groups || section.groups.length === 0) {
+    return [{ header: '', items: section.items }];
+  }
+  const byId = new Map(section.items.map(item => [item.id, item]));
+  const used = new Set<string>();
+  const groups = section.groups.map(group => ({
+    header: group.header,
+    items: group.itemIds
+      .map(id => {
+        used.add(id);
+        return byId.get(id);
+      })
+      .filter((item): item is SidebarNavItem => Boolean(item)),
+  }));
+  // Item có trong `items` nhưng quên khai báo trong `groups` vẫn phải hiện, không được mất trang.
+  const leftovers = section.items.filter(item => !used.has(item.id));
+  if (leftovers.length) groups.push({ header: '', items: leftovers });
+  return groups.filter(group => group.items.length > 0);
+};
+
+const formatSyncTime = (iso: string | null) => {
+  if (!iso) return 'Chưa đồng bộ';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Chưa đồng bộ';
+  return `Lúc ${date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+};
+
+const AppSidebar: React.FC<AppSidebarProps> = ({
+  sections,
+  activeId,
+  onSelect,
+  brandName,
+  logoUrl,
+  collapsed,
+  onToggleCollapsed,
+  mobileOpen,
+  onCloseMobile,
+  isCloudConnected,
+  isSyncing,
+  lastSyncTime,
+  onRefresh,
+  onSwitchToClassic,
+}) => {
+  const activeSectionTitle = useMemo(
+    () => sections.find(section => section.items.some(item => item.id === activeId))?.title ?? null,
+    [sections, activeId]
+  );
+  const [openSection, setOpenSection] = useState<string | null>(activeSectionTitle);
+
+  // Đổi trang → mở đúng mục chứa trang đó (ví dụ bấm từ thẻ ở màn Tổng quan).
+  useEffect(() => {
+    if (activeSectionTitle) setOpenSection(activeSectionTitle);
+  }, [activeSectionTitle]);
+
+  // Ngăn kéo trên điện thoại: đóng bằng phím Esc.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mobileOpen, onCloseMobile]);
+
+  const select = (id: string) => {
+    onSelect(id);
+    onCloseMobile();
+  };
+
+  // Trên điện thoại ngăn kéo luôn hiện đầy đủ chữ, kể cả khi trên máy tính đang thu gọn.
+  const isRail = collapsed && !mobileOpen;
+
+  const itemClass = (active: boolean) =>
+    `flex w-full items-center gap-3 rounded-xl text-left text-sm transition-colors ${
+      isRail ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
+    } ${
+      active
+        ? 'bg-white font-semibold text-slate-900 shadow-sm'
+        : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+    }`;
+
+  const renderSection = (section: SidebarNavSection) => {
+    const Icon = sectionIcon(section);
+    const isSingle = section.items.length === 1;
+    const containsActive = section.title === activeSectionTitle;
+
+    if (isSingle) {
+      const item = section.items[0];
+      return (
+        <li key={section.title}>
+          <button
+            type="button"
+            onClick={() => select(item.id)}
+            aria-current={activeId === item.id ? 'page' : undefined}
+            title={isRail ? item.label : undefined}
+            className={itemClass(activeId === item.id)}
+          >
+            <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            {!isRail && <span className="truncate">{section.title}</span>}
+          </button>
+        </li>
+      );
+    }
+
+    const isOpen = !isRail && openSection === section.title;
+    const panelId = `sidebar-section-${section.title.replace(/\s+/g, '-')}`;
+
+    return (
+      <li key={section.title}>
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          aria-controls={isRail ? undefined : panelId}
+          title={isRail ? section.title : undefined}
+          onClick={() => {
+            if (isRail) {
+              // Thu gọn: bấm biểu tượng là mở rộng menu và bung đúng mục đó.
+              onToggleCollapsed();
+              setOpenSection(section.title);
+              return;
+            }
+            setOpenSection(prev => (prev === section.title ? null : section.title));
+          }}
+          className={`${itemClass(false)} ${containsActive && !isOpen ? 'text-slate-900 font-semibold' : ''}`}
+        >
+          <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          {!isRail && (
+            <>
+              <span className="flex-1 truncate">{section.title}</span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </>
+          )}
+        </button>
+        {isOpen && (
+          <div id={panelId} className="mb-1 mt-0.5 space-y-1 pl-9 pr-1">
+            {groupSectionItems(section).map((group, index) => (
+              <div key={`${section.title}-${group.header || index}`}>
+                {group.header && group.header !== section.title && (
+                  <p className="px-2 pb-1 pt-2 text-xs font-medium text-slate-500">{group.header}</p>
+                )}
+                <ul className="space-y-0.5">
+                  {group.items.map(item => {
+                    const active = activeId === item.id;
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => select(item.id)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors ${
+                            active
+                              ? 'bg-indigo-50 font-semibold text-indigo-700'
+                              : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+                          }`}
+                        >
+                          <span className="flex-1 truncate">{item.label}</span>
+                          {item.badge && (
+                            <span className="rounded-md bg-white px-1.5 py-0.5 text-2xs font-medium text-slate-500 border border-slate-200">
+                              {item.badge}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </li>
+    );
+  };
+
+  const panel = (
+    <div
+      className={`flex h-full flex-col gap-4 overflow-hidden bg-slate-50 py-4 ${
+        isRail ? 'w-[76px] px-2' : 'w-64 px-3'
+      }`}
+    >
+      {/* Thương hiệu */}
+      <div className={`flex items-center gap-2.5 ${isRail ? 'justify-center' : 'px-1'}`}>
+        {logoUrl ? (
+          <img
+            src={logoUrl}
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 bg-white object-contain"
+          />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
+            CB
+          </span>
+        )}
+        {!isRail && (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900">{brandName || 'Cửa hàng'}</p>
+            <p className="truncate text-xs text-slate-500">CFO Brain 4.0</p>
+          </div>
+        )}
+        {mobileOpen && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Đóng menu"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-white"
+          >
+            <X className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+
+      {/* Nút chính: vào màn bán hàng */}
+      <button
+        type="button"
+        onClick={() => select('pos')}
+        title={isRail ? 'Bán hàng' : undefined}
+        className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 ${
+          isRail ? 'px-0' : 'px-4'
+        }`}
+      >
+        <ShoppingCart className="h-[18px] w-[18px]" aria-hidden="true" />
+        {!isRail && 'Bán hàng'}
+      </button>
+
+      {/* Menu */}
+      <nav aria-label="Điều hướng chính" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 no-scrollbar">
+        <ul className="space-y-0.5">{sections.map(renderSection)}</ul>
+      </nav>
+
+      {/* Chân menu */}
+      <div className="space-y-1 border-t border-slate-200 pt-3">
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={isSyncing}
+          title="Tải lại dữ liệu và đồng bộ với máy chủ"
+          className={`flex w-full items-center gap-3 rounded-xl text-left transition-colors hover:bg-white/70 disabled:cursor-wait ${
+            isRail ? 'justify-center py-2.5' : 'px-3 py-2'
+          }`}
+        >
+          <RefreshCw
+            className={`h-[18px] w-[18px] shrink-0 ${
+              isSyncing ? 'animate-spin text-indigo-600' : isCloudConnected ? 'text-emerald-600' : 'text-rose-600'
+            }`}
+            aria-hidden="true"
+          />
+          {!isRail && (
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-slate-800">
+                {isSyncing ? 'Đang đồng bộ…' : isCloudConnected ? 'Đã đồng bộ' : 'Mất kết nối'}
+              </span>
+              <span className="block text-xs text-slate-500">{formatSyncTime(lastSyncTime)}</span>
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => select('help')}
+          title={isRail ? 'Trợ giúp' : undefined}
+          className={itemClass(activeId === 'help')}
+        >
+          <HelpCircle className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          {!isRail && 'Trợ giúp'}
+        </button>
+        <button
+          type="button"
+          onClick={() => select('settings')}
+          title={isRail ? 'Cài đặt' : undefined}
+          className={itemClass(activeId === 'settings')}
+        >
+          <Settings className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+          {!isRail && 'Cài đặt'}
+        </button>
+        {!mobileOpen && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            title={collapsed ? 'Mở rộng menu' : 'Thu gọn menu'}
+            className={itemClass(false)}
+          >
+            {collapsed ? (
+              <ChevronsRight className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronsLeft className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            )}
+            {!isRail && 'Thu gọn menu'}
+          </button>
+        )}
+        {!isRail && (
+          <button
+            type="button"
+            onClick={onSwitchToClassic}
+            className="w-full rounded-lg px-3 py-1.5 text-left text-xs text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+          >
+            Quay về bố cục cũ
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Máy tính: menu cố định bên trái */}
+      <aside className="hidden h-full shrink-0 border-r border-slate-200 lg:flex">{panel}</aside>
+
+      {/* Điện thoại / máy tính bảng: ngăn kéo */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-overlay flex lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="h-full shadow-xl">{panel}</div>
+          <button
+            type="button"
+            aria-label="Đóng menu"
+            onClick={onCloseMobile}
+            className="h-full flex-1 bg-slate-900/40"
+          />
+        </div>
+      )}
+    </>
+  );
+};
+
+export default AppSidebar;

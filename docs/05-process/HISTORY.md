@@ -3,6 +3,19 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-17 — Bố cục mới giai đoạn 1: menu dọc + màn Tổng quan mới (LAYOUT-SIDEBAR-01) — nhánh `feat/bo-cuc-moi`, CHƯA deploy
+
+- User không ưng việc chỉ đổi màu (theme "Phúc Sang Dịu") mà vẫn giữ bố cục cũ → làm bố cục giống bản thiết kế. Làm thành **tùy chọn bật/tắt**, mặc định vẫn là bố cục cũ để không ảnh hưởng nhân viên.
+- **Theme "Phúc Sang Dịu"** (THEME-DIU-01) đưa lại lên nhánh này (bản trước chỉ nằm ở nhánh local `theme/phuc-sang-diu` trên MacBook, chưa push — nhánh đó bỏ được).
+- **Chọn bố cục**: `hooks/useLayoutMode.ts` (store cấp module + `useSyncExternalStore`, lưu localStorage theo máy: `cfo_layout_mode`, `cfo_sidebar_collapsed`). Đổi ở Cài đặt → Giao diện → Bố cục, hoặc nút cuối bảng chọn giao diện trên thanh trên cùng. Chọn Bố cục mới khi đang ở theme Classic thì tự chuyển sang "Phúc Sang Dịu".
+- **Menu dọc** `components/layout/AppSidebar.tsx`: dùng chung `SIDEBAR_SECTIONS` với TopNav (thêm trang 1 chỗ là cả 2 bố cục có), mục nhiều trang bung/gập, nút Bán hàng, trạng thái đồng bộ, Trợ giúp, Cài đặt, thu gọn còn cột biểu tượng, "Quay về bố cục cũ". Dưới 1024px thành ngăn kéo (nút ☰ trên thanh trên cùng, Esc để đóng).
+- **TopNav** thêm `hideSectionNav` (bỏ hàng menu ngang + logo trên màn lớn) và `onOpenMobileNav`. Màn POS vẫn toàn màn hình, không có menu; quyền thu ngân không đổi.
+- **Màn Tổng quan mới** `components/overview/OverviewDashboard.tsx` + số liệu trong `src/lib/overviewMetrics.ts`: 5 ô số liệu, việc cần xử lý (thẻ đầu mở rộng: câu hỏi / CFO Brain đã biết / vì sao cần bạn), doanh thu 7 ngày, sức khỏe kệ (lưới theo ô Vị trí, tạm theo nhóm hàng nếu chưa gán), gợi ý cải thiện theo quy tắc có ghi nguồn. Doanh thu/lãi gộp đi qua `getSalesProfitRowsByDate` để khớp Báo cáo bán hàng. Công thức: FORMULAS.md mục 12.
+- `MainContent` nhận thêm `alerts` (từ `/api/alerts` App đã gọi sẵn); `case 'overview'` chọn màn theo bố cục.
+- +18 test (`overviewMetrics.test.ts`): quy tắc size, gộp biến thể về mã cha, ngưỡng kệ, doanh thu trừ phiếu trả/bỏ đơn huỷ, không chia cho 0, hàng chậm không báo nhầm hàng mới và không báo khi dữ liệu chưa đủ 45 ngày, gợi ý không bịa khi thiếu dữ liệu. Chạy đúng ở cả múi giờ VN lẫn UTC.
+- Kiểm tra: `tsc` sạch, eslint không thêm cảnh báo mới, `npm test` **524/524** (2 file `*SyncMapping` cần biến `VITE_SUPABASE_URL` — chạy với giá trị giả thì qua; trên máy có `.env.local` không cần), `vite build` OK. Dựng trang xem trước với dữ liệu mẫu, chụp màn máy tính 1440px, điện thoại 390px và ngăn kéo menu — hiển thị đúng. **Chưa nghiệm thu trên app thật đã đăng nhập.**
+- Files: `hooks/useLayoutMode.ts`, `components/layout/AppSidebar.tsx`, `components/overview/OverviewDashboard.tsx`, `src/lib/overviewMetrics.ts`, `tests/unit/overviewMetrics.test.ts`, `App.tsx`, `components/TopNav.tsx`, `components/MainContent.tsx`, `components/settings/tabs/AppearanceTab.tsx`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
 ### 2026-09-29 — Deploy PROD: bản đầu tiên sau hơn một tháng, gỡ 2 lỗi đang âm thầm gây hại
 
 - Deploy prod theo yêu cầu user (đã xác nhận trước khi chạy, đúng quy trình). Trước khi bấm có đo: 11:12 thứ Ba, **prod hôm nay mới 0 đơn** nên rủi ro thấp; bản đang chạy trên prod là build **23/08** — cũ hơn một tháng.
