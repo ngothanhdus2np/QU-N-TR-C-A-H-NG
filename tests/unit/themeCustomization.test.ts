@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { readableOn } from '../../hooks/useTheme';
 import {
   APP_THEMES,
   COLOR_KEYS,
   CUSTOM_LIMITS,
   createCustomization,
+  FONT_OPTIONS,
   ThemeCustomization,
 } from '../../constants/themes';
 
@@ -24,7 +27,7 @@ import {
  */
 
 describe('createCustomization', () => {
-  it('seed đủ mọi trường cho cả 5 theme, không để trống cái nào', () => {
+  it('seed đủ mọi trường cho mọi theme, không để trống cái nào', () => {
     const requiredKeys: (keyof ThemeCustomization)[] = [
       ...COLOR_KEYS,
       'radius',
@@ -103,5 +106,70 @@ describe('readableOn — màu chữ trên nền màu nhấn', () => {
     expect(readableOn('rgba(0, 0, 0, 0.08)')).toBe('#ffffff');
     expect(readableOn('')).toBe('#ffffff');
     expect(readableOn('không phải màu')).toBe('#ffffff');
+  });
+});
+
+/**
+ * Theme "Phúc Sang Dịu" (THEME-DIU-01) — dựng theo bản thiết kế màn Tổng quan.
+ * Khoá 3 điều sẽ hỏng im lặng nếu ai đó sửa token sau này:
+ * - font của theme phải có trong FONT_OPTIONS, nếu không useTheme rơi về Inter;
+ * - các cặp chữ/nền chính phải đạt tương phản WCAG AA (4.5:1);
+ * - mỗi theme khai báo trong APP_THEMES phải có khối CSS thật, nếu không chọn
+ *   theme trong Cài đặt sẽ không đổi gì mà cũng không báo lỗi.
+ */
+const channel = (v: number) => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => {
+  const h = hex.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+};
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+describe('theme Phúc Sang Dịu', () => {
+  const diu = APP_THEMES.find(theme => theme.id === 'diu')!;
+
+  it('có trong danh sách theme và seed đúng font Be Vietnam Pro', () => {
+    expect(diu).toBeDefined();
+    expect(createCustomization(diu).fontFamily).toBe('Be Vietnam Pro');
+  });
+
+  it('font của mọi theme đều nằm trong FONT_OPTIONS (không rơi về stack mặc định)', () => {
+    const fonts = FONT_OPTIONS.map(option => option.value);
+    APP_THEMES.forEach(theme => {
+      expect(fonts, `${theme.id}: font "${createCustomization(theme).fontFamily}"`).toContain(
+        createCustomization(theme).fontFamily,
+      );
+    });
+  });
+
+  it('các cặp chữ/nền chính đạt tương phản AA', () => {
+    const t = diu.tokens;
+    expect(contrast('#ffffff', t.accent)).toBeGreaterThanOrEqual(4.5); // chữ trên nút chính
+    expect(contrast(t.text, t.body)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.textMuted, t.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.textMuted, t.body)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t.accent, t.card)).toBeGreaterThanOrEqual(4.5); // chữ màu nhấn trên thẻ
+    expect(readableOn(t.accent)).toBe('#ffffff');
+  });
+
+  it('mỗi theme (trừ Classic mặc định) đều có khối CSS riêng', () => {
+    const root = resolve(__dirname, '../..');
+    const styles =
+      readFileSync(resolve(root, 'index.css'), 'utf8') +
+      readFileSync(resolve(root, 'index.html'), 'utf8');
+    APP_THEMES.filter(theme => theme.id !== 'classic').forEach(theme => {
+      expect(styles, `thiếu CSS cho theme "${theme.id}"`).toContain(`data-theme="${theme.id}"`);
+    });
+  });
+
+  it('index.html nạp font Be Vietnam Pro', () => {
+    const html = readFileSync(resolve(__dirname, '../../index.html'), 'utf8');
+    expect(html).toContain('family=Be+Vietnam+Pro');
   });
 });

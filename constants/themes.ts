@@ -1,4 +1,4 @@
-export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx';
+export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu';
 
 /**
  * Token hiển thị của một theme.
@@ -129,6 +129,26 @@ export const APP_THEMES: AppTheme[] = [
       font: 'Figtree',
     },
   },
+  {
+    id: 'diu',
+    name: 'Phúc Sang Dịu',
+    description:
+      'Nền xám ấm, thẻ trắng viền mảnh, ít đổ bóng; cam đất chỉ cho nút chính. Font Be Vietnam Pro.',
+    previewBg: '#C2410C',
+    previewAccent: '#EDEDEA',
+    // Lấy từ bản thiết kế màn Tổng quan (artboard "CFO Brain 4.0 – Tổng quan").
+    tokens: {
+      accent: '#C2410C',
+      body: '#EDEDEA',
+      card: '#FFFFFF',
+      muted: '#F5F5F2',
+      text: '#18181B',
+      textMuted: '#52525B',
+      border: '#E2E2DE',
+      radius: '0.875rem',
+      font: 'Be Vietnam Pro',
+    },
+  },
 ];
 
 export const DEFAULT_THEME: AppThemeId = 'classic';
@@ -175,6 +195,11 @@ export type ThemeColorKey = (typeof COLOR_KEYS)[number];
 export const FONT_OPTIONS: { label: string; value: string; stack: string }[] = [
   { label: 'Inter', value: 'Inter', stack: "'Inter', ui-sans-serif, system-ui, sans-serif" },
   { label: 'Figtree', value: 'Figtree', stack: "'Figtree', 'Inter', ui-sans-serif, sans-serif" },
+  {
+    label: 'Be Vietnam Pro',
+    value: 'Be Vietnam Pro',
+    stack: "'Be Vietnam Pro', 'Inter', ui-sans-serif, sans-serif",
+  },
   { label: 'Hệ thống', value: 'system', stack: 'ui-sans-serif, system-ui, -apple-system, sans-serif' },
 ];
 
@@ -233,7 +258,10 @@ export const createCustomization = (theme: AppTheme): ThemeCustomization => ({
   textMuted: theme.tokens.textMuted,
   border: theme.tokens.border,
   radius: radiusToPx(theme.tokens.radius),
-  fontFamily: theme.tokens.font === 'Figtree' ? 'Figtree' : 'Inter',
+  // Font của theme chỉ được nhận khi có trong FONT_OPTIONS — nếu không useTheme sẽ rơi về stack mặc định.
+  fontFamily: FONT_OPTIONS.some(option => option.value === theme.tokens.font)
+    ? theme.tokens.font
+    : 'Inter',
   fontSize: 14.5,
   density: 1,
   duration: 1,
