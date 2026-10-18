@@ -8,6 +8,9 @@
 #   ./scripts/apply-migrations.sh --staging    → áp vào Supabase DEV/staging (iMac, qua SSH,
 #                                                container supabase-db-dev — môi trường dev
 #                                                riêng biệt, tách khỏi DB prod)
+#   ./scripts/apply-migrations.sh --prod-local → áp vào Supabase PROD khi script đang
+#                                                chạy NGAY TRÊN iMac (không SSH) — dùng
+#                                                cho deploy-local.sh / GitHub runner
 #   ./scripts/apply-migrations.sh --baseline   → KHÔNG chạy SQL, chỉ đánh dấu tất cả
 #                                                file hiện có là "đã chạy" (dùng 1 lần
 #                                                khi DB đã có sẵn schema tương đương)
@@ -26,21 +29,33 @@ IMAC="mac@${CFOBRAIN_IMAC_HOST:-imac-ca-mac}"
 SSH_KEY="$HOME/.ssh/imac_deploy"
 
 TARGET="local"
+PROD_LOCAL=0
 BASELINE=0
 for arg in "$@"; do
   case "$arg" in
     --prod) TARGET="prod" ;;
     --staging) TARGET="staging" ;;
+    --prod-local) TARGET="prod"; PROD_LOCAL=1 ;;
     --baseline) BASELINE=1 ;;
     *) echo "Tham số không hợp lệ: $arg"; exit 1 ;;
   esac
 done
 
+# Khi chạy trực tiếp trên iMac (không qua shell đăng nhập), PATH có thể thiếu thư mục của docker
+if [ "$PROD_LOCAL" -eq 1 ]; then
+  export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:/Applications/Docker.app/Contents/Resources/bin"
+fi
+
 # psql_run [flags...] — chạy psql trên DB đích, SQL đưa qua stdin
 psql_run() {
   case "$TARGET" in
     prod)
-      ssh -i "$SSH_KEY" "$IMAC" "/usr/local/bin/docker exec -i supabase-db psql -U postgres -d postgres $*"
+      if [ "$PROD_LOCAL" -eq 1 ]; then
+        # Đang chạy ngay trên iMac (deploy-local.sh / GitHub runner) → không SSH vào chính nó
+        docker exec -i supabase-db psql -U postgres -d postgres "$@"
+      else
+        ssh -i "$SSH_KEY" "$IMAC" "/usr/local/bin/docker exec -i supabase-db psql -U postgres -d postgres $*"
+      fi
       ;;
     staging)
       ssh -i "$SSH_KEY" "$IMAC" "/usr/local/bin/docker exec -i supabase-db-dev psql -U postgres -d postgres $*"

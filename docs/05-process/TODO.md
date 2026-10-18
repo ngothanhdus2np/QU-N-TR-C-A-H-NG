@@ -1256,6 +1256,12 @@ interface ParentRow {
 
 ## 🟠 P1 — Ưu tiên trung bình
 
+- [ ] 🟠 **DEPLOY-PHONE-01 — Deploy lên iMac bằng nút bấm GitHub (dùng được từ điện thoại)** *(code xong 2026-10-16 · đã gộp vào `main` 2026-10-18 — ⏳ CHỜ USER: cài runner trên iMac theo `docs/03-deployment/DEPLOY_FROM_PHONE.md` Phần 1)*
+  - Code/hướng dẫn đã viết xong và kiểm thử giả lập: `scripts/deploy-local.sh`, `.github/workflows/deploy.yml`, `apply-migrations.sh --prod-local`, hướng dẫn từng bước ở [docs/03-deployment/DEPLOY_FROM_PHONE.md](../03-deployment/DEPLOY_FROM_PHONE.md). Chi tiết HISTORY.md.
+  - **Còn lại (bắt buộc làm trên iMac thật)**: (1) merge PR; (2) cài GitHub runner + bật tự chạy theo hướng dẫn (Phần 1); (3) bấm "Run workflow" lần đầu và xác nhận ✅ xanh + `/health` OK + `~/cfobrain/.deployed-version` đúng. Chưa verify được trên iMac thật — các điểm cần để ý lần chạy đầu: `launchctl kickstart` từ runner (cần iMac đăng nhập sẵn), PATH của node/docker.
+  - **Quyết định đã chốt với user**: deploy chỉ chạy khi bấm tay (không tự động khi merge); chỉ deploy nhánh `main`.
+  - Việc nhỏ kèm theo: rà `docs/02-development/agent-reviews/IMPROVEMENT_CHECKLIST.md` có chuỗi dạng khóa `sk-ant-api03-…` — xác minh là khóa mẫu hoặc đã thu hồi.
+
 - [x] ~~**Type hóa `services/dataMapper.ts` + `hooks/useAppData.ts`**~~ — giảm ~110 warning `any` còn lại *(xong 2026-05-15)*
   - Thay `previousData?: any` → `previousData?: AppDataItem<keyof AppData> | { id: string }`
   - Thêm import `AppDataItem` vào useAppData.ts

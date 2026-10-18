@@ -3,6 +3,15 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-18 — `main` thành nhánh chính thức: gộp bản đang chạy + bố cục mới + nút deploy từ điện thoại
+
+- **Vấn đề**: `main` dừng ở 2026-07-04, còn bản chạy thật (deploy 29/09) nằm ở `feat/online-audit-shopee` (hơn `main` 99 commit). Workflow deploy từ điện thoại chỉ cho chạy nhánh `main` → bấm là đưa bản tháng 7 lên, phá app.
+- **Đã làm**: `main` = `feat/online-audit-shopee` (fast-forward, `main` là tổ tiên trực tiếp) + `feat/bo-cuc-moi` (theme Phúc Sang Dịu + bố cục mới) + merge `claude/deploy-from-phone`. Từ nay **mọi thứ đưa lên app thật đều đi qua `main`**.
+- **Xung đột đã gỡ**: `scripts/apply-migrations.sh` — giữ cả `--staging` (có trên nhánh đang chạy) lẫn `--prod-local` (nút điện thoại); `psql_run` gộp về một `case`, `prod` + `PROD_LOCAL=1` chạy `docker exec` trực tiếp. `HISTORY.md` giữ cả hai mục.
+- **Chưa gộp (cố ý)**: `claude/shelf-map-3d` (sơ đồ kệ 3D, 15/10 — chưa nghiệm thu) và `fix/orders-cancel-01-rpc` (1 commit 04/07 — cần rà lại xem nhánh chính đã có cách sửa tương đương chưa).
+- Kiểm tra: xem mục kiểm tra trong commit merge.
+- Files: `scripts/apply-migrations.sh`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md` (+ toàn bộ file của 2 nhánh được gộp)
+
 ### 2026-10-17 — Bố cục mới giai đoạn 1: menu dọc + màn Tổng quan mới (LAYOUT-SIDEBAR-01) — nhánh `feat/bo-cuc-moi`, CHƯA deploy
 
 - User không ưng việc chỉ đổi màu (theme "Phúc Sang Dịu") mà vẫn giữ bố cục cũ → làm bố cục giống bản thiết kế. Làm thành **tùy chọn bật/tắt**, mặc định vẫn là bố cục cũ để không ảnh hưởng nhân viên.
@@ -15,6 +24,16 @@
 - +18 test (`overviewMetrics.test.ts`): quy tắc size, gộp biến thể về mã cha, ngưỡng kệ, doanh thu trừ phiếu trả/bỏ đơn huỷ, không chia cho 0, hàng chậm không báo nhầm hàng mới và không báo khi dữ liệu chưa đủ 45 ngày, gợi ý không bịa khi thiếu dữ liệu. Chạy đúng ở cả múi giờ VN lẫn UTC.
 - Kiểm tra: `tsc` sạch, eslint không thêm cảnh báo mới, `npm test` **524/524** (2 file `*SyncMapping` cần biến `VITE_SUPABASE_URL` — chạy với giá trị giả thì qua; trên máy có `.env.local` không cần), `vite build` OK. Dựng trang xem trước với dữ liệu mẫu, chụp màn máy tính 1440px, điện thoại 390px và ngăn kéo menu — hiển thị đúng. **Chưa nghiệm thu trên app thật đã đăng nhập.**
 - Files: `hooks/useLayoutMode.ts`, `components/layout/AppSidebar.tsx`, `components/overview/OverviewDashboard.tsx`, `src/lib/overviewMetrics.ts`, `tests/unit/overviewMetrics.test.ts`, `App.tsx`, `components/TopNav.tsx`, `components/MainContent.tsx`, `components/settings/tabs/AppearanceTab.tsx`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
+### 2026-10-16 — DEPLOY-PHONE-01: deploy lên iMac bằng nút bấm GitHub, dùng được từ điện thoại
+
+- **Vấn đề gốc**: `scripts/deploy-imac.sh` chỉ chạy được từ MacBook (rsync từ thư mục cứng `/Users/apple/...`, SSH bằng khóa `~/.ssh/imac_deploy` qua IP LAN `192.168.1.3`) → không deploy được khi chỉ có điện thoại.
+- **Giải pháp**: GitHub self-hosted runner đặt trên iMac + workflow `deploy.yml` chỉ chạy khi **bấm tay** (`workflow_dispatch`, không tự chạy khi push/merge — theo bài học R27) và chỉ cho phép nhánh `main`. Runner gọi script mới `scripts/deploy-local.sh` chạy ngay trên iMac.
+- **`scripts/deploy-local.sh`** (mới): cùng các bước với `deploy-imac.sh` (sync code → migration → đổi version SW → build → `launchctl kickstart` → kiểm tra `/health`), nhưng lấy code từ bản checkout của runner, không cần SSH/IP/khóa. Bổ sung so với bản cũ: dừng sớm nếu thiếu `~/cfobrain` hoặc `.env.local`; **không dùng `--delete`** (không xóa nhầm file chỉ có trên iMac); sao lưu `dist` → `dist.prev`, build lỗi thì tự khôi phục bản cũ; health check chờ tối đa ~45s và **báo lỗi thật (exit 1)** thay vì chỉ cảnh báo; ghi `~/cfobrain/.deployed-version`.
+- **`scripts/apply-migrations.sh`**: thêm tùy chọn `--prod-local` (chạy `docker exec` trực tiếp khi đang ở trên iMac, không SSH vào chính nó). `--prod` và chế độ local giữ nguyên hành vi cũ.
+- **Kiểm thử (giả lập trên Linux, chưa chạy trên iMac thật)**: cú pháp bash + YAML hợp lệ; chạy thử `deploy-local.sh` với npm/launchctl/curl giả cho 4 kịch bản — thành công (file chỉ có trên iMac và `.env.local` còn nguyên, `.git`/`.github`/`.env.*` không bị copy), build lỗi (khôi phục `dist` cũ), app không sống lại (exit 1), thiếu `.env.local` (dừng); chạy thử `apply-migrations.sh --prod-local` xác nhận gọi docker trực tiếp, `--prod` vẫn qua SSH.
+- **Repo chuyển sang private** do user tự làm trên GitHub (công cụ của agent bị chặn thay đổi cài đặt repo). Phát hiện khi rà: `IMPROVEMENT_CHECKLIST.md` có chuỗi dạng khóa `sk-ant-api03-…` (chưa xác minh thật hay mẫu; key cũ đã vô hiệu hóa từ 2026-07-03 theo R27); 2 file `backup_20260518_*.sql` ở bản hiện tại rỗng (0 byte).
+- Files: `scripts/deploy-local.sh` (mới), `.github/workflows/deploy.yml` (mới), `scripts/apply-migrations.sh`, `docs/03-deployment/DEPLOY_FROM_PHONE.md` (mới), `docs/05-process/TODO.md`
 
 ### 2026-09-29 — Deploy PROD: bản đầu tiên sau hơn một tháng, gỡ 2 lỗi đang âm thầm gây hại
 
