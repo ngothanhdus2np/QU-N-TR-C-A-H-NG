@@ -7,6 +7,20 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🖥️ KHI Ở GẦN IMAC — Cài "người nhận lệnh" để deploy từ điện thoại (DEPLOY-PHONE-01) · ~10 phút
+
+> **Agent đọc file này đầu ca: nhắc user việc này nếu user đang ngồi trước iMac hoặc hỏi về deploy.**
+> Mọi thứ phía code đã xong (nhánh `main` có nút "Deploy lên iMac" từ 2026-10-18). Chỉ thiếu bước cài trên iMac. Hướng dẫn đầy đủ: `docs/03-deployment/DEPLOY_FROM_PHONE.md` Phần 1.
+>
+> 1. Trên iMac: GitHub → repo → **Settings → Actions → Runners → New self-hosted runner** → **macOS** (iMac chip Intel chọn **x64**, chip Apple M chọn **ARM64**).
+> 2. Mở **Terminal** trên iMac (đăng nhập tài khoản `mac`), dán lần lượt các khối lệnh GitHub hiện ra; gặp câu hỏi thì bấm **Enter**.
+> 3. Vẫn trong thư mục runner, chạy: `./svc.sh install` → `./svc.sh start` → `./svc.sh status` (phải báo đang chạy).
+> 4. Cài đặt hệ thống iMac: bật **tự đăng nhập** tài khoản `mac` · **tắt tự ngủ** khi cắm điện · **khởi động lại sau mất điện** · cho **Docker Desktop tự mở** khi đăng nhập.
+> 5. Kiểm tra: trang Runners trên GitHub hiện **Idle** (xanh).
+> 6. Thử deploy lần đầu từ điện thoại: GitHub → **Actions → Deploy lên iMac → Run workflow** (nhánh `main`) → chờ ✅. Lần đầu nên làm lúc cửa hàng vắng khách.
+>
+> Sau khi xong: đánh dấu `[x]` mục này và mục DEPLOY-PHONE-01 bên dưới; có thể xoá file `DEPLOY-BO-CUC-MOI.command` trên MacBook (cách deploy tạm thay thế).
+
 ### [ ] 🟡 LAYOUT-SIDEBAR-01 — Bố cục mới: nghiệm thu giai đoạn 1, rồi làm giai đoạn 2–3
 
 > **Giai đoạn 1 xong 2026-10-17** trên nhánh `feat/bo-cuc-moi` (chi tiết HISTORY.md): menu dọc, màn Tổng quan mới, theme "Phúc Sang Dịu". Chưa deploy.
