@@ -445,8 +445,8 @@ const BusinessDashboard: React.FC<Props> = ({
         )}
 
         {/* ---------- Hàng 1 ---------- */}
-        <div className="flex flex-wrap gap-3">
-          <Panel as="section" labelledBy="kd-dt" className="flex min-w-0 flex-[2_1_520px] flex-col gap-3.5 px-5 py-5">
+        <div className="flex flex-col gap-3">
+          <Panel as="section" labelledBy="kd-dt" className="flex min-w-0 flex-col gap-3.5 px-5 py-5">
             <div className="flex flex-wrap justify-between gap-3">
               <div>
                 <h2 id="kd-dt" className="m-0 text-sm font-medium" style={{ color: C.muted }}>
@@ -515,39 +515,50 @@ const BusinessDashboard: React.FC<Props> = ({
                 </div>
               </div>
             )}
-            <div
-              className="grid gap-2.5 pt-3.5"
-              style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', borderTop: `1px solid ${C.line}` }}
-            >
-              {summary.compares.map((c, i) => (
-                <div key={c.key} className="flex items-center gap-2.5">
-                  <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: i === 0 ? C.peri : C.periLight }} />
-                  <div className="min-w-0">
-                    <div className="text-[12.5px]" style={{ color: C.muted }}>
-                      {c.label}
-                      {summary.cutoff && summary.cutoff < period.end && summary.elapsedDays > 1 ? ' · đến cùng ngày' : ''}
-                    </div>
-                    <div className="font-semibold">
-                      {c.hasData ? trUnit(c.sameDays) : '—'} <ChangeText value={c.changePct} />
-                    </div>
-                  </div>
+            <div className="pt-3.5" style={{ borderTop: `1px solid ${C.line}` }}>
+              {summary.cutoff && summary.cutoff < period.end && summary.elapsedDays > 1 && (
+                <div className="mb-2 text-xs" style={{ color: C.muted }}>
+                  So sánh cùng khoảng ngày {dmy(period.start).slice(0, 5)} – {dmy(summary.cutoff).slice(0, 5)} của từng kỳ
                 </div>
-              ))}
-              <div className="flex items-center gap-2.5">
-                <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: '#DADDE7' }} />
-                <div>
-                  <div className="text-[12.5px]" style={{ color: C.muted }}>
-                    Lũy kế năm đến {summary.cutoff ? dmy(summary.cutoff).slice(0, 5) : '—'}
+              )}
+              <div
+                className="grid grid-cols-2 gap-x-4 gap-y-3 sm:[grid-template-columns:repeat(var(--kd-cols),minmax(0,1fr))]"
+                style={{ '--kd-cols': summary.compares.length + 1 } as React.CSSProperties}
+              >
+                {[
+                  ...summary.compares.map((c, i) => ({
+                    key: c.key,
+                    color: i === 0 ? C.peri : C.periLight,
+                    label: c.label,
+                    title: c.label,
+                    value: c.hasData ? trUnit(c.sameDays) : '—',
+                    change: c.changePct,
+                  })),
+                  {
+                    key: 'ytd',
+                    color: '#DADDE7',
+                    label: 'Từ đầu năm',
+                    title: `Lũy kế từ 01/01 đến ${summary.cutoff ? dmy(summary.cutoff).slice(0, 5) : '—'}`,
+                    value: trUnit(summary.ytd.current),
+                    change: summary.ytd.changePct,
+                  },
+                ].map(cell => (
+                  <div key={cell.key} className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[12.5px]" style={{ color: C.muted }} title={cell.title}>
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: cell.color }} />
+                      <span className="truncate">{cell.label}</span>
+                    </div>
+                    <div className="mt-0.5 whitespace-nowrap font-semibold tabular-nums">
+                      {cell.value} <ChangeText value={cell.change} />
+                    </div>
                   </div>
-                  <div className="font-semibold">
-                    {trUnit(summary.ytd.current)} <ChangeText value={summary.ytd.changePct} />
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </Panel>
 
-          <Tile title="Lãi gộp">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <Tile title="Lãi gộp">
             {summary.profit.available ? (
               <>
                 <BigNumber value={tr(summary.profit.grossProfit)} unit="triệu" />
@@ -556,8 +567,8 @@ const BusinessDashboard: React.FC<Props> = ({
                   {summary.profit.targetMarginPct !== null && ` · mục tiêu ${pct(summary.profit.targetMarginPct, 0)}`}
                 </div>
                 {summary.profit.targetMarginPct !== null && summary.profit.marginPct !== null && (
-                  <>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full" style={{ background: C.track }}>
+                  <div className="mt-auto flex flex-col gap-1 pt-1">
+                    <div className="h-1.5 overflow-hidden rounded-full" style={{ background: C.track }}>
                       <div
                         className="h-full"
                         style={{
@@ -574,7 +585,7 @@ const BusinessDashboard: React.FC<Props> = ({
                         ? 'Đạt mục tiêu biên lãi'
                         : `Thấp hơn mục tiêu ${(summary.profit.targetMarginPct - summary.profit.marginPct).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} điểm`}
                     </div>
-                  </>
+                  </div>
                 )}
               </>
             ) : (
@@ -659,11 +670,12 @@ const BusinessDashboard: React.FC<Props> = ({
               />
             )}
           </Tile>
+          </div>
         </div>
 
         {/* ---------- Hàng 2 ---------- */}
-        <div className="flex flex-wrap items-start gap-4">
-          <Panel as="section" labelledBy="kd-cd" className="min-w-0 flex-[999_1_560px] px-5 py-5">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Panel as="section" labelledBy="kd-cd" className="flex min-w-0 flex-col px-5 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="kd-cd" className="m-0 text-base font-semibold">
                 {period.kind === 'day' ? 'Doanh thu theo giờ' : 'Doanh thu cộng dồn'} · {period.label}
@@ -700,7 +712,7 @@ const BusinessDashboard: React.FC<Props> = ({
             </div>
             {period.kind === 'day' ? <HourlyChart summary={summary} loading={ordersLoading} /> : <CumulativeChart summary={summary} />}
             {summary.projection && (
-              <p className="m-0 mt-2 text-[13px]" style={{ color: C.muted }}>
+              <p className="m-0 mt-auto pt-2 text-[13px]" style={{ color: C.muted }}>
                 {summary.projection.compareLabel}: phần còn lại của kỳ bán thêm{' '}
                 <strong style={{ color: C.navy }}>{trUnit(summary.projection.remainingLastYear)}</strong>. Giữ nhịp như hiện tại,
                 kỳ này dự kiến đạt khoảng <strong style={{ color: C.navy }}>{trUnit(summary.projection.value)}</strong>.
@@ -708,7 +720,7 @@ const BusinessDashboard: React.FC<Props> = ({
             )}
           </Panel>
 
-          <Panel as="section" labelledBy="kd-tien" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3.5 px-5 py-5">
+          <Panel as="section" labelledBy="kd-tien" className="flex min-w-0 flex-col gap-3.5 px-5 py-5">
             <div>
               <h2 id="kd-tien" className="m-0 text-base font-semibold">
                 Tiền đang nằm ở đâu
@@ -745,7 +757,7 @@ const BusinessDashboard: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => onNavigate('suppliers')}
-              className="flex min-h-[40px] items-center gap-1 text-left text-sm font-medium"
+              className="mt-auto flex min-h-[40px] items-center gap-1 text-left text-sm font-medium"
               style={{ color: C.navy }}
             >
               Xem nợ nhà cung cấp
@@ -755,8 +767,8 @@ const BusinessDashboard: React.FC<Props> = ({
         </div>
 
         {/* ---------- Hàng 3 ---------- */}
-        <div className="flex flex-wrap items-start gap-4">
-          <Panel as="section" labelledBy="kd-12t" className="min-w-0 flex-[999_1_560px] px-5 py-5">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <Panel as="section" labelledBy="kd-12t" className="flex min-w-0 flex-col px-5 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="kd-12t" className="m-0 text-base font-semibold">
                 Doanh thu từng tháng · 3 năm
@@ -777,12 +789,12 @@ const BusinessDashboard: React.FC<Props> = ({
                 pickRange(p.start, p.end);
               }}
             />
-            <p className="m-0 mt-2.5 text-[12.5px]" style={{ color: C.muted }}>
+            <p className="m-0 mt-auto pt-2.5 text-[12.5px]" style={{ color: C.muted }}>
               Tết rơi vào tháng 1 hoặc tháng 2 tùy năm — so hai tháng này nên xem gộp. Bấm vào một cột để xem tháng đó.
             </p>
           </Panel>
 
-          <Panel as="section" labelledBy="kd-ln" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 px-5 py-5">
+          <Panel as="section" labelledBy="kd-ln" className="flex min-w-0 flex-col gap-3 px-5 py-5">
             <h2 id="kd-ln" className="m-0 text-base font-semibold">
               Lợi nhuận · {period.label}
             </h2>
@@ -838,39 +850,68 @@ const BusinessDashboard: React.FC<Props> = ({
                 đúng hơn.
               </div>
             )}
-            {margins && margins.drags.length > 0 && (
-              <div className="rounded-2xl px-3.5 py-3" style={{ background: C.periSoft }}>
-                <div className="flex items-center gap-1.5 text-[13.5px] font-semibold" style={{ color: C.periText }}>
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Nhóm hàng kéo biên lãi xuống
+          </Panel>
+        </div>
+
+        {/* ---------- Nhóm hàng kéo biên lãi xuống ---------- */}
+        {margins && (margins.drags.length > 0 || margins.unmatched.sharePct >= 1) && (
+          <Panel as="section" labelledBy="kd-bl" className="flex min-w-0 flex-col gap-3 px-5 py-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="kd-bl" className="m-0 flex items-center gap-1.5 text-base font-semibold">
+                <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" style={{ color: C.periText }} />
+                Nhóm hàng kéo biên lãi xuống · {period.label}
+              </h2>
+              <span className="text-[12.5px]" style={{ color: C.muted }}>
+                Biên lãi chung khoảng {pct(margins.overallPct, 0)}
+              </span>
+            </div>
+            {margins.drags.length > 0 && (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-[13.5px]">
+                    <thead>
+                      <tr className="text-xs" style={{ color: C.muted }}>
+                        <th className="py-2 pr-3 font-medium">Nhóm hàng</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-right font-medium">% doanh thu</th>
+                        <th className="whitespace-nowrap px-3 py-2 text-right font-medium">Biên lãi</th>
+                        <th className="whitespace-nowrap py-2 pl-3 text-right font-medium">Lãi mất</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {margins.drags.map(d => (
+                        <tr key={d.group} style={{ borderTop: `1px solid ${C.line}` }}>
+                          <td className="py-2.5 pr-3 font-semibold">{d.group}</td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums" style={{ color: C.text2 }}>
+                            {pct(d.sharePct, 1)}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums" style={{ color: C.text2 }}>
+                            {pct(d.marginPct, 0)}
+                          </td>
+                          <td
+                            className="whitespace-nowrap py-2.5 pl-3 text-right font-semibold tabular-nums"
+                            style={{ color: C.redText }}
+                          >
+                            −{trUnit(d.lostProfit)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
-                <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-[13px]" style={{ color: '#2A2F45' }}>
-                  {margins.drags.map(d => (
-                    <li key={d.group} className="flex items-baseline justify-between gap-3">
-                      <span className="min-w-0">
-                        <strong className="font-semibold">{d.group}</strong>
-                        <span style={{ color: C.muted }}>
-                          {' '}
-                          · {pct(d.sharePct, 1)} doanh thu · lãi {pct(d.marginPct, 0)}
-                        </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums" style={{ color: C.redText }}>
-                        −{trUnit(d.lostProfit)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="m-0 mt-2 text-[13px] leading-relaxed" style={{ color: '#2A2F45' }}>
-                  Biên lãi chung khoảng {pct(margins.overallPct, 0)}. Nếu nhóm {margins.drags[0].group} lãi bằng mức chung, kỳ này
-                  có thêm khoảng <strong>{trUnit(margins.drags[0].lostProfit)}</strong> tiền lãi; bỏ hẳn nhóm này thì biên lãi
-                  khoảng {pct(margins.drags[0].marginWithoutPct, 0)}.
+                <p
+                  className="m-0 rounded-2xl px-3.5 py-3 text-[13px] leading-relaxed"
+                  style={{ background: C.periSoft, color: '#2A2F45' }}
+                >
+                  Nếu nhóm <strong>{margins.drags[0].group}</strong> lãi bằng mức chung, kỳ này có thêm khoảng{' '}
+                  <strong>{trUnit(margins.drags[0].lostProfit)}</strong> tiền lãi; bỏ hẳn nhóm này thì biên lãi khoảng{' '}
+                  {pct(margins.drags[0].marginWithoutPct, 0)}.
                 </p>
-                <div className="mt-1.5 text-xs" style={{ color: C.periText }}>
-                  Số bên phải = tiền lãi mất so với mức chung · ước tính theo giá nhập trên hóa đơn
+                <div className="text-xs" style={{ color: C.muted }}>
+                  Lãi mất = tiền lãi ít đi so với khi nhóm đó lãi bằng mức chung · ước tính theo giá nhập trên hóa đơn
                 </div>
-              </div>
+              </>
             )}
-            {margins && margins.unmatched.sharePct >= 1 && (
+            {margins.unmatched.sharePct >= 1 && (
               <div className="rounded-2xl px-3.5 py-3 text-[13px]" style={{ background: C.amberSoft, color: C.amberText }}>
                 <strong>{pct(margins.unmatched.sharePct, 0)} doanh thu</strong> ({trUnit(margins.unmatched.revenue)}) nằm ở các dòng
                 hóa đơn không khớp mã hàng nào nên không biết giá vốn — biên lãi có thể đang cao hơn thực tế.{' '}
@@ -880,7 +921,7 @@ const BusinessDashboard: React.FC<Props> = ({
               </div>
             )}
           </Panel>
-        </div>
+        )}
 
         {/* ---------- AI phân tích kỳ đang xem ---------- */}
         <AiInsightBox
@@ -1063,7 +1104,7 @@ const BusinessDashboard: React.FC<Props> = ({
    ============================================================ */
 
 const Tile: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <Panel className="flex min-w-0 flex-[1_1_220px] flex-col gap-1.5 px-5 py-[18px]">
+  <Panel className="flex min-w-0 flex-col gap-1.5 px-5 py-[18px]">
     <div className="text-sm" style={{ color: C.muted }}>
       {title}
     </div>

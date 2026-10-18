@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-18 (đêm)
+- Màn Kinh doanh: sắp lại cho các ô thẳng hàng khi nội dung dài — Doanh thu chiếm trọn hàng; Lãi gộp / Lãi ròng / Hòa vốn chia 3 cột cao bằng nhau; 2 hàng biểu đồ thành lưới 2 cột cao bằng nhau; 3 số so sánh chung 1 dòng chú thích "cùng khoảng ngày", nhãn 1 dòng ("Từ đầu năm"); tách "Nhóm hàng kéo biên lãi xuống" + cảnh báo không khớp mã thành ô riêng dạng bảng cột thẳng
+- Files: components/business/BusinessDashboard.tsx
+
 ### 2026-10-18 (khuya) — Nhóm hàng kéo biên lãi xuống + AI phân tích trên Màn Kinh doanh (BUSINESS-AI-01) — nhánh `feat/man-kinh-doanh`, CHƯA deploy
 
 - User hỏi vì sao không thấy phân tích "biên lãi thấp" như bản vẽ. Nguyên nhân: ngưỡng ≥ 10% doanh thu không bao giờ đạt (≈ 95 nhóm nhỏ) và câu "thấp hơn mục tiêu" cần mục tiêu biên lãi.
