@@ -1201,6 +1201,8 @@ ngày qua hòa vốn  = ngày đầu tiên lãi gộp cộng dồn ≥ chi phí 
 
 ### 13.5 Vì sao biên lãi thấp (theo nhóm hàng — ước tính)
 
+> **Cập nhật 2026-10-18 (BUSINESS-AI-01):** màn dùng `analyzeMarginDrags()` thay cho `findMarginDrag()` — xem 13.7. Phần dưới giữ để tham khảo.
+
 ```
 theo nhóm (cấp cuối categoryPath, biến thể theo mã cha), đơn bán hoàn thành trong tháng, bỏ phiếu trả:
   doanh thu nhóm = Σ item.total
@@ -1276,3 +1278,21 @@ Tất cả cắt "đến cùng ngày": kỳ so sánh tính từ đầu kỳ đ�
 - **Lãi gộp** mọi kỳ: hàm báo cáo trên đơn của kỳ (ngoài 60 ngày thì tải riêng).
 - **Kỳ 1 ngày**: biểu đồ theo giờ = Σ tiền đơn theo giờ (đơn bán +, phiếu trả −), so với cùng thứ tuần trước. Kỳ khác: đường cộng dồn theo ngày thứ mấy của kỳ.
 - **Dự kiến cả kỳ** (không cho ngày/tự chọn): như 13.3 nhưng dùng kỳ so sánh "năm trước" của loại kỳ đó.
+
+
+### 13.7 Nhóm hàng kéo biên lãi xuống + dòng không khớp mã hàng + AI phân tích (BUSINESS-AI-01) — thêm 2026-10-18
+
+> Source: `src/lib/businessMetrics.ts` → `buildGroupMargins()`, `analyzeMarginDrags()`, `listUnmatchedLines()`; AI: `routes/ai.ts` → `POST /api/ai/business-insight`.
+
+**Lý do đổi:** ngưỡng cũ "nhóm ≥ 10% doanh thu và biên thấp hơn ≥ 8 điểm" không bao giờ kích hoạt với Phúc Sang (≈ 95 nhóm, nhóm lớn nhất ~7%) — bỏ sót thủ phạm thật (T7/2026: Giày Asia nam 7,2% doanh thu, lãi 17,9% so với mức chung 38%).
+
+```
+dòng hóa đơn không tìm thấy mã hàng VÀ không ghi giá nhập → nhóm "Không khớp mã hàng" (không biết giá vốn)
+biên chung      = (doanh thu − giá vốn) / doanh thu, KHÔNG tính nhóm "Không khớp mã hàng"
+tiền lãi mất    = doanh thu nhóm × (biên chung − biên nhóm)        (chỉ nhóm có biên < biên chung)
+xếp hạng        = theo tiền lãi mất, lấy 3 nhóm đầu; bỏ "Chưa phân nhóm" và "Không khớp mã hàng"
+biên nếu bỏ nhóm = (doanh thu còn lại − giá vốn còn lại) / doanh thu còn lại
+```
+- Khung **luôn hiện** khi có lãi gộp của kỳ (không cần đặt mục tiêu biên lãi).
+- Cảnh báo **dòng không khớp mã hàng** hiện khi chiếm ≥ 1% doanh thu, kèm danh sách mã (gộp theo mã, sắp theo doanh thu).
+- **AI phân tích:** màn gửi lên server một JSON gọn các con số ĐÃ TÍNH (doanh thu, so sánh, mục tiêu, lãi gộp, 3 nhóm kéo biên, chi phí, lãi ròng, hòa vốn, tiền trong hàng, nợ NCC — không có dữ liệu khách hàng); route dùng `claude-sonnet-4-6`, giới hạn 5 lần/phút, tối đa 12.000 ký tự; AI chỉ diễn giải 3 mục Tình hình / Vì sao / Nên làm gì, không được bịa số. Kết quả lưu 4 giờ trên máy (`services/aiCache.ts`), chỉ gọi AI khi người dùng bấm nút.

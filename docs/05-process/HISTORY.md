@@ -3,6 +3,14 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-18 (khuya) — Nhóm hàng kéo biên lãi xuống + AI phân tích trên Màn Kinh doanh (BUSINESS-AI-01) — nhánh `feat/man-kinh-doanh`, CHƯA deploy
+
+- User hỏi vì sao không thấy phân tích "biên lãi thấp" như bản vẽ. Nguyên nhân: ngưỡng ≥ 10% doanh thu không bao giờ đạt (≈ 95 nhóm nhỏ) và câu "thấp hơn mục tiêu" cần mục tiêu biên lãi.
+- **Đã làm:** khung "Nhóm hàng kéo biên lãi xuống" luôn hiện, xếp 3 nhóm theo **tiền lãi mất** (`analyzeMarginDrags`); tách dòng hóa đơn không khớp mã hàng (không biết giá vốn) ra khỏi biên chung + cảnh báo và danh sách mã khi ≥ 1% doanh thu (`listUnmatchedLines`); khung **"CFO Brain phân tích"** gọi AI qua `POST /api/ai/business-insight` (routes/ai.ts, sonnet, 5 lần/phút, chỉ gửi số đã tính, kết quả lưu 4 giờ). Công thức: FORMULAS.md 13.7.
+- **Đính chính:** con số "16% doanh thu không khớp mã hàng" báo user trước đó là do dữ liệu xem thử bị cắt bớt danh mục; với đủ danh mục thật T7/2026 là 0%. Biên chung T7 ≈ 38%; nhóm kéo xuống nhiều nhất: Giày Asia nam (7,2% doanh thu, lãi 17,9%, mất ≈ 1,2 tr).
+- +3 test (xếp hạng nhóm, dòng không khớp, route AI). Kiểm tra: `tsc` sạch, eslint không thêm cảnh báo, `npm test` 556/556.
+- Files: `src/lib/businessMetrics.ts`, `components/business/BusinessDashboard.tsx`, `routes/ai.ts`, `routes/ai.test.ts`, `tests/unit/businessMetrics.test.ts`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/HISTORY.md`
+
 ### 2026-10-18 (tối) — Màn Kinh doanh xem theo kỳ bất kỳ + âm lịch thật (BUSINESS-PERIOD-01, LUNAR-01) — nhánh `feat/man-kinh-doanh`, CHƯA deploy
 
 - User muốn bấm vào ngày để mở **popup chọn ngày của giao diện cũ** (trang Báo cáo) và giữ nút ‹ ›. Đã thay nút chọn tháng bằng chính `TimeFilter` (thêm `layout="inline"`, `labelOverride`, popup mở ngay dưới nút, bảng chọn nhanh 2 cột trên điện thoại) + nút ‹ › lùi/tiến đúng một kỳ.

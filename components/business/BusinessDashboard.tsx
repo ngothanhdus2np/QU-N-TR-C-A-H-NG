@@ -25,14 +25,18 @@ import {
   buildDailyRevenueIndex,
   buildGroupMargins,
   buildMoneyPosition,
-  findMarginDrag,
+  analyzeMarginDrags,
+  listUnmatchedLines,
   latestRevenueDayKey,
   parseMonthKey,
 } from '../../src/lib/businessMetrics';
 import { addDaysKey, classifyPeriod, monthPeriod, shiftPeriod } from '../../src/lib/periods';
 import TimeFilter from '../TimeFilter';
-import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
+import { POS_ORDER_BOOTSTRAP_DAYS, apiService, getAuthHeaders } from '../../services/apiService';
 import { Modal } from '../shared/ui/Modal';
+import DOMPurify from 'dompurify';
+import { marked } from 'marked';
+import { getCachedAiResult, hashData, setCachedAiResult } from '../../services/aiCache';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
@@ -80,6 +84,9 @@ const tr = (amount: number, digits = 1) =>
     minimumFractionDigits: 0,
     maximumFractionDigits: Math.abs(amount) >= 1_000_000_000 ? 0 : digits,
   });
+/** Số tiền → triệu, 1 chữ số lẻ (gửi AI cho gọn). */
+const m = (amount: number) => Math.round(amount / 100_000) / 10;
+const round1 = (v: number | null) => (v === null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10);
 const trUnit = (amount: number) =>
   Math.abs(amount) >= 1_000_000_000
     ? `${(amount / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`
@@ -253,12 +260,19 @@ const BusinessDashboard: React.FC<Props> = ({
     () => buildMoneyPosition(products, data.supplierDebts, averageDailyCogs(summary)),
     [products, data.supplierDebts, summary]
   );
-  const drag = useMemo(
+  // Nhóm hàng kéo biên lãi xuống (xếp theo tiền lãi mất) + dòng hóa đơn không khớp mã hàng.
+  const margins = useMemo(
     () =>
       summary.profit.available && summary.cutoff
-        ? findMarginDrag(buildGroupMargins(periodOrders, products, summary.period.start, summary.cutoff))
+        ? analyzeMarginDrags(buildGroupMargins(periodOrders, products, summary.period.start, summary.cutoff))
         : null,
     [summary, periodOrders, products]
+  );
+  const drag = margins?.drags[0] ?? null;
+  const [unmatchedOpen, setUnmatchedOpen] = useState(false);
+  const unmatchedLines = useMemo(
+    () => (unmatchedOpen && summary.cutoff ? listUnmatchedLines(periodOrders, products, summary.period.start, summary.cutoff) : []),
+    [unmatchedOpen, periodOrders, products, summary]
   );
 
   /* ---- Việc cần xử lý: việc của màn Kinh doanh + việc tồn kho/cảnh báo ---- */
@@ -282,7 +296,7 @@ const BusinessDashboard: React.FC<Props> = ({
         tone: 'info',
         title: 'Biên lãi gộp thấp hơn mục tiêu',
         sub: drag
-          ? `Nhóm ${drag.group} chỉ lãi ${pct(drag.groupMarginPct, 0)} mà chiếm ${pct(drag.sharePct, 0)} doanh thu`
+          ? `Nhóm ${drag.group} chỉ lãi ${pct(drag.marginPct, 0)}, làm mất khoảng ${trUnit(drag.lostProfit)} tiền lãi`
           : `Đang ${pct(summary.profit.marginPct, 1)}, mục tiêu ${pct(summary.profit.targetMarginPct, 0)}`,
         tag: 'Kinh doanh · Xem nguyên nhân',
       });
@@ -824,23 +838,93 @@ const BusinessDashboard: React.FC<Props> = ({
                 đúng hơn.
               </div>
             )}
-            {drag && (
+            {margins && margins.drags.length > 0 && (
               <div className="rounded-2xl px-3.5 py-3" style={{ background: C.periSoft }}>
                 <div className="flex items-center gap-1.5 text-[13.5px] font-semibold" style={{ color: C.periText }}>
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Vì sao biên lãi chưa cao hơn
+                  Nhóm hàng kéo biên lãi xuống
                 </div>
-                <p className="m-0 mt-1.5 text-[13.5px] leading-relaxed" style={{ color: '#2A2F45' }}>
-                  Nhóm {drag.group} chiếm {pct(drag.sharePct, 0)} doanh thu kỳ này nhưng chỉ lãi khoảng{' '}
-                  {pct(drag.groupMarginPct, 0)}. Không tính nhóm này, biên lãi gộp khoảng {pct(drag.marginWithoutPct, 0)}.
+                <ul className="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-[13px]" style={{ color: '#2A2F45' }}>
+                  {margins.drags.map(d => (
+                    <li key={d.group} className="flex items-baseline justify-between gap-3">
+                      <span className="min-w-0">
+                        <strong className="font-semibold">{d.group}</strong>
+                        <span style={{ color: C.muted }}>
+                          {' '}
+                          · {pct(d.sharePct, 1)} doanh thu · lãi {pct(d.marginPct, 0)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 tabular-nums" style={{ color: C.redText }}>
+                        −{trUnit(d.lostProfit)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="m-0 mt-2 text-[13px] leading-relaxed" style={{ color: '#2A2F45' }}>
+                  Biên lãi chung khoảng {pct(margins.overallPct, 0)}. Nếu nhóm {margins.drags[0].group} lãi bằng mức chung, kỳ này
+                  có thêm khoảng <strong>{trUnit(margins.drags[0].lostProfit)}</strong> tiền lãi; bỏ hẳn nhóm này thì biên lãi
+                  khoảng {pct(margins.drags[0].marginWithoutPct, 0)}.
                 </p>
                 <div className="mt-1.5 text-xs" style={{ color: C.periText }}>
-                  Nguồn: hóa đơn bán trong tháng · ước tính theo giá nhập
+                  Số bên phải = tiền lãi mất so với mức chung · ước tính theo giá nhập trên hóa đơn
                 </div>
+              </div>
+            )}
+            {margins && margins.unmatched.sharePct >= 1 && (
+              <div className="rounded-2xl px-3.5 py-3 text-[13px]" style={{ background: C.amberSoft, color: C.amberText }}>
+                <strong>{pct(margins.unmatched.sharePct, 0)} doanh thu</strong> ({trUnit(margins.unmatched.revenue)}) nằm ở các dòng
+                hóa đơn không khớp mã hàng nào nên không biết giá vốn — biên lãi có thể đang cao hơn thực tế.{' '}
+                <button type="button" onClick={() => setUnmatchedOpen(true)} className="font-semibold underline underline-offset-2">
+                  Xem các dòng này
+                </button>
               </div>
             )}
           </Panel>
         </div>
+
+        {/* ---------- AI phân tích kỳ đang xem ---------- */}
+        <AiInsightBox
+          periodLabel={period.label}
+          disabled={!summary.cutoff || summary.revenue <= 0}
+          contextData={{
+            ky: period.label,
+            tinhDenNgay: summary.cutoff,
+            duLieuBanHangMoiNhat: latestDay,
+            doanhThuTrieu: m(summary.revenue),
+            mucTieuTrieu: summary.target ? m(summary.target.revenue) : null,
+            nguonMucTieu: summary.targetSource,
+            tienDoMucTieuPct: round1(summary.targetProgressPct),
+            thoiGianDaQuaPct: round1(summary.timeProgressPct),
+            canMoiNgayTrieu: summary.neededPerDay !== null ? m(summary.neededPerDay) : null,
+            soSanh: summary.compares.map(c => ({
+              ky: c.label,
+              coDuLieu: c.hasData,
+              doanhThuCungKyTrieu: m(c.sameDays),
+              thayDoiPct: round1(c.changePct),
+            })),
+            luyKeNamTrieu: m(summary.ytd.current),
+            luyKeNamThayDoiPct: round1(summary.ytd.changePct),
+            laiGopTrieu: summary.profit.available ? m(summary.profit.grossProfit) : null,
+            bienLaiGopPct: round1(summary.profit.marginPct),
+            mucTieuBienLaiPct: summary.profit.targetMarginPct,
+            nhomKeoBienLaiXuong: (margins?.drags ?? []).map(d => ({
+              nhom: d.group,
+              tyTrongDoanhThuPct: round1(d.sharePct),
+              bienLaiPct: round1(d.marginPct),
+              laiMatTrieu: m(d.lostProfit),
+              bienLaiNeuBoNhomPct: round1(d.marginWithoutPct),
+            })),
+            dongKhongKhopMaHang: margins ? { doanhThuTrieu: m(margins.unmatched.revenue), tyTrongPct: round1(margins.unmatched.sharePct) } : null,
+            chiPhiApDung: summary.expensesApplicable,
+            chiPhi: summary.expenses.lines.slice(0, 8).map(l => ({ khoan: l.category, trieu: m(l.amount) })),
+            soKhoanChiPhi: summary.expenses.count,
+            laiRongTrieu: summary.netProfit !== null ? m(summary.netProfit) : null,
+            doanhThuHoaVonTrieu: summary.breakEven.revenueNeeded !== null ? m(summary.breakEven.revenueNeeded) : null,
+            ngayQuaHoaVon: summary.breakEven.passedDate,
+            tienTrongHangTrieu: m(money.stockValue),
+            noNhaCungCapTrieu: m(money.supplierDebt),
+          }}
+        />
 
         {/* ---------- Hàng 4: Cần bạn xử lý ---------- */}
         <section
@@ -923,6 +1007,38 @@ const BusinessDashboard: React.FC<Props> = ({
           )}
         </section>
       </div>
+
+      <Modal isOpen={unmatchedOpen} onClose={() => setUnmatchedOpen(false)} title="Dòng hóa đơn không khớp mã hàng" size="lg">
+        <div className="flex flex-col gap-3 p-5 text-sm text-slate-700">
+          <p className="m-0">
+            Các mã dưới đây có trên hóa đơn ({period.label}) nhưng không tìm thấy trong danh mục hàng hóa, và hóa đơn cũng không ghi giá
+            nhập — thường do mã đã xóa, đổi mã, hoặc mã KiotViet khác mã trong app. Thêm lại hoặc sửa mã cho khớp thì lãi gộp sẽ chính xác.
+          </p>
+          <div className="max-h-[50vh] overflow-auto rounded-xl border border-slate-200">
+            <table className="w-full text-left text-[13px]">
+              <thead className="sticky top-0 bg-slate-50 text-slate-500">
+                <tr>
+                  <th className="px-3 py-2 font-medium">Mã</th>
+                  <th className="px-3 py-2 font-medium">Tên trên hóa đơn</th>
+                  <th className="px-3 py-2 text-right font-medium">SL</th>
+                  <th className="px-3 py-2 text-right font-medium">Doanh thu</th>
+                </tr>
+              </thead>
+              <tbody>
+                {unmatchedLines.slice(0, 100).map(l => (
+                  <tr key={`${l.sku}-${l.name}`} className="border-t border-slate-100">
+                    <td className="px-3 py-1.5 font-medium">{l.sku || '—'}</td>
+                    <td className="px-3 py-1.5">{l.name || '—'}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{l.quantity}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{trUnit(l.revenue)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {unmatchedLines.length > 100 && <p className="m-0 text-xs text-slate-500">Hiện 100 / {unmatchedLines.length} mã có doanh thu lớn nhất.</p>}
+        </div>
+      </Modal>
 
       <TargetDialog
         isOpen={targetOpen}
@@ -1284,6 +1400,92 @@ const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; on
         ))}
       </div>
     </>
+  );
+};
+
+/* ---------- AI phân tích (qua máy chủ: routes/ai.ts /api/ai/business-insight) ---------- */
+
+const AiInsightBox: React.FC<{ periodLabel: string; disabled: boolean; contextData: Record<string, unknown> }> = ({
+  periodLabel,
+  disabled,
+  contextData,
+}) => {
+  const hash = hashData(contextData);
+  const [state, setState] = useState<{ hash: string; text: string; error: boolean; fromCache: boolean } | null>(null);
+  const [loading, setLoading] = useState(false);
+  // Đổi kỳ → hiện lại kết quả đã lưu (nếu có) của kỳ đó, không gọi AI.
+  useEffect(() => {
+    const cached = getCachedAiResult(`business-insight-${hash}`, hash);
+    setState(cached ? { hash, text: cached, error: false, fromCache: true } : null);
+  }, [hash]);
+
+  const run = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/ai/business-insight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+        body: JSON.stringify({ contextData: JSON.stringify(contextData) }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { result?: string; error?: string };
+      if (!res.ok || !json.result) {
+        setState({ hash, text: json.error || 'AI chưa trả lời được, thử lại sau.', error: true, fromCache: false });
+        return;
+      }
+      setCachedAiResult(`business-insight-${hash}`, hash, json.result);
+      setState({ hash, text: json.result, error: false, fromCache: false });
+    } catch {
+      setState({ hash, text: 'Không kết nối được tới máy chủ AI.', error: true, fromCache: false });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const current = state && state.hash === hash ? state : null;
+  return (
+    <Panel as="section" labelledBy="kd-ai" className="px-5 py-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="kd-ai" className="m-0 flex items-center gap-2 text-base font-semibold">
+            <Sparkles className="h-[18px] w-[18px]" style={{ color: C.periText }} aria-hidden="true" />
+            CFO Brain phân tích · {periodLabel}
+          </h2>
+          <p className="m-0 mt-0.5 text-[13px]" style={{ color: C.muted }}>
+            AI đọc đúng các con số trên màn này rồi viết nhận xét và việc nên làm. Mỗi lần bấm gọi AI một lần; kết quả lưu 4 giờ trên máy này.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={run}
+          disabled={loading || disabled}
+          className="flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-40"
+          style={{ background: C.navy }}
+        >
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {loading ? 'Đang phân tích…' : current && !current.error ? 'Phân tích lại' : 'Nhờ AI phân tích kỳ này'}
+        </button>
+      </div>
+      {current && (
+        <div
+          className="mt-4 rounded-2xl px-4 py-3 text-sm leading-relaxed"
+          style={{ background: current.error ? C.redSoft : C.periSoft, color: current.error ? C.redText : '#2A2F45' }}
+        >
+          {current.error ? (
+            current.text
+          ) : (
+            <>
+              <div
+                className="prose prose-sm max-w-none [&_p]:my-1.5 [&_ul]:my-1.5"
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked.parse(current.text) as string) }}
+              />
+              <div className="mt-2 text-xs" style={{ color: C.periText }}>
+                {current.fromCache ? 'Kết quả đã lưu' : 'Vừa phân tích'} · AI có thể sai, đối chiếu với số liệu phía trên trước khi quyết định
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Panel>
   );
 };
 

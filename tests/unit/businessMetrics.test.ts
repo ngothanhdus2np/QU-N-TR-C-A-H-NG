@@ -396,3 +396,24 @@ describe('kỳ đang chạy nhưng dữ liệu dừng sớm', () => {
     expect(s.daysLeft).toBe(21);
   });
 });
+
+describe('nhóm hàng kéo biên lãi xuống (không ngưỡng 10%)', () => {
+  it('xếp theo tiền lãi mất; tách dòng không khớp mã hàng', async () => {
+    const { analyzeMarginDrags, buildGroupMargins, listUnmatchedLines, UNMATCHED_GROUP } = await import('../../src/lib/businessMetrics');
+    const a: POSProduct = { ...product, id: 'a', sku: 'A', importPrice: 50_000, categoryPath: 'G >> Sandal' };
+    const b: POSProduct = { ...product, id: 'b', sku: 'B', importPrice: 82_000, categoryPath: 'G >> Giày Asia nam' };
+    const c: POSProduct = { ...product, id: 'c', sku: 'C', importPrice: 70_000, categoryPath: 'G >> Dép tổ ong' };
+    const line = (id: string, sku: string, qty: number) => ({ productId: id, sku, name: sku, quantity: qty, price: 100_000, discount: 0, total: 100_000 * qty });
+    const order: POSOrder = { ...sale(2026, 10, 3, 1), items: [line('a', 'A', 85), line('b', 'B', 7), line('c', 'C', 8), line('x', 'XOA', 20)] };
+    const groups = buildGroupMargins([order], [a, b, c], '2026-10-01', '2026-10-18');
+    expect(groups.find(g => g.group === UNMATCHED_GROUP)?.revenue).toBe(2_000_000);
+    const r = analyzeMarginDrags(groups);
+    // Giày Asia nam chỉ 7% doanh thu (dưới ngưỡng 10% cũ) nhưng mất nhiều lãi nhất
+    expect(r.drags[0].group).toBe('Giày Asia nam');
+    expect(r.drags[0].sharePct).toBeCloseTo(7, 5);
+    expect(r.drags.map(d => d.group)).toEqual(['Giày Asia nam', 'Dép tổ ong']);
+    expect(r.unmatched.sharePct).toBeCloseTo((20 / 120) * 100, 5);
+    expect(r.overallPct).toBeCloseTo(((10_000_000 - (85 * 50_000 + 7 * 82_000 + 8 * 70_000)) / 10_000_000) * 100, 5);
+    expect(listUnmatchedLines([order], [a, b, c], '2026-10-01', '2026-10-18')).toEqual([{ sku: 'XOA', name: 'XOA', quantity: 20, revenue: 2_000_000 }]);
+  });
+});

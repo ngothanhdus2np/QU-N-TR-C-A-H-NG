@@ -646,6 +646,37 @@ export function createAiRouter(requireAuth: RequestHandler): Router {
     }
   });
 
+  // Màn Kinh doanh (BUSINESS-AI-01): nhận số liệu ĐÃ TÍNH SẴN của kỳ đang xem (JSON gọn, không có dữ liệu
+  // khách hàng), AI chỉ diễn giải + gợi ý việc làm. Phân tích → claude-sonnet-4-6, giới hạn chặt.
+  router.post('/api/ai/business-insight', async (req, res) => {
+    if (!checkRateLimit(req, RL_STRICT))
+      return res.status(429).json({ error: 'Quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.' });
+    try {
+      const { contextData } = req.body as { contextData?: string };
+      if (!contextData || typeof contextData !== 'string') return res.status(400).json({ error: 'contextData là bắt buộc' });
+      if (contextData.length > 12_000) return res.status(400).json({ error: 'Dữ liệu gửi lên quá dài' });
+      const result = await callClaude({
+        model: 'claude-sonnet-4-6',
+        system: [
+          'Bạn là CFO của Phúc Sang — một cửa hàng giày dép bán lẻ ở Việt Nam. Người đọc là chủ cửa hàng, không rành kỹ thuật.',
+          'Chỉ dùng các con số trong dữ liệu được gửi (JSON). Không bịa số, không đoán thêm dữ liệu không có. Tiền ghi bằng "triệu" hoặc "tỷ".',
+          'Nếu dữ liệu có cảnh báo (thiếu chi phí, dòng không khớp mã hàng, dữ liệu dừng sớm) thì nói rõ con số nào vì thế chưa chắc chắn.',
+          'Trả lời bằng Tiếng Việt, Markdown, ngắn gọn (tối đa khoảng 220 chữ), đúng 3 mục:',
+          '**Tình hình** (1–2 câu: kỳ này tốt hay xấu so với cùng kỳ / mục tiêu, kèm số);',
+          '**Vì sao** (2–3 gạch đầu dòng, mỗi dòng có số cụ thể — ưu tiên nhóm hàng kéo biên lãi xuống, chi phí lớn);',
+          '**Nên làm gì** (2–3 việc cụ thể, làm được ngay trong tuần, ví dụ xem lại giá bán nhóm X, nhập file KiotViet, ghi chi phí).',
+        ].join(' '),
+        userMessage: contextData,
+        temperature: 0.2,
+        maxTokens: 900,
+      });
+      res.json({ result });
+    } catch (err: unknown) {
+      console.error('[AI /business-insight]', getErrorMessage(err));
+      res.status(500).json({ error: AI_SERVICE_ERROR });
+    }
+  });
+
   // ─── Product Content Engine ────────────────────────────────────────────────
 
   interface ProductContentInput {

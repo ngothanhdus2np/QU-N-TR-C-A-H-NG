@@ -574,7 +574,9 @@ export const buildGroupMargins = (
       const qty = Number(item.quantity) || 0;
       const revenue = Number(item.total) || (Number(item.price) || 0) * qty - (Number(item.discount) || 0);
       const unitCost = Number(item.importPrice) || Number(product?.importPrice) || 0;
-      const group = groupOf(product);
+      // Không tìm thấy mã hàng và hóa đơn cũng không ghi giá nhập → không biết giá vốn: tách riêng,
+      // không cộng vào nhóm nào (nếu không sẽ thành "lãi 100%" làm biên lãi chung đẹp giả).
+      const group = !product && !Number(item.importPrice) ? UNMATCHED_GROUP : groupOf(product);
       const entry = acc.get(group) ?? { revenue: 0, cost: 0 };
       entry.revenue += revenue;
       entry.cost += unitCost * qty;
@@ -591,6 +593,95 @@ export const buildGroupMargins = (
       sharePct: total > 0 ? (g.revenue / total) * 100 : 0,
     }))
     .sort((a, b) => b.revenue - a.revenue);
+};
+
+/** Nhóm giả cho dòng hóa đơn không khớp mã hàng nào (không biết giá vốn). */
+export const UNMATCHED_GROUP = 'Không khớp mã hàng';
+
+export interface MarginDrag {
+  group: string;
+  revenue: number;
+  sharePct: number;
+  marginPct: number;
+  /** Tiền lãi mất so với nếu nhóm này lãi bằng mức chung = doanh thu nhóm × (biên chung − biên nhóm). */
+  lostProfit: number;
+  /** Biên lãi chung (ước tính) nếu bỏ nhóm này ra. */
+  marginWithoutPct: number;
+}
+
+export interface MarginAnalysis {
+  /** Biên lãi chung ước tính, KHÔNG tính dòng không khớp mã hàng. */
+  overallPct: number | null;
+  /** Tối đa `limit` nhóm kéo biên xuống nhiều tiền nhất. */
+  drags: MarginDrag[];
+  unmatched: { revenue: number; sharePct: number };
+}
+
+/**
+ * Xếp hạng nhóm hàng kéo biên lãi xuống theo SỐ TIỀN LÃI BỊ MẤT (không đặt ngưỡng tỷ trọng):
+ * cửa hàng có hàng chục nhóm nhỏ nên ngưỡng "≥ 10% doanh thu" bỏ sót thủ phạm thật.
+ * Bỏ "Chưa phân nhóm" và dòng không khớp mã hàng khỏi bảng xếp hạng.
+ */
+export const analyzeMarginDrags = (groups: GroupMargin[], limit = 3): MarginAnalysis => {
+  const totalRevenue = groups.reduce((s, g) => s + g.revenue, 0);
+  const unmatchedRevenue = groups.filter(g => g.group === UNMATCHED_GROUP).reduce((s, g) => s + g.revenue, 0);
+  const known = groups.filter(g => g.group !== UNMATCHED_GROUP);
+  const revenue = known.reduce((s, g) => s + g.revenue, 0);
+  const cost = known.reduce((s, g) => s + g.cost, 0);
+  const unmatched = { revenue: unmatchedRevenue, sharePct: totalRevenue > 0 ? (unmatchedRevenue / totalRevenue) * 100 : 0 };
+  if (revenue <= 0) return { overallPct: null, drags: [], unmatched };
+  const overall = ((revenue - cost) / revenue) * 100;
+  const drags = known
+    .filter(g => g.group !== 'Chưa phân nhóm' && g.revenue > 0 && g.marginPct !== null && g.marginPct < overall)
+    .map(g => {
+      const restRevenue = revenue - g.revenue;
+      return {
+        group: g.group,
+        revenue: g.revenue,
+        sharePct: (g.revenue / revenue) * 100,
+        marginPct: g.marginPct as number,
+        lostProfit: (g.revenue * (overall - (g.marginPct as number))) / 100,
+        marginWithoutPct: restRevenue > 0 ? ((restRevenue - (cost - g.cost)) / restRevenue) * 100 : overall,
+      };
+    })
+    .sort((a, b) => b.lostProfit - a.lostProfit)
+    .slice(0, limit);
+  return { overallPct: overall, drags, unmatched };
+};
+
+export interface UnmatchedLine {
+  sku: string;
+  name: string;
+  quantity: number;
+  revenue: number;
+}
+
+/** Các dòng hóa đơn trong kỳ không khớp mã hàng nào (và không ghi giá nhập), gộp theo mã. */
+export const listUnmatchedLines = (
+  orders: POSOrder[],
+  products: POSProduct[],
+  startKey: string,
+  endKey: string
+): UnmatchedLine[] => {
+  const ids = new Set(products.map(p => p.id));
+  const skus = new Set(products.filter(p => p.sku).map(p => p.sku));
+  const acc = new Map<string, UnmatchedLine>();
+  for (const order of orders) {
+    if ((order.status || 'completed') !== 'completed' || order.isReturn || !order.date) continue;
+    const key = dateKey(new Date(order.date));
+    if (key < startKey || key > endKey) continue;
+    for (const item of order.items || []) {
+      if (item.lineType === 'return' || ids.has(item.productId) || skus.has(item.sku) || Number(item.importPrice)) continue;
+      const k = item.sku || item.productId || item.name || '?';
+      const line = acc.get(k) ?? { sku: item.sku || '', name: item.name || '', quantity: 0, revenue: 0 };
+      const qty = Number(item.quantity) || 0;
+      line.quantity += qty;
+      line.revenue += Number(item.total) || (Number(item.price) || 0) * qty - (Number(item.discount) || 0);
+      if (!line.name && item.name) line.name = item.name;
+      acc.set(k, line);
+    }
+  }
+  return Array.from(acc.values()).sort((a, b) => b.revenue - a.revenue);
 };
 
 export interface MarginInsight {
