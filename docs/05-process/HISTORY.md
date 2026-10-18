@@ -3,6 +3,14 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-18 (tối) — Màn Kinh doanh xem theo kỳ bất kỳ + âm lịch thật (BUSINESS-PERIOD-01, LUNAR-01) — nhánh `feat/man-kinh-doanh`, CHƯA deploy
+
+- User muốn bấm vào ngày để mở **popup chọn ngày của giao diện cũ** (trang Báo cáo) và giữ nút ‹ ›. Đã thay nút chọn tháng bằng chính `TimeFilter` (thêm `layout="inline"`, `labelOverride`, popup mở ngay dưới nút, bảng chọn nhanh 2 cột trên điện thoại) + nút ‹ › lùi/tiến đúng một kỳ.
+- **Âm lịch thật** `src/lib/lunarCalendar.ts` (thuật toán Hồ Ngọc Đức, giờ +7). Sửa lỗi cũ: các nút "Tháng này/trước (âm lịch)", "Năm nay/trước (âm lịch)" trong popup trước đây chỉ ra tháng/năm dương — nay đúng âm lịch ở mọi trang dùng popup này.
+- **Tính theo kỳ** `src/lib/periods.ts` + viết lại `buildBusinessSummary` nhận `period`: ngày, tuần, tháng, quý, năm, tháng âm, năm âm, tự chọn — mỗi loại có kỳ so sánh riêng, mục tiêu riêng (quý/năm cộng các tháng; âm lịch = cùng kỳ âm năm trước), kỳ 1 ngày có biểu đồ theo giờ. Chi phí/lãi ròng/hòa vốn chỉ cho kỳ tròn tháng. Kỳ đang chạy mà dữ liệu dừng sớm thì chỉ tính đến ngày cuối có dữ liệu. Công thức: FORMULAS.md mục 14.
+- +15 test (lịch âm 7, kỳ & mục tiêu 8). Kiểm tra: `tsc` sạch, eslint không thêm cảnh báo, `npm test` 554/554, xem trước 1440px + 390px (tháng, năm âm trước/nay, năm nay, popup trên điện thoại).
+- Files: `src/lib/lunarCalendar.ts`, `src/lib/periods.ts`, `src/lib/businessMetrics.ts`, `components/business/BusinessDashboard.tsx`, `components/TimeFilter.tsx`, `tests/unit/lunarCalendar.test.ts`, `tests/unit/businessMetrics.test.ts`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
 ### 2026-10-18 — Màn Kinh doanh chạy số liệu thật + bộ màu "Phúc Sang Hiện đại" (BUSINESS-SCREEN-01) — nhánh `feat/man-kinh-doanh`, CHƯA deploy
 
 - **Thiết kế đã chốt** trên bảng thiết kế (2026-10-18): màu mới học từ mẫu người dùng gửi, nút Bán hàng màu thương hiệu (đỏ rượu vang).

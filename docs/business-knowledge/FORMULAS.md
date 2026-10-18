@@ -1221,3 +1221,58 @@ nợ NCC          = Σ theo từng NCC (nhập + điều chỉnh − trả − c
 
 - `supplier_debts` đổi từ "2000 dòng mới nhất" sang **tải hết** (`fetchAllRows`) — prod đã có > 2000 dòng, cắt bớt làm mất giao dịch cũ → nợ sai (ảnh hưởng cả trang Nhà cung cấp).
 - Số dư tiền mặt/ngân hàng: **chưa có nguồn đáng tin** (Sổ quỹ chỉ cộng đơn 60 ngày + chi phí, không có quỹ đầu kỳ) → màn ghi rõ "chưa được theo dõi", không hiện số.
+
+
+---
+
+## 14. KỲ XEM & ÂM LỊCH (BUSINESS-PERIOD-01, LUNAR-01) — thêm 2026-10-18
+
+> Source: `src/lib/periods.ts` (`classifyPeriod`, `shiftPeriod`, `comparePeriodsOf`, `monthsOfPeriod`), `src/lib/lunarCalendar.ts`, `src/lib/businessMetrics.ts` → `buildBusinessSummary({ period, … })`. Test: `tests/unit/businessMetrics.test.ts`, `tests/unit/lunarCalendar.test.ts`.
+> Mục 13 vẫn đúng cho kỳ **tháng**; mục này mở rộng ra mọi kỳ. Màn Kinh doanh chọn kỳ bằng **popup chọn ngày giống trang Báo cáo** (`TimeFilter`, `layout="inline"`) + nút **‹ ›** lùi/tiến một kỳ.
+
+### 14.1 Âm lịch Việt Nam
+
+- Thuật toán thiên văn Hồ Ngọc Đức, **múi giờ +7** (khác lịch Trung Quốc +8 ở vài năm, vd Tết 2007: VN 17/02, TQ 18/02).
+- Tháng âm = từ mùng 1 đến ngày trước mùng 1 tháng sau (29 hoặc 30 ngày). Năm âm = từ **Tết** đến ngày trước Tết năm sau. Có tháng nhuận (vd năm 2025 nhuận tháng 6).
+- Các nút "(âm lịch)" trong popup chọn ngày **trước đây chỉ là tháng/năm dương** — nay tính đúng âm lịch, áp dụng cho mọi trang dùng `TimeFilter` (Báo cáo, Chi phí, Phân tích…).
+
+### 14.2 Đoán loại kỳ từ "từ ngày – đến ngày"
+
+```
+từ = đến                                   → Ngày
+từ là thứ Hai, đến = Chủ nhật             → Tuần
+từ = ngày 1, đến = cuối tháng             → Tháng
+từ = 1/1, 1/4, 1/7, 1/10, đến = cuối quý  → Quý
+từ = 1/1, đến = 31/12                      → Năm
+từ = mùng 1 âm, đến = cuối tháng âm        → Tháng âm
+từ = Tết, đến = trước Tết năm sau          → Năm âm
+còn lại                                    → Khoảng tự chọn
+```
+Kỳ đang chạy (đến ngày = hôm nay) cũng được nhận ra, vd 01/10 – 18/10 = Tháng 10. Nút ‹ › lùi/tiến đúng một kỳ cùng loại (tự chọn: lùi/tiến bằng độ dài khoảng); không tiến quá hôm nay.
+
+### 14.3 Ngày cuối được tính
+
+```
+ngày cuối = min(cuối kỳ, hôm nay, ngày cuối có dữ liệu bán hàng nếu nó nằm trong kỳ)
+```
+Áp dụng cả cho kỳ đang chạy: dữ liệu dừng giữa kỳ (chưa nhập KiotViet) thì so cùng kỳ chỉ đến ngày đó, không đem vài ngày có số so với cả kỳ.
+
+### 14.4 So sánh theo loại kỳ
+
+| Kỳ | So với |
+|---|---|
+| Tháng / quý / năm | Cùng kỳ 1 và 2 năm trước (dời đúng ngày dương; 29/2 → 28/2) |
+| Tháng âm / năm âm | Cùng tháng âm / năm âm 1 và 2 năm trước (Tết rơi đúng chỗ) |
+| Ngày | Cùng thứ tuần trước (−7 ngày) và cùng thứ năm ngoái (−364 ngày) |
+| Tuần | Tuần trước và cùng tuần năm ngoái (−364 ngày) |
+| Tự chọn | Khoảng liền trước cùng độ dài và cùng ngày năm ngoái |
+
+Tất cả cắt "đến cùng ngày": kỳ so sánh tính từ đầu kỳ đến ngày tương ứng với ngày cuối được tính.
+
+### 14.5 Mục tiêu, chi phí, lãi theo kỳ
+
+- **Mục tiêu**: Tháng như 13.2. **Quý/năm** = cộng mục tiêu từng tháng (tháng chưa đặt lấy cả tháng cùng kỳ năm trước; thiếu cả hai thì không có mục tiêu). **Tháng âm/năm âm** = mục tiêu tạm bằng cả kỳ âm năm trước. **Ngày/tuần/tự chọn**: không có thanh mục tiêu.
+- **Chi phí, lãi ròng, hòa vốn** chỉ tính cho kỳ **tròn tháng dương** (tháng/quý/năm), vì chi phí ghi theo tháng. Kỳ khác màn ghi rõ "chọn tháng, quý hoặc năm để xem lãi ròng".
+- **Lãi gộp** mọi kỳ: hàm báo cáo trên đơn của kỳ (ngoài 60 ngày thì tải riêng).
+- **Kỳ 1 ngày**: biểu đồ theo giờ = Σ tiền đơn theo giờ (đơn bán +, phiếu trả −), so với cùng thứ tuần trước. Kỳ khác: đường cộng dồn theo ngày thứ mấy của kỳ.
+- **Dự kiến cả kỳ** (không cho ngày/tự chọn): như 13.3 nhưng dùng kỳ so sánh "năm trước" của loại kỳ đó.

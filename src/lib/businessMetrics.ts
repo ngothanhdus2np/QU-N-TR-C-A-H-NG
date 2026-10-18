@@ -1,5 +1,5 @@
 /**
- * Số liệu cho Màn Kinh doanh (BUSINESS-SCREEN-01) — "Bố cục mới".
+ * Số liệu cho Màn Kinh doanh (BUSINESS-SCREEN-01, theo kỳ: BUSINESS-PERIOD-01) — "Bố cục mới".
  *
  * Hàm thuần (không React, không gọi mạng) để test được; màn hình chỉ việc vẽ.
  * Công thức ghi ở docs/business-knowledge/FORMULAS.md mục 13.
@@ -24,6 +24,16 @@ import type {
 } from '../../types';
 import { getSalesProfitRowsByDate } from './reportCalculations';
 import { buildModels, dateKey, percentChange } from './overviewMetrics';
+import {
+  addDaysKey,
+  comparePeriodsOf,
+  daysBetweenInclusive,
+  isMonthAlignedPeriod,
+  monthsOfPeriod,
+  shiftYearsKey,
+  type ComparePeriod,
+  type Period,
+} from './periods';
 
 /* ============================================================
    Tháng & ngày
@@ -45,7 +55,6 @@ export const shiftMonthKey = (key: string, delta: number) => {
 };
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const dayKeyOf = (year: number, month1: number, day: number) => `${year}-${pad2(month1)}-${pad2(day)}`;
 
 /* ============================================================
    Doanh thu theo ngày
@@ -77,23 +86,25 @@ export const latestRevenueDayKey = (index: Map<string, number>, orders: POSOrder
 };
 
 /* ============================================================
-   Kết quả
+   Kết quả theo kỳ (ngày / tuần / tháng / quý / năm / âm lịch / tự chọn)
    ============================================================ */
 
-export interface YearCompare {
-  year: number;
-  /** Doanh thu cùng tháng năm đó, từ ngày 1 đến cùng ngày so sánh. */
+export interface PeriodCompare {
+  key: ComparePeriod['key'];
+  label: string;
+  start: string;
+  end: string;
+  /** Doanh thu kỳ so sánh từ đầu kỳ đến ngày tương ứng ("đến cùng ngày"). */
   sameDays: number;
-  /** Doanh thu cả tháng năm đó. */
-  fullMonth: number;
-  /** % thay đổi của tháng đang xem so với `sameDays`; null khi năm đó không có dữ liệu. */
+  /** Doanh thu cả kỳ so sánh. */
+  full: number;
   changePct: number | null;
   hasData: boolean;
 }
 
 export interface CumulativeSeries {
-  year: number;
-  /** Doanh thu cộng dồn theo ngày, phần tử i = ngày i+1. */
+  label: string;
+  /** Doanh thu cộng dồn, phần tử i = ngày thứ i+1 của kỳ. */
   points: number[];
 }
 
@@ -109,73 +120,63 @@ export interface ExpenseLine {
 }
 
 export type PaceStatus = 'ahead' | 'on-track' | 'behind' | 'no-target';
+export type TargetSource = 'saved' | 'last-year' | 'mixed' | null;
 
 export interface BusinessSummary {
-  monthKey: string;
-  year: number;
-  month: number;
-  daysInMonth: number;
-  /** Ngày cuối được tính ("đến cùng ngày"): hôm nay / ngày cuối có dữ liệu / ngày cuối tháng. */
-  compareDay: number;
-  isCurrentMonth: boolean;
-  /** Ngày gần nhất có dữ liệu bán hàng trên toàn hệ thống ('YYYY-MM-DD' hoặc ''). */
+  period: Period;
+  /** Ngày cuối được tính ("đến cùng ngày"): hôm nay / ngày cuối có dữ liệu / ngày cuối kỳ. '' nếu kỳ ở tương lai. */
+  cutoff: string;
+  elapsedDays: number;
+  totalDays: number;
+  /** Hôm nay nằm trong kỳ. */
+  isCurrent: boolean;
   latestDataDay: string;
 
   revenue: number;
   target: MonthlyTarget | null;
-  /** 'saved' = người dùng tự đặt; 'last-year' = tự lấy bằng cả tháng cùng kỳ năm trước; null = không có. */
-  targetSource: 'saved' | 'last-year' | null;
+  targetSource: TargetSource;
   targetProgressPct: number | null;
   timeProgressPct: number;
   pace: PaceStatus;
-  /** Doanh thu cần mỗi ngày còn lại để đạt mục tiêu (chỉ tháng hiện tại). */
   neededPerDay: number | null;
   daysLeft: number;
 
-  compares: YearCompare[];
+  compares: PeriodCompare[];
   ytd: { current: number; previous: number; changePct: number | null; hasPrevious: boolean };
 
+  /** Đường cộng dồn: [kỳ đang xem, ...các kỳ so sánh có dữ liệu]. Rỗng với kỳ 1 ngày. */
   cumulative: CumulativeSeries[];
-  /** Dự kiến cả tháng = doanh thu hiện có + phần còn lại của năm trước × (nhịp năm nay / nhịp năm trước). */
-  projection: { value: number; lastYearRemaining: number } | null;
+  /** Doanh thu theo giờ (kỳ 1 ngày): kỳ đang xem và cùng thứ tuần trước. */
+  hourly: { current: number[]; compare: number[] | null; compareLabel: string } | null;
+  projection: { value: number; remainingLastYear: number; compareLabel: string } | null;
 
   months: MonthBar[];
   barYears: number[];
 
   profit: {
-    /** Có tính được lãi gộp không (đã có đơn của tháng). */
     available: boolean;
     grossProfit: number;
     salesRevenue: number;
     marginPct: number | null;
     targetMarginPct: number | null;
-    /** Lãi gộp cộng dồn theo ngày (để tìm ngày qua hòa vốn). */
     dailyProfit: number[];
   };
 
-  expenses: {
-    lines: ExpenseLine[];
-    total: number;
-    count: number;
-  };
-
+  /** Chi phí chỉ tính cho kỳ tròn tháng (tháng / quý / năm dương). */
+  expensesApplicable: boolean;
+  expenses: { lines: ExpenseLine[]; total: number; count: number };
   netProfit: number | null;
-  breakEven: {
-    /** Doanh thu cần để đủ chi phí tháng = chi phí / biên lãi gộp. */
-    revenueNeeded: number | null;
-    /** Ngày (1–31) lãi gộp cộng dồn vượt chi phí tháng; null nếu chưa qua. */
-    passedDay: number | null;
-  };
+  breakEven: { revenueNeeded: number | null; passedDay: number | null; passedDate: string | null };
 }
 
 export interface BusinessInput {
-  monthKey: string;
+  period: Period;
   now: Date;
   revenueRecords: RevenueRecord[];
-  /** Đơn của tháng đang xem (hoặc rộng hơn) — dùng tính lãi gộp. */
+  /** Đơn bao phủ kỳ đang xem (với kỳ 1 ngày: thêm 7 ngày trước để so theo giờ). */
   orders: POSOrder[];
-  /** Đơn đã có đủ cho cả tháng chưa (false → không tính lãi gộp, tránh số thiếu). */
-  ordersCoverMonth: boolean;
+  /** Đã có đủ đơn của kỳ chưa (false → không tính lãi gộp, tránh số thiếu). */
+  ordersCoverPeriod: boolean;
   products: POSProduct[];
   inventoryTransactions?: InventoryTransaction[];
   expenses?: ExpenseRecord[];
@@ -184,206 +185,267 @@ export interface BusinessInput {
 
 const PACE_TOLERANCE_PCT = 3;
 
-export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
-  const { monthKey, now, orders, ordersCoverMonth, products, inventoryTransactions } = input;
-  const { year, month } = parseMonthKey(monthKey);
-  const dim = daysInMonth(year, month);
-  const todayKey = dateKey(now);
-  const isCurrentMonth = monthKeyOf(now) === monthKey;
+/** Doanh thu 1 đơn để vẽ theo giờ: đơn bán +, phiếu trả −. */
+const orderSignedAmount = (order: POSOrder) => {
+  const amount = Math.abs(Number(order.finalAmount) || 0);
+  return order.isReturn ? -amount : amount;
+};
 
+export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
+  const { period, now, orders, ordersCoverPeriod, products, inventoryTransactions } = input;
+  const todayKey = dateKey(now);
   const recordIndex = buildDailyRevenueIndex(input.revenueRecords);
   const latestDataDay = latestRevenueDayKey(recordIndex, orders);
+  const isCurrent = period.start <= todayKey && todayKey <= period.end;
+  const totalDays = daysBetweenInclusive(period.start, period.end);
 
-  // ---- Lãi gộp + doanh thu theo đơn (cùng hàm Báo cáo bán hàng) ----
-  const monthStartKey = dayKeyOf(year, month, 1);
-  const monthEndKey = dayKeyOf(year, month, dim);
-  const profitRows = getSalesProfitRowsByDate(
-    orders,
-    products,
-    { startDate: monthStartKey, endDate: monthEndKey },
-    { status: 'completed' },
-    inventoryTransactions
-  );
-  const orderRevenueByDay: number[] = [];
-  const orderProfitByDay: number[] = [];
-  for (let i = 0; i < dim; i++) {
-    orderRevenueByDay.push(profitRows[i]?.revenue ?? 0);
-    orderProfitByDay.push(profitRows[i]?.profit ?? 0);
+  // ---- Ngày cuối được tính ----
+  let cutoff = period.end < todayKey ? period.end : todayKey;
+  // Dữ liệu dừng giữa kỳ (vd chưa nhập KiotViet) → chỉ tính đến ngày cuối có dữ liệu, kể cả kỳ đang chạy,
+  // để so cùng kỳ không đem 10 ngày có số so với 100 ngày.
+  if (latestDataDay && latestDataDay >= period.start && latestDataDay < cutoff) cutoff = latestDataDay;
+  if (period.start > todayKey) cutoff = '';
+  const elapsedDays = cutoff ? daysBetweenInclusive(period.start, cutoff) : 0;
+
+  // ---- Lãi gộp + doanh thu theo đơn trong kỳ (cùng hàm Báo cáo bán hàng) ----
+  const orderRevenue = new Map<string, number>();
+  const orderProfit = new Map<string, number>();
+  if (cutoff) {
+    const rows = getSalesProfitRowsByDate(
+      orders,
+      products,
+      { startDate: period.start, endDate: cutoff },
+      { status: 'completed' },
+      inventoryTransactions
+    );
+    rows.forEach((row, i) => {
+      const key = addDaysKey(period.start, i);
+      orderRevenue.set(key, row.revenue);
+      orderProfit.set(key, row.profit);
+    });
   }
 
-  /** Doanh thu 1 ngày: ưu tiên revenue_records; ngày chưa có dòng thì lấy từ đơn của tháng đang xem. */
-  const revenueOn = (y: number, m: number, d: number) => {
-    const key = dayKeyOf(y, m, d);
+  /** Doanh thu 1 ngày: ưu tiên revenue_records; ngày chưa có dòng thì lấy từ đơn của kỳ đang xem. */
+  const revenueOn = (key: string) => {
     const fromRecord = recordIndex.get(key);
     if (fromRecord !== undefined) return fromRecord;
-    if (y === year && m === month) return orderRevenueByDay[d - 1] ?? 0;
-    return 0;
+    return orderRevenue.get(key) ?? 0;
   };
-
-  const monthHasData = (y: number, m: number) => {
-    const days = daysInMonth(y, m);
-    for (let d = 1; d <= days; d++) if (revenueOn(y, m, d) !== 0) return true;
-    return false;
-  };
-
-  // ---- Ngày so sánh ----
-  let compareDay = dim;
-  if (isCurrentMonth) {
-    compareDay = now.getDate();
-  } else if (latestDataDay && latestDataDay >= monthStartKey && latestDataDay <= monthEndKey) {
-    compareDay = Number(latestDataDay.slice(8, 10));
-  } else if (monthStartKey > todayKey) {
-    compareDay = 0;
-  }
-
-  const sumRange = (y: number, m: number, fromDay: number, toDay: number) => {
-    const days = daysInMonth(y, m);
+  const sumRange = (from: string, to: string) => {
     let total = 0;
-    for (let d = fromDay; d <= Math.min(toDay, days); d++) total += revenueOn(y, m, d);
+    for (let k = from; k <= to; k = addDaysKey(k, 1)) total += revenueOn(k);
     return total;
   };
+  const hasDataIn = (from: string, to: string) => {
+    for (let k = from; k <= to; k = addDaysKey(k, 1)) if (revenueOn(k) !== 0) return true;
+    return false;
+  };
+  const monthSum = (y: number, m: number) => sumRange(`${y}-${pad2(m)}-01`, `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}`);
+  const monthHas = (y: number, m: number) => hasDataIn(`${y}-${pad2(m)}-01`, `${y}-${pad2(m)}-${pad2(daysInMonth(y, m))}`);
 
-  const revenue = sumRange(year, month, 1, compareDay);
+  const revenue = cutoff ? sumRange(period.start, cutoff) : 0;
 
-  // ---- So cùng kỳ 2 năm trước ----
-  const compares: YearCompare[] = [1, 2].map(back => {
-    const y = year - back;
-    const hasData = monthHasData(y, month);
-    const sameDays = sumRange(y, month, 1, compareDay);
-    const fullMonth = sumRange(y, month, 1, 31);
+  // ---- So sánh ----
+  const compares: PeriodCompare[] = comparePeriodsOf(period, cutoff || period.start).map(c => {
+    const hasData = hasDataIn(c.start, c.end);
+    const sameDays = cutoff ? sumRange(c.start, c.cut) : 0;
     return {
-      year: y,
+      key: c.key,
+      label: c.label,
+      start: c.start,
+      end: c.end,
       sameDays,
-      fullMonth,
+      full: sumRange(c.start, c.end),
       hasData,
-      changePct: hasData && compareDay > 0 ? percentChange(revenue, sameDays) : null,
+      changePct: hasData && cutoff ? percentChange(revenue, sameDays) : null,
     };
   });
+  const lastYear = compares.find(c => c.key === 'ly') ?? null;
 
   // ---- Mục tiêu ----
-  // Chưa đặt mục tiêu → mặc định = doanh thu cả tháng cùng kỳ năm trước (nếu năm trước có dữ liệu).
-  const rawTarget = input.targets?.[monthKey];
-  const savedTarget = rawTarget && Number(rawTarget.revenue) > 0 ? rawTarget : null;
-  const lastYearFull = compares[0].hasData ? compares[0].fullMonth : 0;
-  const target: MonthlyTarget | null = savedTarget ?? (lastYearFull > 0 ? { revenue: lastYearFull } : null);
-  const targetSource: BusinessSummary['targetSource'] = savedTarget ? 'saved' : target ? 'last-year' : null;
-  const timeProgressPct = dim > 0 ? (compareDay / dim) * 100 : 0;
+  let target: MonthlyTarget | null = null;
+  let targetSource: TargetSource = null;
+  const months = monthsOfPeriod(period);
+  if (months.length) {
+    // Tháng/quý/năm: cộng mục tiêu từng tháng; tháng chưa đặt → cả tháng cùng kỳ năm trước.
+    let total = 0;
+    let saved = 0;
+    let fallback = 0;
+    let missing = 0;
+    months.forEach(mk => {
+      const t = input.targets?.[mk];
+      if (t && Number(t.revenue) > 0) {
+        total += Number(t.revenue);
+        saved += 1;
+        return;
+      }
+      const { year: y, month: m } = parseMonthKey(mk);
+      if (monthHas(y - 1, m)) {
+        total += monthSum(y - 1, m);
+        fallback += 1;
+      } else {
+        missing += 1;
+      }
+    });
+    if (total > 0 && missing === 0) {
+      const single = months.length === 1 ? input.targets?.[months[0]] : undefined;
+      target = {
+        revenue: total,
+        ...(single?.grossMarginPct && Number(single.grossMarginPct) > 0 ? { grossMarginPct: Number(single.grossMarginPct) } : {}),
+      };
+      targetSource = fallback === 0 ? 'saved' : saved === 0 ? 'last-year' : 'mixed';
+    }
+  } else if ((period.kind === 'lunarMonth' || period.kind === 'lunarYear') && lastYear?.hasData && lastYear.full > 0) {
+    // Tháng/năm âm: mục tiêu tạm = cả kỳ âm năm trước.
+    target = { revenue: lastYear.full };
+    targetSource = 'last-year';
+  }
+  const timeProgressPct = totalDays > 0 ? (elapsedDays / totalDays) * 100 : 0;
   const targetProgressPct = target ? (revenue / target.revenue) * 100 : null;
   let pace: PaceStatus = 'no-target';
   if (targetProgressPct !== null) {
     const gap = targetProgressPct - timeProgressPct;
     pace = gap > PACE_TOLERANCE_PCT ? 'ahead' : gap < -PACE_TOLERANCE_PCT ? 'behind' : 'on-track';
   }
-  const daysLeft = isCurrentMonth ? dim - compareDay : 0;
+  const daysLeft = isCurrent ? totalDays - elapsedDays : 0;
   const neededPerDay =
-    target && isCurrentMonth && daysLeft > 0 ? Math.max(0, target.revenue - revenue) / daysLeft : null;
+    target && isCurrent && daysLeft > 0 ? Math.max(0, target.revenue - revenue) / daysLeft : null;
 
-  // ---- Lũy kế năm đến cùng ngày ----
+  // ---- Lũy kế năm (dương) đến ngày cuối được tính ----
   let ytdCurrent = 0;
   let ytdPrevious = 0;
-  for (let m = 1; m <= month; m++) {
-    const lastDay = m === month ? compareDay : 31;
-    ytdCurrent += sumRange(year, m, 1, lastDay);
-    ytdPrevious += sumRange(year - 1, m, 1, lastDay);
+  if (cutoff) {
+    const y = Number(cutoff.slice(0, 4));
+    ytdCurrent = sumRange(`${y}-01-01`, cutoff);
+    ytdPrevious = sumRange(`${y - 1}-01-01`, shiftYearsKey(cutoff, -1));
   }
-  const hasPreviousYtd = ytdPrevious > 0;
 
-  // ---- Đường cộng dồn ----
-  const cumulativeFor = (y: number, upto: number): number[] => {
+  // ---- Đường cộng dồn / theo giờ ----
+  const cumulativeOf = (start: string, days: number) => {
     const points: number[] = [];
     let running = 0;
-    for (let d = 1; d <= upto; d++) {
-      running += revenueOn(y, month, d);
+    for (let i = 0; i < days; i++) {
+      running += revenueOn(addDaysKey(start, i));
       points.push(running);
     }
     return points;
   };
-  const cumulative: CumulativeSeries[] = [{ year, points: cumulativeFor(year, compareDay) }];
-  compares.forEach(c => {
-    if (c.hasData) cumulative.push({ year: c.year, points: cumulativeFor(c.year, daysInMonth(c.year, month)) });
-  });
-
-  // ---- Dự kiến cả tháng (chỉ khi tháng chưa hết) ----
-  let projection: BusinessSummary['projection'] = null;
-  const lastYear = compares[0];
-  if (compareDay > 0 && compareDay < dim && lastYear.hasData && lastYear.sameDays > 0) {
-    const lastYearRemaining = Math.max(0, lastYear.fullMonth - lastYear.sameDays);
-    const rhythm = revenue / lastYear.sameDays;
-    projection = { value: revenue + lastYearRemaining * rhythm, lastYearRemaining };
+  const cumulative: CumulativeSeries[] = [];
+  let hourly: BusinessSummary['hourly'] = null;
+  if (period.kind === 'day') {
+    const byHour = (key: string) => {
+      const hours = new Array(24).fill(0) as number[];
+      let any = false;
+      for (const order of orders) {
+        if ((order.status || 'completed') !== 'completed' || !order.date) continue;
+        const d = new Date(order.date);
+        if (dateKey(d) !== key) continue;
+        hours[d.getHours()] += orderSignedAmount(order);
+        any = true;
+      }
+      return any ? hours : null;
+    };
+    const prev = compares.find(c => c.key === 'prev');
+    hourly = cutoff
+      ? {
+          current: byHour(period.start) ?? new Array(24).fill(0),
+          compare: prev ? byHour(prev.start) : null,
+          compareLabel: prev?.label ?? '',
+        }
+      : null;
+  } else if (cutoff) {
+    cumulative.push({ label: period.label, points: cumulativeOf(period.start, elapsedDays) });
+    compares
+      .filter(c => c.hasData && c.key !== 'ly2')
+      .concat(compares.filter(c => c.hasData && c.key === 'ly2'))
+      .forEach(c => cumulative.push({ label: c.label, points: cumulativeOf(c.start, daysBetweenInclusive(c.start, c.end)) }));
   }
 
-  // ---- 12 tháng × 3 năm ----
-  const barYears = [year - 2, year - 1, year];
-  const months: MonthBar[] = [];
+  // ---- Dự kiến cả kỳ (kỳ chưa hết, có dữ liệu năm trước) ----
+  let projection: BusinessSummary['projection'] = null;
+  if (period.kind !== 'day' && period.kind !== 'custom' && cutoff && elapsedDays < totalDays && lastYear?.hasData && lastYear.sameDays > 0) {
+    const remainingLastYear = Math.max(0, lastYear.full - lastYear.sameDays);
+    projection = {
+      value: revenue + remainingLastYear * (revenue / lastYear.sameDays),
+      remainingLastYear,
+      compareLabel: lastYear.label,
+    };
+  }
+
+  // ---- 12 tháng × 3 năm (năm dương của ngày đầu kỳ) ----
+  const baseYear = Number(period.start.slice(0, 4));
+  const barYears = [baseYear - 2, baseYear - 1, baseYear];
+  const monthBars: MonthBar[] = [];
   for (let m = 1; m <= 12; m++) {
     const values: Record<number, number | null> = {};
     barYears.forEach(y => {
-      const startKey = dayKeyOf(y, m, 1);
-      if (startKey > todayKey) {
-        values[y] = null;
-        return;
-      }
-      values[y] = monthHasData(y, m) ? sumRange(y, m, 1, 31) : null;
+      values[y] = `${y}-${pad2(m)}-01` > todayKey ? null : monthHas(y, m) ? monthSum(y, m) : null;
     });
-    months.push({ month: m, values });
+    monthBars.push({ month: m, values });
   }
 
   // ---- Lãi gộp ----
-  const profitDays = Math.max(0, compareDay);
   let grossProfit = 0;
   let salesRevenue = 0;
   const dailyProfit: number[] = [];
-  for (let i = 0; i < profitDays; i++) {
-    grossProfit += orderProfitByDay[i];
-    salesRevenue += orderRevenueByDay[i];
-    dailyProfit.push(orderProfitByDay[i]);
+  for (let i = 0; i < elapsedDays; i++) {
+    const key = addDaysKey(period.start, i);
+    const p = orderProfit.get(key) ?? 0;
+    grossProfit += p;
+    salesRevenue += orderRevenue.get(key) ?? 0;
+    dailyProfit.push(p);
   }
-  const profitAvailable = ordersCoverMonth && salesRevenue > 0;
+  const profitAvailable = ordersCoverPeriod && salesRevenue > 0;
   const marginPct = profitAvailable ? (grossProfit / salesRevenue) * 100 : null;
   const targetMarginPct =
     target?.grossMarginPct !== undefined && Number(target.grossMarginPct) > 0 ? Number(target.grossMarginPct) : null;
 
-  // ---- Chi phí tháng (sổ chi phí) ----
+  // ---- Chi phí (chỉ kỳ tròn tháng) ----
+  const expensesApplicable = isMonthAlignedPeriod(period);
   const byCategory = new Map<string, number>();
   let expenseCount = 0;
-  for (const expense of input.expenses ?? []) {
-    if (!expense?.date || String(expense.date).slice(0, 7) !== monthKey) continue;
-    const amount = Number(expense.amount) || 0;
-    if (amount === 0) continue;
-    const category = (expense.category || 'Khác').trim() || 'Khác';
-    byCategory.set(category, (byCategory.get(category) ?? 0) + amount);
-    expenseCount += 1;
+  if (expensesApplicable) {
+    for (const expense of input.expenses ?? []) {
+      if (!expense?.date) continue;
+      const key = String(expense.date).slice(0, 10);
+      if (key < period.start || key > period.end) continue;
+      const amount = Number(expense.amount) || 0;
+      if (amount === 0) continue;
+      const category = (expense.category || 'Khác').trim() || 'Khác';
+      byCategory.set(category, (byCategory.get(category) ?? 0) + amount);
+      expenseCount += 1;
+    }
   }
   const lines = Array.from(byCategory.entries())
     .map(([category, amount]) => ({ category, amount }))
     .sort((a, b) => b.amount - a.amount);
   const expenseTotal = lines.reduce((sum, line) => sum + line.amount, 0);
-
-  const netProfit = profitAvailable && expenseCount > 0 ? grossProfit - expenseTotal : null;
+  const netProfit = expensesApplicable && profitAvailable && expenseCount > 0 ? grossProfit - expenseTotal : null;
 
   let passedDay: number | null = null;
-  if (profitAvailable && expenseTotal > 0) {
+  let passedDate: string | null = null;
+  if (expensesApplicable && profitAvailable && expenseTotal > 0) {
     let running = 0;
     for (let i = 0; i < dailyProfit.length; i++) {
       running += dailyProfit[i];
       if (running >= expenseTotal) {
         passedDay = i + 1;
+        passedDate = addDaysKey(period.start, i);
         break;
       }
     }
   }
   const revenueNeeded =
-    profitAvailable && expenseTotal > 0 && marginPct !== null && marginPct > 0
+    expensesApplicable && profitAvailable && expenseTotal > 0 && marginPct !== null && marginPct > 0
       ? expenseTotal / (marginPct / 100)
       : null;
 
   return {
-    monthKey,
-    year,
-    month,
-    daysInMonth: dim,
-    compareDay,
-    isCurrentMonth,
+    period,
+    cutoff,
+    elapsedDays,
+    totalDays,
+    isCurrent,
     latestDataDay,
     revenue,
     target,
@@ -397,24 +459,19 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
     ytd: {
       current: ytdCurrent,
       previous: ytdPrevious,
-      changePct: hasPreviousYtd ? percentChange(ytdCurrent, ytdPrevious) : null,
-      hasPrevious: hasPreviousYtd,
+      changePct: ytdPrevious > 0 ? percentChange(ytdCurrent, ytdPrevious) : null,
+      hasPrevious: ytdPrevious > 0,
     },
     cumulative,
+    hourly,
     projection,
-    months,
+    months: monthBars,
     barYears,
-    profit: {
-      available: profitAvailable,
-      grossProfit,
-      salesRevenue,
-      marginPct,
-      targetMarginPct,
-      dailyProfit,
-    },
+    profit: { available: profitAvailable, grossProfit, salesRevenue, marginPct, targetMarginPct, dailyProfit },
+    expensesApplicable,
     expenses: { lines, total: expenseTotal, count: expenseCount },
     netProfit,
-    breakEven: { revenueNeeded, passedDay },
+    breakEven: { revenueNeeded, passedDay, passedDate },
   };
 };
 
@@ -466,11 +523,11 @@ export const buildMoneyPosition = (
   };
 };
 
-/** Giá vốn bán ra bình quân 1 ngày trong tháng đang xem (doanh thu đơn − lãi gộp) / số ngày. */
+/** Giá vốn bán ra bình quân 1 ngày trong kỳ đang xem (doanh thu đơn − lãi gộp) / số ngày đã tính. */
 export const averageDailyCogs = (summary: BusinessSummary): number | null => {
-  if (!summary.profit.available || summary.compareDay <= 0) return null;
+  if (!summary.profit.available || summary.elapsedDays <= 0) return null;
   const cogs = summary.profit.salesRevenue - summary.profit.grossProfit;
-  return cogs > 0 ? cogs / summary.compareDay : null;
+  return cogs > 0 ? cogs / summary.elapsedDays : null;
 };
 
 /* ============================================================
@@ -487,15 +544,15 @@ export interface GroupMargin {
 }
 
 /**
- * Lãi gộp theo nhóm hàng (cấp cuối của categoryPath) cho các đơn bán hoàn thành trong tháng,
- * đến hết ngày `uptoDay`. Chỉ dùng để tìm NGUYÊN NHÂN (nhóm nào kéo biên xuống) — con số lãi gộp
+ * Lãi gộp theo nhóm hàng (cấp cuối của categoryPath) cho các đơn bán hoàn thành từ `startKey`
+ * đến `endKey`. Chỉ dùng để tìm NGUYÊN NHÂN (nhóm nào kéo biên xuống) — con số lãi gộp
  * chính thức vẫn lấy từ getSalesProfitRowsByDate. Bỏ phiếu trả cho gọn (ghi rõ trong FORMULAS 13).
  */
 export const buildGroupMargins = (
   orders: POSOrder[],
   products: POSProduct[],
-  monthKey: string,
-  uptoDay: number
+  startKey: string,
+  endKey: string
 ): GroupMargin[] => {
   const byId = new Map(products.map(p => [p.id, p]));
   const bySku = new Map(products.filter(p => p.sku).map(p => [p.sku, p]));
@@ -506,12 +563,11 @@ export const buildGroupMargins = (
     const parts = (path || '').split(/>>|>/).map(x => x.trim()).filter(Boolean);
     return parts[parts.length - 1] || 'Chưa phân nhóm';
   };
-  const endKey = `${monthKey}-${pad2(Math.max(1, uptoDay))}`;
   const acc = new Map<string, { revenue: number; cost: number }>();
   for (const order of orders) {
     if ((order.status || 'completed') !== 'completed' || order.isReturn || !order.date) continue;
     const key = dateKey(new Date(order.date));
-    if (key.slice(0, 7) !== monthKey || key > endKey) continue;
+    if (key < startKey || key > endKey) continue;
     for (const item of order.items || []) {
       if (item.lineType === 'return') continue;
       const product = byId.get(item.productId) ?? bySku.get(item.sku);

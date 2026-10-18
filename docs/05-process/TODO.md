@@ -39,7 +39,8 @@
 > 2. **Dữ liệu bán hàng dừng ở 10/07/2026** — nhắc user nhập file KiotViet từ 11/07 đến nay (trang Doanh thu cửa hàng), nếu không màn chỉ có số đến tháng 7.
 > 3. Nhắc user ghi đủ chi phí tháng (mặt bằng, điện nước, lãi vay) — T5–T7/2026 sổ chi phí mới có lương → lãi ròng đang cao hơn thực tế.
 > 4. Chưa có số dư tiền mặt/ngân hàng đáng tin (Sổ quỹ thiếu quỹ đầu kỳ) → cần quyết định cách theo dõi trước khi thêm vào "Tiền đang nằm ở đâu".
-> 5. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
+> 5. **Đã thêm 18/10 tối**: chọn kỳ bằng popup như trang Báo cáo + nút ‹ ›, âm lịch thật. Cần user thử trên app: chọn "Năm nay" / "Năm nay (âm lịch)" sẽ tải đơn cả năm (vài chục nghìn đơn) — để ý tốc độ; nếu chậm thì chuyển lãi gộp kỳ dài sang tính phía server.
+> 6. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
 
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 

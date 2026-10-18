@@ -11,7 +11,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import type { AppAlert, AppData, MonthlyTargets, POSOrder } from '../../types';
+import type { AppAlert, AppData, DiagnosisRange, MonthlyTargets, POSOrder } from '../../types';
 import {
   addDays,
   buildActionItems,
@@ -25,13 +25,12 @@ import {
   buildDailyRevenueIndex,
   buildGroupMargins,
   buildMoneyPosition,
-  daysInMonth,
   findMarginDrag,
   latestRevenueDayKey,
-  monthKeyOf,
   parseMonthKey,
-  shiftMonthKey,
 } from '../../src/lib/businessMetrics';
+import { addDaysKey, classifyPeriod, monthPeriod, shiftPeriod } from '../../src/lib/periods';
+import TimeFilter from '../TimeFilter';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
 import { Modal } from '../shared/ui/Modal';
 import { CardSkeleton } from '../shared/ui/Skeleton';
@@ -66,6 +65,8 @@ const C = {
   amberText: '#8A5A0B',
   pale2026: '#A6ABC2',
 };
+
+const SERIES_COLORS = ['#141B34', '#7C8CF0', '#C9D0F8'];
 
 const SCREEN_BG =
   'radial-gradient(1100px 760px at 0% 100%, #DCE1FB 0%, rgba(220,225,251,0) 62%), ' +
@@ -175,62 +176,78 @@ const BusinessDashboard: React.FC<Props> = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [loadedOrders, revenueRecords]);
 
-  /* ---- Tháng mặc định: tháng này nếu đã có số; không thì tháng có dữ liệu gần nhất ---- */
+  const todayKey = dateKey(now);
+
+  /* ---- Kỳ mặc định: tháng này nếu đã có số; không thì tháng có dữ liệu gần nhất ---- */
   const latestDay = useMemo(
     () => latestRevenueDayKey(buildDailyRevenueIndex(revenueRecords), loadedOrders),
     [revenueRecords, loadedOrders]
   );
-  const currentMonthKey = monthKeyOf(now);
-  const autoMonth = latestDay && latestDay.slice(0, 7) < currentMonthKey ? latestDay.slice(0, 7) : currentMonthKey;
-  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
-  const monthKey = pickedMonth ?? autoMonth;
-  const { year, month } = parseMonthKey(monthKey);
-  const monthStartKey = `${monthKey}-01`;
-  const monthEndKey = `${monthKey}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
+  const autoMonth = useMemo(() => {
+    const base = latestDay && latestDay.slice(0, 7) < todayKey.slice(0, 7) ? latestDay : todayKey;
+    return monthPeriod(Number(base.slice(0, 4)), Number(base.slice(5, 7)));
+  }, [latestDay, todayKey]);
 
-  /* ---- Đơn của tháng: có sẵn (60 ngày gần nhất) hoặc tải riêng ---- */
+  /* ---- Kỳ đang xem: popup chọn ngày (giống trang Báo cáo) + nút ‹ › ---- */
+  const [range, setRange] = useState<DiagnosisRange>('custom');
+  const [rangeStart, setRangeStart] = useState('');
+  const [rangeEnd, setRangeEnd] = useState('');
+  const pickRange = (start: string, end: string) => {
+    setRange('custom');
+    setRangeStart(start);
+    setRangeEnd(end);
+  };
+  const period = useMemo(
+    () => (rangeStart && rangeEnd ? classifyPeriod(rangeStart, rangeEnd, todayKey) : autoMonth),
+    [rangeStart, rangeEnd, todayKey, autoMonth]
+  );
+
+  /* ---- Đơn của kỳ: có sẵn (60 ngày gần nhất) hoặc tải riêng. Kỳ 1 ngày lấy thêm 7 ngày trước để so theo giờ. ---- */
+  const ordersFrom = period.kind === 'day' ? addDaysKey(period.start, -7) : period.start;
+  const ordersTo = period.end < todayKey ? period.end : todayKey;
   const bootstrapStart = dateKey(addDays(now, -(POS_ORDER_BOOTSTRAP_DAYS - 1)));
-  const covered = monthStartKey >= bootstrapStart;
+  const covered = ordersFrom >= bootstrapStart;
+  const fetchKey = `${ordersFrom}_${ordersTo}`;
   const [fetched, setFetched] = useState<{ key: string; orders: POSOrder[]; status: 'loading' | 'done' | 'error' } | null>(
     null
   );
   useEffect(() => {
-    if (covered || monthStartKey > dateKey(now)) return undefined;
+    if (covered || ordersFrom > ordersTo) return undefined;
     let alive = true;
-    setFetched({ key: monthKey, orders: [], status: 'loading' });
+    setFetched({ key: fetchKey, orders: [], status: 'loading' });
     apiService
-      .fetchPosOrdersByDateRange(monthStartKey, monthEndKey)
+      .fetchPosOrdersByDateRange(ordersFrom, ordersTo)
       .then(({ data: rows, error }) => {
         if (!alive) return;
-        setFetched({ key: monthKey, orders: error ? [] : rows, status: error ? 'error' : 'done' });
+        setFetched({ key: fetchKey, orders: error ? [] : rows, status: error ? 'error' : 'done' });
       })
-      .catch(() => alive && setFetched({ key: monthKey, orders: [], status: 'error' }));
+      .catch(() => alive && setFetched({ key: fetchKey, orders: [], status: 'error' }));
     return () => {
       alive = false;
     };
-  }, [covered, monthKey, monthStartKey, monthEndKey, now]);
+  }, [covered, fetchKey, ordersFrom, ordersTo]);
 
-  const monthOrders = useMemo<POSOrder[]>(
-    () => (covered ? loadedOrders : fetched?.key === monthKey ? fetched.orders : []),
-    [covered, loadedOrders, fetched, monthKey]
+  const periodOrders = useMemo<POSOrder[]>(
+    () => (covered ? loadedOrders : fetched?.key === fetchKey ? fetched.orders : []),
+    [covered, loadedOrders, fetched, fetchKey]
   );
-  const ordersCoverMonth = covered || (fetched?.key === monthKey && fetched.status === 'done');
-  const ordersLoading = !covered && (fetched?.key !== monthKey || fetched.status === 'loading');
+  const ordersCoverPeriod = covered || (fetched?.key === fetchKey && fetched.status === 'done');
+  const ordersLoading = !covered && (fetched?.key !== fetchKey || fetched.status === 'loading');
 
   const summary = useMemo(
     () =>
       buildBusinessSummary({
-        monthKey,
+        period,
         now,
         revenueRecords,
-        orders: monthOrders,
-        ordersCoverMonth,
+        orders: periodOrders,
+        ordersCoverPeriod,
         products,
         inventoryTransactions: data.inventoryTransactions,
         expenses: data.expenses,
         targets,
       }),
-    [monthKey, now, revenueRecords, monthOrders, ordersCoverMonth, products, data.inventoryTransactions, data.expenses, targets]
+    [period, now, revenueRecords, periodOrders, ordersCoverPeriod, products, data.inventoryTransactions, data.expenses, targets]
   );
   const money = useMemo(
     () => buildMoneyPosition(products, data.supplierDebts, averageDailyCogs(summary)),
@@ -238,21 +255,23 @@ const BusinessDashboard: React.FC<Props> = ({
   );
   const drag = useMemo(
     () =>
-      summary.profit.available ? findMarginDrag(buildGroupMargins(monthOrders, products, monthKey, summary.compareDay)) : null,
-    [summary, monthOrders, products, monthKey]
+      summary.profit.available && summary.cutoff
+        ? findMarginDrag(buildGroupMargins(periodOrders, products, summary.period.start, summary.cutoff))
+        : null,
+    [summary, periodOrders, products]
   );
 
   /* ---- Việc cần xử lý: việc của màn Kinh doanh + việc tồn kho/cảnh báo ---- */
   const actions = useMemo(() => {
     const list: { id: string; badge: string; tone: 'bad' | 'warn' | 'info' | 'neutral'; title: string; sub: string; tag: string; target?: string }[] = [];
-    if (summary.pace === 'behind' && summary.isCurrentMonth && summary.neededPerDay !== null) {
+    if (summary.pace === 'behind' && summary.isCurrent && summary.neededPerDay !== null) {
       list.push({
         id: 'pace',
         badge: 'DT',
         tone: 'bad',
         title:
           summary.targetSource === 'last-year' ? 'Doanh thu chậm hơn cùng kỳ năm ngoái' : 'Doanh thu chậm hơn mục tiêu',
-        sub: `Đạt ${pct(summary.targetProgressPct, 0)} mục tiêu khi đã qua ${pct(summary.timeProgressPct, 0)} tháng`,
+        sub: `Đạt ${pct(summary.targetProgressPct, 0)} mục tiêu khi đã qua ${pct(summary.timeProgressPct, 0)} thời gian của kỳ`,
         tag: `Cần ${trUnit(summary.neededPerDay)}/ngày`,
       });
     }
@@ -268,12 +287,12 @@ const BusinessDashboard: React.FC<Props> = ({
         tag: 'Kinh doanh · Xem nguyên nhân',
       });
     }
-    if (summary.expenses.count === 0 && summary.compareDay > 0) {
+    if (summary.expensesApplicable && summary.expenses.count === 0 && summary.elapsedDays > 0) {
       list.push({
         id: 'expenses',
         badge: 'CP',
         tone: 'warn',
-        title: 'Chưa ghi chi phí tháng này',
+        title: 'Chưa ghi chi phí kỳ này',
         sub: 'Thiếu chi phí thì không tính được lãi ròng và ngày hòa vốn',
         tag: 'Sổ quỹ · Ghi chi phí',
         target: 'expenses',
@@ -318,55 +337,74 @@ const BusinessDashboard: React.FC<Props> = ({
   }
 
   const stale = latestDay && latestDay < dateKey(addDays(now, -2));
-  const viewingLabel = `Tháng ${month}/${year}`;
-  const subtitle = summary.isCurrentMonth
-    ? `${WEEKDAY[now.getDay()]}, ${now.getDate()}/${month} · Tháng ${month} đã qua ${summary.compareDay}/${summary.daysInMonth} ngày`
-    : summary.compareDay > 0 && summary.compareDay < summary.daysInMonth
-      ? `Số liệu đến ngày ${summary.compareDay}/${month} (ngày cuối có dữ liệu)`
-      : `Cả tháng ${month}/${year}`;
-  const pastFull = !summary.isCurrentMonth && summary.compareDay === summary.daysInMonth;
+  const isMonth = period.kind === 'month';
+  const subtitle = !summary.cutoff
+    ? 'Kỳ này chưa bắt đầu'
+    : summary.isCurrent && summary.cutoff === todayKey
+      ? `${WEEKDAY[now.getDay()]}, ${now.getDate()}/${now.getMonth() + 1} · đã qua ${summary.elapsedDays}/${summary.totalDays} ngày của kỳ`
+      : summary.cutoff < period.end
+        ? `Số liệu đến ngày ${dmy(summary.cutoff)} (ngày cuối có dữ liệu)`
+        : `Từ ${dmy(period.start)} đến ${dmy(period.end)}`;
+  const shiftTo = (dir: -1 | 1) => {
+    const next = shiftPeriod(period, dir, todayKey);
+    if (next) pickRange(next.start, next.end);
+  };
+  const canNext = Boolean(shiftPeriod(period, 1, todayKey));
 
   return (
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0">
             <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Kinh doanh</h1>
             <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
               {subtitle}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center rounded-full p-1" style={{ background: '#E3E6EE' }} role="group" aria-label="Chọn tháng">
-              <button
-                type="button"
-                onClick={() => setPickedMonth(shiftMonthKey(monthKey, -1))}
-                aria-label="Tháng trước"
-                className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white"
-              >
-                <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <span className="min-w-[118px] rounded-full bg-white px-3 py-1.5 text-center text-sm font-semibold">{viewingLabel}</span>
-              <button
-                type="button"
-                onClick={() => setPickedMonth(shiftMonthKey(monthKey, 1))}
-                disabled={monthKey >= currentMonthKey}
-                aria-label="Tháng sau"
-                className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-white disabled:opacity-30"
-              >
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
+          <div className="flex max-w-full flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setTargetOpen(true)}
-              className="flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-sm font-medium"
-              style={{ color: C.navy }}
+              onClick={() => shiftTo(-1)}
+              aria-label="Kỳ trước"
+              title="Kỳ trước"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-slate-50"
             >
-              <Target className="h-[18px] w-[18px]" aria-hidden="true" />
-              Mục tiêu tháng
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             </button>
+            <TimeFilter
+              layout="inline"
+              variant="range"
+              diagnosisRange={range}
+              setDiagnosisRange={setRange}
+              diagStartDate={rangeStart || period.start}
+              setDiagStartDate={setRangeStart}
+              diagEndDate={rangeEnd || period.end}
+              setDiagEndDate={setRangeEnd}
+              confirmLabel="Xem"
+              labelOverride={period.label}
+            />
+            <button
+              type="button"
+              onClick={() => shiftTo(1)}
+              disabled={!canNext}
+              aria-label="Kỳ sau"
+              title="Kỳ sau"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-slate-50 disabled:opacity-30"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {isMonth && (
+              <button
+                type="button"
+                onClick={() => setTargetOpen(true)}
+                className="flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-sm font-medium"
+                style={{ color: C.navy }}
+              >
+                <Target className="h-[18px] w-[18px]" aria-hidden="true" />
+                Mục tiêu tháng
+              </button>
+            )}
           </div>
         </div>
 
@@ -398,7 +436,7 @@ const BusinessDashboard: React.FC<Props> = ({
             <div className="flex flex-wrap justify-between gap-3">
               <div>
                 <h2 id="kd-dt" className="m-0 text-sm font-medium" style={{ color: C.muted }}>
-                  Doanh thu tháng {month}
+                  Doanh thu · {period.label}
                 </h2>
                 <p className="m-0 mt-1.5 flex flex-wrap items-baseline gap-2">
                   <span className="text-[38px] font-light leading-none tracking-tight">{tr(summary.revenue)}</span>
@@ -408,22 +446,29 @@ const BusinessDashboard: React.FC<Props> = ({
                 </p>
                 {summary.targetSource === 'last-year' && (
                   <p className="m-0 mt-1.5 text-[12.5px]" style={{ color: C.muted }}>
-                    Mục tiêu tạm = cả tháng {month}/{summary.compares[0].year}.{' '}
-                    <button
-                      type="button"
-                      onClick={() => setTargetOpen(true)}
-                      className="font-semibold underline underline-offset-2"
-                      style={{ color: C.periText }}
-                    >
-                      Đặt mục tiêu riêng
-                    </button>
+                    Mục tiêu tạm = cả kỳ {summary.compares.find(c => c.key === 'ly')?.label.replace('Cùng kỳ ', 'năm ') ?? 'năm trước'}.{' '}
+                    {isMonth && (
+                      <button
+                        type="button"
+                        onClick={() => setTargetOpen(true)}
+                        className="font-semibold underline underline-offset-2"
+                        style={{ color: C.periText }}
+                      >
+                        Đặt mục tiêu riêng
+                      </button>
+                    )}
+                  </p>
+                )}
+                {summary.targetSource === 'mixed' && (
+                  <p className="m-0 mt-1.5 text-[12.5px]" style={{ color: C.muted }}>
+                    Mục tiêu = cộng mục tiêu các tháng (tháng chưa đặt lấy bằng cùng tháng năm trước).
                   </p>
                 )}
               </div>
               {summary.pace === 'ahead' && <Pill tone="good">Vượt tiến độ</Pill>}
               {summary.pace === 'on-track' && <Pill tone="good">Đúng tiến độ</Pill>}
               {summary.pace === 'behind' && <Pill tone="bad">Chậm tiến độ</Pill>}
-              {summary.pace === 'no-target' && (
+              {summary.pace === 'no-target' && isMonth && (
                 <button type="button" onClick={() => setTargetOpen(true)} className="self-start">
                   <Pill tone="info">Đặt mục tiêu</Pill>
                 </button>
@@ -437,7 +482,7 @@ const BusinessDashboard: React.FC<Props> = ({
                     style={{ width: `${Math.min(100, summary.targetProgressPct ?? 0)}%`, background: C.lime }}
                   />
                   <div
-                    title={`Mốc thời gian: ${summary.compareDay}/${summary.daysInMonth} ngày`}
+                    title={`Mốc thời gian: ${summary.elapsedDays}/${summary.totalDays} ngày`}
                     className="absolute -top-[5px] h-[22px] w-0.5"
                     style={{ left: `${Math.min(100, summary.timeProgressPct)}%`, background: C.navy }}
                   />
@@ -461,13 +506,12 @@ const BusinessDashboard: React.FC<Props> = ({
               style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', borderTop: `1px solid ${C.line}` }}
             >
               {summary.compares.map((c, i) => (
-                <div key={c.year} className="flex items-center gap-2.5">
+                <div key={c.key} className="flex items-center gap-2.5">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: i === 0 ? C.peri : C.periLight }} />
-                  <div>
+                  <div className="min-w-0">
                     <div className="text-[12.5px]" style={{ color: C.muted }}>
-                      Cùng kỳ {pastFull ? '' : `1–${summary.compareDay}/`}
-                      {pastFull ? `T${month}/` : `${month}/`}
-                      {c.year}
+                      {c.label}
+                      {summary.cutoff && summary.cutoff < period.end && summary.elapsedDays > 1 ? ' · đến cùng ngày' : ''}
                     </div>
                     <div className="font-semibold">
                       {c.hasData ? trUnit(c.sameDays) : '—'} <ChangeText value={c.changePct} />
@@ -479,7 +523,7 @@ const BusinessDashboard: React.FC<Props> = ({
                 <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ background: '#DADDE7' }} />
                 <div>
                   <div className="text-[12.5px]" style={{ color: C.muted }}>
-                    Lũy kế năm đến {summary.compareDay}/{month}
+                    Lũy kế năm đến {summary.cutoff ? dmy(summary.cutoff).slice(0, 5) : '—'}
                   </div>
                   <div className="font-semibold">
                     {trUnit(summary.ytd.current)} <ChangeText value={summary.ytd.changePct} />
@@ -489,7 +533,7 @@ const BusinessDashboard: React.FC<Props> = ({
             </div>
           </Panel>
 
-          <Tile title="Lãi gộp tháng">
+          <Tile title="Lãi gộp">
             {summary.profit.available ? (
               <>
                 <BigNumber value={tr(summary.profit.grossProfit)} unit="triệu" />
@@ -520,7 +564,7 @@ const BusinessDashboard: React.FC<Props> = ({
                 )}
               </>
             ) : (
-              <NotEnough loading={ordersLoading} text="Chưa có đơn bán của tháng này để tính lãi gộp." />
+              <NotEnough loading={ordersLoading} text="Chưa có đơn bán của kỳ này để tính lãi gộp." />
             )}
           </Tile>
 
@@ -542,18 +586,24 @@ const BusinessDashboard: React.FC<Props> = ({
               </>
             ) : (
               <NotEnough
-                loading={ordersLoading}
+                loading={ordersLoading && summary.expensesApplicable}
                 text={
-                  summary.expenses.count === 0
-                    ? 'Chưa ghi chi phí tháng này (mặt bằng, điện, lương…).'
-                    : 'Cần lãi gộp của tháng để tính.'
+                  !summary.expensesApplicable
+                    ? 'Chi phí ghi theo tháng — chọn tháng, quý hoặc năm để xem lãi ròng.'
+                    : summary.expenses.count === 0
+                      ? 'Chưa ghi chi phí kỳ này (mặt bằng, điện, lương…).'
+                      : 'Cần lãi gộp của kỳ để tính.'
                 }
-                action={summary.expenses.count === 0 ? { label: 'Ghi chi phí', onClick: () => onNavigate('expenses') } : undefined}
+                action={
+                  summary.expensesApplicable && summary.expenses.count === 0
+                    ? { label: 'Ghi chi phí', onClick: () => onNavigate('expenses') }
+                    : undefined
+                }
               />
             )}
           </Tile>
 
-          <Tile title="Hòa vốn tháng">
+          <Tile title="Hòa vốn">
             {summary.breakEven.revenueNeeded !== null ? (
               <>
                 <div className="flex items-center gap-2">
@@ -566,7 +616,7 @@ const BusinessDashboard: React.FC<Props> = ({
                         <Check className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <span className="text-xl font-normal">
-                        Đã qua ngày {summary.breakEven.passedDay}/{month}
+                        Đã qua ngày {summary.breakEven.passedDate ? dmy(summary.breakEven.passedDate).slice(0, 5) : ''}
                       </span>
                     </>
                   ) : (
@@ -576,7 +626,7 @@ const BusinessDashboard: React.FC<Props> = ({
                   )}
                 </div>
                 <div className="text-[13px]" style={{ color: C.muted }}>
-                  Cần {trUnit(summary.breakEven.revenueNeeded)} doanh thu để đủ chi phí tháng
+                  Cần {trUnit(summary.breakEven.revenueNeeded)} doanh thu để đủ chi phí của kỳ
                 </div>
                 {summary.profit.marginPct !== null && (
                   <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
@@ -585,7 +635,14 @@ const BusinessDashboard: React.FC<Props> = ({
                 )}
               </>
             ) : (
-              <NotEnough loading={ordersLoading} text="Cần lãi gộp và chi phí của tháng để tính." />
+              <NotEnough
+                loading={ordersLoading && summary.expensesApplicable}
+                text={
+                  summary.expensesApplicable
+                    ? 'Cần lãi gộp và chi phí của kỳ để tính.'
+                    : 'Chi phí ghi theo tháng — chọn tháng, quý hoặc năm để xem hòa vốn.'
+                }
+              />
             )}
           </Tile>
         </div>
@@ -595,29 +652,44 @@ const BusinessDashboard: React.FC<Props> = ({
           <Panel as="section" labelledBy="kd-cd" className="min-w-0 flex-[999_1_560px] px-5 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="kd-cd" className="m-0 text-base font-semibold">
-                Doanh thu cộng dồn tháng {month} · so với cùng kỳ
+                {period.kind === 'day' ? 'Doanh thu theo giờ' : 'Doanh thu cộng dồn'} · {period.label}
               </h2>
               <div className="flex flex-wrap gap-3.5 text-[12.5px]" style={{ color: C.text2 }}>
-                {summary.cumulative.map((s, i) => (
-                  <span key={s.year} className="flex items-center gap-1.5">
-                    <span className="h-[3px] w-4 rounded" style={{ background: [C.navy, C.peri, C.periLight][i] }} />
-                    {s.year}
-                  </span>
-                ))}
-                {summary.target && (
+                {period.kind === 'day' && summary.hourly ? (
+                  <>
+                    <span className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: C.navy }} />
+                      Ngày đang xem
+                    </span>
+                    {summary.hourly.compare && (
+                      <span className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: C.periLight }} />
+                        {summary.hourly.compareLabel}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  summary.cumulative.map((s, i) => (
+                    <span key={s.label} className="flex items-center gap-1.5">
+                      <span className="h-[3px] w-4 rounded" style={{ background: SERIES_COLORS[i] }} />
+                      {i === 0 ? 'Kỳ đang xem' : s.label}
+                    </span>
+                  ))
+                )}
+                {summary.target && period.kind !== 'day' && (
                   <span className="flex items-center gap-1.5">
                     <span className="w-4" style={{ borderTop: `2px dashed ${C.muted}` }} />
-                    {summary.targetSource === 'last-year' ? `Mục tiêu (= cả tháng ${summary.compares[0].year})` : 'Mục tiêu'}
+                    Mục tiêu
                   </span>
                 )}
               </div>
             </div>
-            <CumulativeChart summary={summary} />
+            {period.kind === 'day' ? <HourlyChart summary={summary} loading={ordersLoading} /> : <CumulativeChart summary={summary} />}
             {summary.projection && (
               <p className="m-0 mt-2 text-[13px]" style={{ color: C.muted }}>
-                Năm {summary.compares[0].year}, {summary.daysInMonth - summary.compareDay} ngày cuối tháng {month} bán thêm{' '}
-                <strong style={{ color: C.navy }}>{trUnit(summary.projection.lastYearRemaining)}</strong>. Giữ nhịp như hiện tại,
-                tháng này dự kiến đạt khoảng <strong style={{ color: C.navy }}>{trUnit(summary.projection.value)}</strong>.
+                {summary.projection.compareLabel}: phần còn lại của kỳ bán thêm{' '}
+                <strong style={{ color: C.navy }}>{trUnit(summary.projection.remainingLastYear)}</strong>. Giữ nhịp như hiện tại,
+                kỳ này dự kiến đạt khoảng <strong style={{ color: C.navy }}>{trUnit(summary.projection.value)}</strong>.
               </p>
             )}
           </Panel>
@@ -628,7 +700,7 @@ const BusinessDashboard: React.FC<Props> = ({
                 Tiền đang nằm ở đâu
               </h2>
               <p className="m-0 mt-0.5 text-[13px]" style={{ color: C.muted }}>
-                Số hiện tại, không theo tháng đang xem
+                Số hiện tại, không theo kỳ đang xem
               </p>
             </div>
             <MoneyRow
@@ -684,7 +756,13 @@ const BusinessDashboard: React.FC<Props> = ({
                 ))}
               </div>
             </div>
-            <MonthBars summary={summary} onPick={setPickedMonth} />
+            <MonthBars
+              summary={summary}
+              onPick={(y, m) => {
+                const p = monthPeriod(y, m);
+                pickRange(p.start, p.end);
+              }}
+            />
             <p className="m-0 mt-2.5 text-[12.5px]" style={{ color: C.muted }}>
               Tết rơi vào tháng 1 hoặc tháng 2 tùy năm — so hai tháng này nên xem gộp. Bấm vào một cột để xem tháng đó.
             </p>
@@ -692,7 +770,7 @@ const BusinessDashboard: React.FC<Props> = ({
 
           <Panel as="section" labelledBy="kd-ln" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3 px-5 py-5">
             <h2 id="kd-ln" className="m-0 text-base font-semibold">
-              Lợi nhuận tháng {month}
+              Lợi nhuận · {period.label}
             </h2>
             {summary.profit.available ? (
               <dl className="m-0 flex flex-col gap-2 text-sm">
@@ -728,19 +806,21 @@ const BusinessDashboard: React.FC<Props> = ({
                   />
                 ) : (
                   <div className="pt-2 text-[13px]" style={{ color: C.amberText, borderTop: `1px solid ${C.line}` }}>
-                    Chưa ghi chi phí tháng này nên chưa tính được lãi ròng.
+                    {summary.expensesApplicable
+                      ? 'Chưa ghi chi phí kỳ này nên chưa tính được lãi ròng.'
+                      : 'Chi phí ghi theo tháng — chọn tháng, quý hoặc năm để xem lãi ròng.'}
                   </div>
                 )}
               </dl>
             ) : (
-              <NotEnough loading={ordersLoading} text="Chưa có đơn bán của tháng này để tính lợi nhuận." />
+              <NotEnough loading={ordersLoading} text="Chưa có đơn bán của kỳ này để tính lợi nhuận." />
             )}
             <div className="text-[12.5px]" style={{ color: C.muted }}>
-              Đơn vị: triệu đồng · Chi phí lấy từ sổ chi phí của tháng
+              Đơn vị: triệu đồng · Chi phí lấy từ sổ chi phí trong kỳ
             </div>
             {summary.profit.available && summary.expenses.count > 0 && summary.expenses.count < FEW_EXPENSES && (
               <div className="rounded-2xl px-3 py-2.5 text-[13px]" style={{ background: C.amberSoft, color: C.amberText }}>
-                Sổ chi phí tháng này mới có {summary.expenses.count} khoản. Ghi thêm mặt bằng, điện nước, lãi vay… để lãi ròng
+                Sổ chi phí kỳ này mới có {summary.expenses.count} khoản. Ghi thêm mặt bằng, điện nước, lãi vay… để lãi ròng
                 đúng hơn.
               </div>
             )}
@@ -751,7 +831,7 @@ const BusinessDashboard: React.FC<Props> = ({
                   Vì sao biên lãi chưa cao hơn
                 </div>
                 <p className="m-0 mt-1.5 text-[13.5px] leading-relaxed" style={{ color: '#2A2F45' }}>
-                  Nhóm {drag.group} chiếm {pct(drag.sharePct, 0)} doanh thu tháng này nhưng chỉ lãi khoảng{' '}
+                  Nhóm {drag.group} chiếm {pct(drag.sharePct, 0)} doanh thu kỳ này nhưng chỉ lãi khoảng{' '}
                   {pct(drag.groupMarginPct, 0)}. Không tính nhóm này, biên lãi gộp khoảng {pct(drag.marginWithoutPct, 0)}.
                 </p>
                 <div className="mt-1.5 text-xs" style={{ color: C.periText }}>
@@ -847,9 +927,12 @@ const BusinessDashboard: React.FC<Props> = ({
       <TargetDialog
         isOpen={targetOpen}
         onClose={() => setTargetOpen(false)}
-        monthKey={monthKey}
+        monthKey={period.start.slice(0, 7)}
         targets={targets}
-        suggestion={summary.compares[0].hasData ? summary.compares[0].fullMonth : null}
+        suggestion={(() => {
+          const ly = summary.compares.find(c => c.key === 'ly');
+          return isMonth && ly?.hasData ? ly.full : null;
+        })()}
         onSave={next => {
           onUpdateTargets(next);
           setTargetOpen(false);
@@ -964,33 +1047,35 @@ const CumulativeChart: React.FC<{ summary: ReturnType<typeof buildBusinessSummar
   const X1 = 800;
   const Y0 = 268;
   const Y1 = 16;
-  const dim = summary.daysInMonth;
-  const allMax = Math.max(
-    summary.target?.revenue ?? 0,
-    ...summary.cumulative.map(s => s.points[s.points.length - 1] ?? 0)
-  );
+  const { period } = summary;
+  // Trục ngang = ngày thứ mấy của kỳ (kỳ so sánh có thể dài hơn 1–2 ngày, vd tháng âm 29/30).
+  const span = Math.max(summary.totalDays, ...summary.cumulative.map(s => s.points.length));
+  const allMax = Math.max(summary.target?.revenue ?? 0, ...summary.cumulative.map(s => s.points[s.points.length - 1] ?? 0));
   const yMax = niceMax(allMax * 1.05);
-  const xOf = (day: number) => X0 + ((day - 1) * (X1 - X0)) / Math.max(1, 30);
+  const xOf = (day: number) => X0 + ((day - 1) * (X1 - X0)) / Math.max(1, span - 1);
   const yOf = (v: number) => Y0 - (v / yMax) * (Y0 - Y1);
-  const path = (pts: number[]) =>
-    pts.map((v, i) => `${i ? 'L' : 'M'}${xOf(i + 1).toFixed(1)} ${yOf(v).toFixed(1)}`).join(' ');
-  const colors = [C.navy, C.peri, C.periLight];
+  const path = (pts: number[]) => pts.map((v, i) => `${i ? 'L' : 'M'}${xOf(i + 1).toFixed(1)} ${yOf(v).toFixed(1)}`).join(' ');
   const current = summary.cumulative[0];
-  const lastIdx = current.points.length - 1;
+  const lastIdx = current ? current.points.length - 1 : -1;
   const ticks = [0, 0.25, 0.5, 0.75, 1].map(f => f * yMax);
-  const dayTicks = Array.from(new Set([1, 5, 10, 15, 20, 25, dim, summary.compareDay].filter(d => d >= 1 && d <= dim))).sort(
-    (a, b) => a - b
-  );
+  const step = Math.max(1, Math.round((span - 1) / 6));
+  const dayTicks = Array.from(
+    new Set([...Array.from({ length: Math.floor((span - 1) / step) + 1 }, (_, i) => 1 + i * step), summary.elapsedDays])
+  )
+    .filter(d => d >= 1 && d <= span)
+    .sort((a, b) => a - b)
+    .filter((d, i, arr) => i === 0 || d - arr[i - 1] >= Math.max(1, step * 0.6) || d === summary.elapsedDays);
+  const tickLabel = (d: number) => dmy(addDaysKey(period.start, d - 1)).slice(0, 5);
   const describe = summary.cumulative
-    .map(s => `năm ${s.year}: ${trUnit(s.points[Math.min(s.points.length, summary.compareDay) - 1] ?? 0)} đến ngày ${summary.compareDay}`)
+    .map(s => `${s.label}: ${trUnit(s.points[Math.min(s.points.length, summary.elapsedDays) - 1] ?? 0)}`)
     .join('; ');
 
-  // Nhãn cuối đường của các năm trước: đặt dưới đầu đường, đẩy xuống nếu sát nhau (< 15px).
+  // Nhãn cuối đường của các kỳ so sánh: đặt dưới đầu đường, đẩy xuống nếu sát nhau (< 15px).
   const endLabels = summary.cumulative
     .slice(1)
-    .map(s => ({ year: s.year, value: s.points[s.points.length - 1] ?? 0 }))
+    .map(s => ({ label: s.label, value: s.points[s.points.length - 1] ?? 0 }))
     .sort((a, b) => b.value - a.value)
-    .reduce<{ year: number; value: number; y: number }[]>((acc, item) => {
+    .reduce<{ label: string; value: number; y: number }[]>((acc, item) => {
       let y = yOf(item.value) + 16;
       const prev = acc[acc.length - 1];
       if (prev && y - prev.y < 15) y = prev.y + 15;
@@ -998,91 +1083,159 @@ const CumulativeChart: React.FC<{ summary: ReturnType<typeof buildBusinessSummar
       return acc;
     }, []);
 
-  if (summary.compareDay <= 0) {
+  if (!current || summary.elapsedDays <= 0) {
     return (
       <p className="m-0 mt-6 text-sm" style={{ color: C.muted }}>
-        Tháng này chưa có ngày nào để vẽ.
+        Kỳ này chưa có ngày nào để vẽ.
       </p>
     );
   }
 
   return (
     <div className="-mx-1 mt-2.5 overflow-x-auto px-1">
-    <svg
-      viewBox={`0 0 ${W} 300`}
-      role="img"
-      aria-label={`Doanh thu cộng dồn tháng ${summary.month}: ${describe}${
-        summary.target ? `; mục tiêu ${trUnit(summary.target.revenue)}` : ''
-      }`}
-      className="block h-auto w-full min-w-[600px]"
-    >
-      {ticks.map(v => (
-        <g key={v}>
-          <line x1={X0 - 6} x2={X1 + 8} y1={yOf(v)} y2={yOf(v)} stroke={C.line} />
-          <text x={X0 - 12} y={yOf(v) + 4} fill={C.muted} fontSize="11" textAnchor="end">
-            {v === 0 ? '0' : `${tr(v, 0)} tr`}
+      <svg
+        viewBox={`0 0 ${W} 300`}
+        role="img"
+        aria-label={`Doanh thu cộng dồn ${period.label}: ${describe}${summary.target ? `; mục tiêu ${trUnit(summary.target.revenue)}` : ''}`}
+        className="block h-auto w-full min-w-[600px]"
+      >
+        {ticks.map(v => (
+          <g key={v}>
+            <line x1={X0 - 6} x2={X1 + 8} y1={yOf(v)} y2={yOf(v)} stroke={C.line} />
+            <text x={X0 - 12} y={yOf(v) + 4} fill={C.muted} fontSize="11" textAnchor="end">
+              {v === 0 ? '0' : `${tr(v, 0)} tr`}
+            </text>
+          </g>
+        ))}
+        {dayTicks.map(d => (
+          <text key={d} x={xOf(d)} y={292} fill={d === summary.elapsedDays ? C.navy : C.muted} fontSize="11" textAnchor="middle">
+            {tickLabel(d)}
           </text>
-        </g>
-      ))}
-      {dayTicks.map(d => (
-        <text key={d} x={xOf(d)} y={292} fill={C.muted} fontSize="11" textAnchor="middle">
-          {d === summary.compareDay && summary.compareDay < dim ? `${d}/${summary.month}` : d}
-        </text>
-      ))}
-      {summary.compareDay < dim && (
-        <line x1={xOf(summary.compareDay)} x2={xOf(summary.compareDay)} y1={Y1} y2={Y0} stroke="#DADDE7" strokeDasharray="3 4" />
-      )}
-      {summary.target && (
-        <path
-          d={`M${xOf(1)} ${yOf(summary.target.revenue / dim)} L${xOf(dim)} ${yOf(summary.target.revenue)}`}
-          fill="none"
-          stroke={C.muted}
-          strokeWidth={1.5}
-          strokeDasharray="6 5"
-        />
-      )}
-      {summary.cumulative
-        .slice(1)
-        .reverse()
-        .map(s => {
-          const idx = summary.cumulative.indexOf(s);
-          return <path key={s.year} d={path(s.points)} fill="none" stroke={colors[idx]} strokeWidth={2.5} />;
-        })}
-      <path d={path(current.points)} fill="none" stroke={C.navy} strokeWidth={3.5} strokeLinecap="round" />
-      {lastIdx >= 0 && (
-        <>
-          <circle cx={xOf(lastIdx + 1)} cy={yOf(current.points[lastIdx])} r={5.5} fill={C.navy} stroke="#FFFFFF" strokeWidth={2} />
-          <text
-            x={xOf(lastIdx + 1) - 8}
-            y={yOf(current.points[lastIdx]) - 14}
-            fill={C.navy}
-            fontSize="13"
-            fontWeight={600}
-            textAnchor="end"
-          >
-            {summary.isCurrentMonth ? 'Hôm nay' : `Ngày ${lastIdx + 1}`} {trUnit(current.points[lastIdx])}
+        ))}
+        {summary.elapsedDays < summary.totalDays && (
+          <line x1={xOf(summary.elapsedDays)} x2={xOf(summary.elapsedDays)} y1={Y1} y2={Y0} stroke="#DADDE7" strokeDasharray="3 4" />
+        )}
+        {summary.target && (
+          <path
+            d={`M${xOf(1)} ${yOf(summary.target.revenue / summary.totalDays)} L${xOf(summary.totalDays)} ${yOf(summary.target.revenue)}`}
+            fill="none"
+            stroke={C.muted}
+            strokeWidth={1.5}
+            strokeDasharray="6 5"
+          />
+        )}
+        {summary.cumulative
+          .slice(1)
+          .reverse()
+          .map(s => {
+            const idx = summary.cumulative.indexOf(s);
+            return <path key={s.label} d={path(s.points)} fill="none" stroke={SERIES_COLORS[idx]} strokeWidth={2.5} />;
+          })}
+        <path d={path(current.points)} fill="none" stroke={C.navy} strokeWidth={3.5} strokeLinecap="round" />
+        {lastIdx >= 0 && (
+          <>
+            <circle cx={xOf(lastIdx + 1)} cy={yOf(current.points[lastIdx])} r={5.5} fill={C.navy} stroke="#FFFFFF" strokeWidth={2} />
+            <text
+              x={xOf(lastIdx + 1) + (lastIdx + 1 < span * 0.35 ? 10 : -8)}
+              y={yOf(current.points[lastIdx]) - 14}
+              fill={C.navy}
+              fontSize="13"
+              fontWeight={600}
+              textAnchor={lastIdx + 1 < span * 0.35 ? 'start' : 'end'}
+            >
+              {summary.isCurrent ? 'Hôm nay' : tickLabel(lastIdx + 1)} {trUnit(current.points[lastIdx])}
+            </text>
+          </>
+        )}
+        {endLabels.map(label => (
+          <text key={`l${label.label}`} x={X1 + 6} y={label.y} fill={C.periText} fontSize="11.5" textAnchor="end">
+            {label.label}: {trUnit(label.value)}
           </text>
-        </>
-      )}
-      {endLabels.map(label => (
-        <text key={`l${label.year}`} x={X1 + 6} y={label.y} fill={C.periText} fontSize="11.5" textAnchor="end">
-          {label.year}: {trUnit(label.value)}
-        </text>
-      ))}
-    </svg>
+        ))}
+      </svg>
     </div>
+  );
+};
+
+/* ---------- Theo giờ (kỳ 1 ngày) ---------- */
+
+const HourlyChart: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; loading: boolean }> = ({ summary, loading }) => {
+  const hourly = summary.hourly;
+  if (loading) {
+    return (
+      <p className="m-0 mt-6 text-sm" style={{ color: C.muted }}>
+        Đang tải đơn của ngày…
+      </p>
+    );
+  }
+  if (!hourly || hourly.current.every(v => v === 0)) {
+    return (
+      <p className="m-0 mt-6 text-sm" style={{ color: C.muted }}>
+        Ngày này chưa có đơn bán nào.
+      </p>
+    );
+  }
+  // Chỉ vẽ giờ mở cửa thật: từ giờ đầu đến giờ cuối có bán (của cả 2 ngày).
+  const active = hourly.current.map((v, h) => (v !== 0 || (hourly.compare?.[h] ?? 0) !== 0 ? h : -1)).filter(h => h >= 0);
+  const from = Math.min(...active);
+  const to = Math.max(...active);
+  const hours = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+  const max = Math.max(1, ...hours.map(h => Math.max(hourly.current[h], hourly.compare?.[h] ?? 0)));
+  const H = 196;
+  return (
+    <>
+      <div
+        role="img"
+        aria-label={`Doanh thu theo giờ ${summary.period.label}`}
+        className="mt-4 grid items-end gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))`, height: 210, borderBottom: '1px solid #E3E6EE' }}
+      >
+        {hours.map(h => (
+          <div
+            key={h}
+            title={`${h}h: ${trUnit(hourly.current[h])}${hourly.compare ? ` · ${hourly.compareLabel}: ${trUnit(hourly.compare[h])}` : ''}`}
+            className="flex h-full items-end justify-center gap-0.5"
+          >
+            {hourly.compare && (
+              <span
+                className="w-[40%] rounded-t-[3px]"
+                style={{ height: `${Math.max(0, Math.round((Math.max(0, hourly.compare[h]) / max) * H))}px`, background: C.periLight }}
+              />
+            )}
+            <span
+              className="w-[40%] rounded-t-[3px]"
+              style={{ height: `${Math.max(0, Math.round((Math.max(0, hourly.current[h]) / max) * H))}px`, background: C.navy }}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))` }}>
+        {hours.map(h => (
+          <div key={h} className="text-center text-xs" style={{ color: C.muted }}>
+            {h}h
+          </div>
+        ))}
+      </div>
+    </>
   );
 };
 
 /* ---------- 12 tháng × 3 năm ---------- */
 
-const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; onPick: (key: string) => void }> = ({
+const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; onPick: (year: number, month: number) => void }> = ({
   summary,
   onPick,
 }) => {
   const H = 196;
   const max = Math.max(1, ...summary.months.flatMap(m => summary.barYears.map(y => m.values[y] ?? 0)));
   const colors = [C.periLight, C.peri, C.navy];
+  const year = summary.barYears[2];
+  // Tháng được tô viền: các tháng nằm trong kỳ đang xem (năm của cột mới nhất).
+  const inPeriod = (m: number) => {
+    const first = `${year}-${String(m).padStart(2, '0')}-01`;
+    const last = `${year}-${String(m).padStart(2, '0')}-31`;
+    return first <= summary.period.end && last >= summary.period.start;
+  };
   return (
     <>
       <div
@@ -1095,15 +1248,16 @@ const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; on
           <button
             key={m.month}
             type="button"
-            onClick={() => onPick(`${summary.year}-${String(m.month).padStart(2, '0')}`)}
+            onClick={() => onPick(year, m.month)}
             title={summary.barYears.map(y => `${y}: ${m.values[y] === null ? '—' : trUnit(m.values[y] ?? 0)}`).join(' · ')}
-            aria-label={`Xem tháng ${m.month}/${summary.year}`}
+            aria-label={`Xem tháng ${m.month}/${year}`}
             className="flex h-full items-end justify-center gap-0.5 rounded-md hover:bg-slate-50"
-            style={{ outline: m.month === summary.month ? `2px solid ${C.periLight}` : undefined, outlineOffset: 2 }}
+            style={{ outline: inPeriod(m.month) ? `2px solid ${C.periLight}` : undefined, outlineOffset: 2 }}
           >
             {summary.barYears.map((y, i) => {
               const v = m.values[y];
-              const partial = y === summary.year && m.month === summary.month && summary.compareDay < summary.daysInMonth;
+              const monthEnd = `${y}-${String(m.month).padStart(2, '0')}-31`;
+              const partial = y === year && summary.cutoff !== '' && summary.cutoff < monthEnd && summary.cutoff.slice(0, 7) === monthEnd.slice(0, 7);
               return (
                 <span
                   key={y}
@@ -1123,7 +1277,7 @@ const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; on
           <div
             key={m.month}
             className="text-center text-xs"
-            style={{ color: m.month === summary.month ? C.navy : C.muted, fontWeight: m.month === summary.month ? 600 : 400 }}
+            style={{ color: inPeriod(m.month) ? C.navy : C.muted, fontWeight: inPeriod(m.month) ? 600 : 400 }}
           >
             T{m.month}
           </div>

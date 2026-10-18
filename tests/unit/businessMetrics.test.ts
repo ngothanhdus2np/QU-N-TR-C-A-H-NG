@@ -8,6 +8,7 @@ import {
   daysInMonth,
   shiftMonthKey,
 } from '../../src/lib/businessMetrics';
+import { classifyPeriod, comparePeriodsOf, lunarMonthPeriod, monthPeriod, shiftPeriod } from '../../src/lib/periods';
 
 /**
  * Màn Kinh doanh (BUSINESS-SCREEN-01). Khoá các quy tắc mà nếu sai chủ cửa hàng sẽ đọc nhầm:
@@ -89,24 +90,24 @@ describe('doanh thu, mục tiêu, so cùng kỳ', () => {
   ];
 
   const summary = buildBusinessSummary({
-    monthKey: '2026-10',
+    period: monthPeriod(2026, 10),
     now: NOW,
     revenueRecords: records,
     orders: [],
-    ordersCoverMonth: false,
+    ordersCoverPeriod: false,
     products: [],
     targets: { '2026-10': { revenue: 100_000_000, grossMarginPct: 40 } },
   });
 
   it('tháng hiện tại: tính đến hôm nay', () => {
-    expect(summary.compareDay).toBe(18);
+    expect(summary.elapsedDays).toBe(18);
     expect(summary.revenue).toBe(54_000_000);
   });
 
   it('so cùng kỳ cắt đúng 1–18 của năm trước, không lấy cả tháng', () => {
-    expect(summary.compares[0].year).toBe(2025);
+    expect(summary.compares[0].label).toBe('Cùng kỳ 2025');
     expect(summary.compares[0].sameDays).toBe(36_000_000);
-    expect(summary.compares[0].fullMonth).toBe(62_000_000);
+    expect(summary.compares[0].full).toBe(62_000_000);
     expect(summary.compares[0].changePct).toBeCloseTo(50, 5);
     expect(summary.compares[1].changePct).toBeCloseTo(200, 5);
   });
@@ -128,11 +129,11 @@ describe('doanh thu, mục tiêu, so cùng kỳ', () => {
 
   it('không có dữ liệu năm trước → không bịa % so sánh', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-10',
+      period: monthPeriod(2026, 10),
       now: NOW,
       revenueRecords: monthOf(2026, 10, 1, 18),
       orders: [],
-      ordersCoverMonth: false,
+      ordersCoverPeriod: false,
       products: [],
     });
     expect(s.compares[0].hasData).toBe(false);
@@ -152,11 +153,11 @@ describe('doanh thu, mục tiêu, so cùng kỳ', () => {
 describe('mục tiêu mặc định = cùng kỳ năm ngoái', () => {
   it('chưa đặt mục tiêu → lấy cả tháng năm trước, đánh dấu last-year', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-10',
+      period: monthPeriod(2026, 10),
       now: NOW,
       revenueRecords: [...monthOf(2025, 10, 2_000_000), ...monthOf(2026, 10, 3_000_000, 18)],
       orders: [],
-      ordersCoverMonth: false,
+      ordersCoverPeriod: false,
       products: [],
     });
     expect(s.targetSource).toBe('last-year');
@@ -168,11 +169,11 @@ describe('mục tiêu mặc định = cùng kỳ năm ngoái', () => {
 
   it('đã đặt mục tiêu riêng → dùng mục tiêu đã đặt', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-10',
+      period: monthPeriod(2026, 10),
       now: NOW,
       revenueRecords: [...monthOf(2025, 10, 2_000_000), ...monthOf(2026, 10, 3_000_000, 18)],
       orders: [],
-      ordersCoverMonth: false,
+      ordersCoverPeriod: false,
       products: [],
       targets: { '2026-10': { revenue: 80_000_000 } },
     });
@@ -184,17 +185,17 @@ describe('mục tiêu mặc định = cùng kỳ năm ngoái', () => {
 describe('tháng có dữ liệu dừng giữa chừng', () => {
   it('ngày so sánh = ngày cuối có dữ liệu (vd dữ liệu đến 10/07)', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-07',
+      period: monthPeriod(2026, 7),
       now: NOW,
       revenueRecords: [...monthOf(2025, 7, 2_000_000), ...monthOf(2026, 7, 3_000_000, 10)],
       orders: [],
-      ordersCoverMonth: false,
+      ordersCoverPeriod: false,
       products: [],
     });
     expect(s.latestDataDay).toBe('2026-07-10');
-    expect(s.compareDay).toBe(10);
+    expect(s.elapsedDays).toBe(10);
     expect(s.compares[0].sameDays).toBe(20_000_000);
-    expect(s.isCurrentMonth).toBe(false);
+    expect(s.isCurrent).toBe(false);
     expect(s.neededPerDay).toBeNull();
   });
 });
@@ -209,11 +210,11 @@ describe('lãi gộp, chi phí, hòa vốn', () => {
 
   it('lãi gộp đi qua hàm báo cáo; chi phí theo tháng; ngày qua hòa vốn', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-10',
+      period: monthPeriod(2026, 10),
       now: NOW,
       revenueRecords: [],
       orders,
-      ordersCoverMonth: true,
+      ordersCoverPeriod: true,
       products: [product],
       expenses,
     });
@@ -226,16 +227,17 @@ describe('lãi gộp, chi phí, hòa vốn', () => {
     expect(s.netProfit).toBe(600_000);
     expect(s.breakEven.passedDay).toBe(2);
     expect(s.breakEven.revenueNeeded).toBeCloseTo(1_500_000, 3);
-    expect(averageDailyCogs(s)).toBeCloseTo(1_800_000 / 18, 3);
+    // dữ liệu chỉ có đến 03/10 → chia 3 ngày, không chia 18
+    expect(averageDailyCogs(s)).toBeCloseTo(1_800_000 / 3, 3);
   });
 
   it('chưa có đủ đơn của tháng → không tính lãi gộp', () => {
     const s = buildBusinessSummary({
-      monthKey: '2026-10',
+      period: monthPeriod(2026, 10),
       now: NOW,
       revenueRecords: [],
       orders,
-      ordersCoverMonth: false,
+      ordersCoverPeriod: false,
       products: [product],
       expenses,
     });
@@ -274,7 +276,7 @@ describe('vì sao biên lãi thấp', () => {
       id: `o-${sku}`,
       items: [{ productId: id, sku, name: sku, quantity: qty, price: 100_000, discount: 0, total: 100_000 * qty }],
     });
-    const groups = buildGroupMargins([mk('p1', 'S1', 8), mk('p2', 'D1', 2)], [sandal, dep], '2026-10', 18);
+    const groups = buildGroupMargins([mk('p1', 'S1', 8), mk('p2', 'D1', 2)], [sandal, dep], '2026-10-01', '2026-10-18');
     expect(groups.map(g => g.group)).toEqual(['Sandal nữ', 'Dép lê']);
     expect(groups[1].marginPct).toBeCloseTo(15, 5);
     expect(groups[1].sharePct).toBeCloseTo(20, 5);
@@ -291,5 +293,106 @@ describe('vì sao biên lãi thấp', () => {
         { group: 'B', revenue: 100, cost: 62, marginPct: 38, sharePct: 50 },
       ])
     ).toBeNull();
+  });
+});
+
+describe('kỳ xem: đoán loại kỳ, lùi/tiến, so sánh', () => {
+  const today = '2026-10-18';
+  it('đoán loại kỳ từ từ ngày – đến ngày (kể cả kỳ đang chạy)', () => {
+    expect(classifyPeriod('2026-10-18', '2026-10-18', today).label).toBe('Hôm nay · 18/10/2026');
+    expect(classifyPeriod('2026-10-12', '2026-10-18', today)).toMatchObject({ kind: 'week', end: '2026-10-18' });
+    expect(classifyPeriod('2026-10-01', '2026-10-18', today)).toMatchObject({ kind: 'month', end: '2026-10-31' });
+    expect(classifyPeriod('2026-07-01', '2026-09-30', today).kind).toBe('quarter');
+    expect(classifyPeriod('2026-01-01', '2026-10-18', today)).toMatchObject({ kind: 'year', end: '2026-12-31' });
+    expect(classifyPeriod('2026-02-17', '2026-10-18', today)).toMatchObject({ kind: 'lunarYear', label: 'Năm Bính Ngọ (âm lịch)' });
+    expect(classifyPeriod('2026-10-05', '2026-10-18', today).kind).toBe('custom');
+  });
+
+  it('nút ‹ ›: lùi/tiến đúng loại kỳ, không tiến quá hôm nay', () => {
+    expect(shiftPeriod(monthPeriod(2026, 1), -1, today)?.label).toBe('Tháng 12/2025');
+    expect(shiftPeriod(monthPeriod(2026, 10), 1, today)).toBeNull();
+    const lm = lunarMonthPeriod('2026-09-25');
+    const prev = shiftPeriod(lm, -1, today)!;
+    expect(prev.kind).toBe('lunarMonth');
+    expect(prev.lunar?.month).toBe(7);
+  });
+
+  it('ngày/tuần so với kỳ trước và cùng thứ năm ngoái (lùi 364 ngày)', () => {
+    const c = comparePeriodsOf(classifyPeriod('2026-10-18', '2026-10-18', today), '2026-10-18');
+    expect(c.map(x => x.start)).toEqual(['2026-10-11', '2025-10-19']);
+  });
+});
+
+describe('mục tiêu theo quý/năm và tháng âm', () => {
+  it('quý = cộng mục tiêu 3 tháng (tháng chưa đặt lấy cùng kỳ năm trước)', () => {
+    const records = [...monthOf(2025, 7, 1_000_000), ...monthOf(2025, 8, 1_000_000), ...monthOf(2025, 9, 1_000_000)];
+    const s = buildBusinessSummary({
+      period: classifyPeriod('2026-07-01', '2026-09-30', '2026-10-18'),
+      now: NOW,
+      revenueRecords: records,
+      orders: [],
+      ordersCoverPeriod: false,
+      products: [],
+      targets: { '2026-07': { revenue: 50_000_000 } },
+    });
+    expect(s.target?.revenue).toBe(50_000_000 + 31_000_000 + 30_000_000);
+    expect(s.targetSource).toBe('mixed');
+    expect(s.expensesApplicable).toBe(true);
+  });
+
+  it('tháng âm: so với cùng tháng âm năm trước, mục tiêu tạm = cả tháng âm năm trước; không tính chi phí', () => {
+    const lm = lunarMonthPeriod('2026-09-25'); // tháng 8 âm 2026
+    const ly = comparePeriodsOf(lm, lm.end)[0];
+    const records = [];
+    for (let k = ly.start; k <= ly.end; k = new Date(new Date(k).getTime() + 86400000).toISOString().slice(0, 10)) {
+      records.push(rev(k, 1_000_000));
+    }
+    const s = buildBusinessSummary({
+      period: lm,
+      now: NOW,
+      revenueRecords: records,
+      orders: [],
+      ordersCoverPeriod: false,
+      products: [],
+    });
+    expect(s.compares[0].hasData).toBe(true);
+    expect(s.targetSource).toBe('last-year');
+    expect(s.target?.revenue).toBe(records.length * 1_000_000);
+    expect(s.expensesApplicable).toBe(false);
+    expect(s.netProfit).toBeNull();
+  });
+
+  it('kỳ 1 ngày: doanh thu theo giờ, so với cùng thứ tuần trước; không có thanh mục tiêu', () => {
+    const o1 = { ...sale(2026, 10, 18, 2), date: new Date(2026, 9, 18, 9, 30).toISOString() };
+    const o2 = { ...sale(2026, 10, 11, 1), id: 'o-prev', date: new Date(2026, 9, 11, 15, 0).toISOString() };
+    const s = buildBusinessSummary({
+      period: classifyPeriod('2026-10-18', '2026-10-18', '2026-10-18'),
+      now: NOW,
+      revenueRecords: [],
+      orders: [o1, o2],
+      ordersCoverPeriod: true,
+      products: [product],
+    });
+    expect(s.hourly?.current[9]).toBe(200_000);
+    expect(s.hourly?.compare?.[15]).toBe(100_000);
+    expect(s.target).toBeNull();
+    expect(s.revenue).toBe(200_000);
+  });
+});
+
+describe('kỳ đang chạy nhưng dữ liệu dừng sớm', () => {
+  it('chỉ tính đến ngày cuối có dữ liệu để so cùng kỳ không lệch', () => {
+    const s = buildBusinessSummary({
+      period: monthPeriod(2026, 10),
+      now: NOW,
+      revenueRecords: [...monthOf(2025, 10, 2_000_000), ...monthOf(2026, 10, 3_000_000, 10)],
+      orders: [],
+      ordersCoverPeriod: false,
+      products: [],
+    });
+    expect(s.isCurrent).toBe(true);
+    expect(s.cutoff).toBe('2026-10-10');
+    expect(s.compares[0].sameDays).toBe(20_000_000);
+    expect(s.daysLeft).toBe(21);
   });
 });

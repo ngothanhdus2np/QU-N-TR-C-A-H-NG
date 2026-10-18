@@ -1,6 +1,7 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { DiagnosisRange } from '../types';
+import { lunarMonthRangeOf, lunarYearRangeOf } from '../src/lib/lunarCalendar';
 
 interface TimeFilterProps {
   diagnosisRange: DiagnosisRange;
@@ -12,6 +13,10 @@ interface TimeFilterProps {
   confirmLabel?: string;
   variant?: 'analysis' | 'range';
   transformRange?: (range: { start: string; end: string }) => { start: string; end: string };
+  /** 'inline': 2 nút nằm ngang, popup mở ngay dưới nút (dùng ở thanh tiêu đề, vd Màn Kinh doanh). */
+  layout?: 'stack' | 'inline';
+  /** Chữ hiện trên nút chọn nhanh, thay cho tên preset (vd khi trang tự lùi/tiến kỳ). */
+  labelOverride?: string;
 }
 
 type PickerMode = 'week' | 'month' | 'quarter' | 'year';
@@ -120,6 +125,8 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   confirmLabel = 'Áp dụng',
   variant = 'analysis',
   transformRange,
+  layout = 'stack',
+  labelOverride,
 }) => {
   const today = useMemo(() => new Date(), []);
   const [isOpen, setIsOpen] = useState(false);
@@ -157,6 +164,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
           : `Đến ${formatDisplayDate(currentRange.end)}`;
 
   const rangeLabel =
+    labelOverride ||
     quickLabel ||
     ({
       today: 'Hôm nay',
@@ -175,12 +183,14 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
     yesterday.setDate(today.getDate() - 1);
     const last7 = new Date(today);
     last7.setDate(today.getDate() - 6);
-    const thisMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
-    const lastMonthStart = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    const lastMonthEnd = new Date(today.getFullYear(), today.getMonth(), 0);
     const rolling30 = new Date(today);
     rolling30.setDate(today.getDate() - 29);
     const lastYear = getYearRange(today, -1);
+    // Âm lịch thật (LUNAR-01): tháng/năm âm theo lịch Việt Nam, Tết là ngày đầu năm.
+    const lunarMonth = lunarMonthRangeOf(todayStart);
+    const prevLunarMonth = lunarMonthRangeOf(toDateString(new Date(parseDate(lunarMonth.start).getTime() - 86_400_000)));
+    const lunarYear = lunarYearRangeOf(todayStart);
+    const prevLunarYear = lunarYearRangeOf(toDateString(new Date(parseDate(lunarYear.start).getTime() - 86_400_000)));
 
     return [
       {
@@ -203,8 +213,8 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
         presets: [
           { label: 'Tháng này', range: 'thisMonth' as DiagnosisRange },
           { label: 'Tháng trước', range: 'lastMonth' as DiagnosisRange },
-          { label: 'Tháng này (âm lịch)', resolve: () => ({ start: toDateString(thisMonthStart), end: todayStart }) },
-          { label: 'Tháng trước (âm lịch)', resolve: () => ({ start: toDateString(lastMonthStart), end: toDateString(lastMonthEnd) }) },
+          { label: 'Tháng này (âm lịch)', resolve: () => ({ start: lunarMonth.start, end: todayStart }) },
+          { label: 'Tháng trước (âm lịch)', resolve: () => ({ start: prevLunarMonth.start, end: prevLunarMonth.end }) },
           { label: '30 ngày qua', resolve: () => ({ start: toDateString(rolling30), end: todayStart }) },
         ],
       },
@@ -220,8 +230,8 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
         presets: [
           { label: 'Năm nay', range: 'thisYear' as DiagnosisRange },
           { label: 'Năm trước', resolve: () => lastYear },
-          { label: 'Năm nay (âm lịch)', resolve: () => getYearRange(today) },
-          { label: 'Năm trước (âm lịch)', resolve: () => lastYear },
+          { label: 'Năm nay (âm lịch)', resolve: () => ({ start: lunarYear.start, end: todayStart }) },
+          { label: 'Năm trước (âm lịch)', resolve: () => ({ start: prevLunarYear.start, end: prevLunarYear.end }) },
         ],
       },
     ];
@@ -239,12 +249,19 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [isOpen, isQuickOpen]);
 
-  const positionRangePopup = () => {
+  const positionRangePopup = useCallback(() => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect || typeof window === 'undefined') return;
 
     const popupWidth = Math.min(580, window.innerWidth - 32);
     const popupHeight = Math.min(430, window.innerHeight - 32);
+    if (layout === 'inline') {
+      // Mở ngay dưới nút, căn mép phải với nút, không tràn khỏi màn hình.
+      const left = Math.min(Math.max(16, rect.right - popupWidth), window.innerWidth - popupWidth - 16);
+      const top = Math.min(rect.bottom + 8, Math.max(16, window.innerHeight - popupHeight - 16));
+      setRangePopupPosition({ top, left: Math.max(16, left) });
+      return;
+    }
     const preferredLeft = rect.right + 8;
     const left =
       preferredLeft + popupWidth <= window.innerWidth - 16
@@ -257,14 +274,21 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
     );
 
     setRangePopupPosition({ top, left });
-  };
+  }, [layout]);
 
-  const positionQuickPopup = () => {
+  const positionQuickPopup = useCallback(() => {
     const rect = quickButtonRef.current?.getBoundingClientRect();
     if (!rect || typeof window === 'undefined') return;
 
     const popupWidth = Math.min(700, window.innerWidth - 32);
     const popupHeight = Math.min(360, window.innerHeight - 32);
+    if (layout === 'inline') {
+      // Mở ngay dưới nút, căn mép phải với nút, không tràn khỏi màn hình.
+      const left = Math.min(Math.max(16, rect.right - popupWidth), window.innerWidth - popupWidth - 16);
+      const top = Math.min(rect.bottom + 8, Math.max(16, window.innerHeight - popupHeight - 16));
+      setQuickPopupPosition({ top, left: Math.max(16, left) });
+      return;
+    }
     const preferredLeft = rect.right + 8;
     const left =
       preferredLeft + popupWidth <= window.innerWidth - 16
@@ -277,15 +301,15 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
     );
 
     setQuickPopupPosition({ top, left });
-  };
+  }, [layout]);
 
   useLayoutEffect(() => {
     if (isOpen) positionRangePopup();
-  }, [isOpen]);
+  }, [isOpen, positionRangePopup]);
 
   useLayoutEffect(() => {
     if (isQuickOpen) positionQuickPopup();
-  }, [isQuickOpen]);
+  }, [isQuickOpen, positionQuickPopup]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -295,7 +319,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
       window.removeEventListener('resize', positionRangePopup);
       window.removeEventListener('scroll', positionRangePopup, true);
     };
-  }, [isOpen]);
+  }, [isOpen, positionRangePopup]);
 
   useEffect(() => {
     if (!isQuickOpen) return;
@@ -305,7 +329,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
       window.removeEventListener('resize', positionQuickPopup);
       window.removeEventListener('scroll', positionQuickPopup, true);
     };
-  }, [isQuickOpen]);
+  }, [isQuickOpen, positionQuickPopup]);
 
   const openPicker = () => {
     const start = currentRange.start || toDateString(today);
@@ -603,12 +627,18 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   );
 
   return (
-    <div ref={rootRef} className="relative flex w-full flex-col gap-2">
+    <div ref={rootRef} className={layout === 'inline' ? 'relative flex flex-wrap items-center gap-2' : 'relative flex w-full flex-col gap-2'}>
       <button
         ref={quickButtonRef}
         type="button"
         onClick={openQuickPicker}
-        className="inline-flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-slate-300"
+        aria-haspopup="dialog"
+        aria-expanded={isQuickOpen}
+        className={
+          layout === 'inline'
+            ? 'inline-flex h-11 min-w-0 max-w-full items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-slate-900 transition hover:bg-slate-50'
+            : 'inline-flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-slate-300'
+        }
       >
         <span className="min-w-0 truncate">{rangeLabel}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
@@ -618,7 +648,13 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
         ref={buttonRef}
         type="button"
         onClick={openPicker}
-        className="inline-flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-slate-300"
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        className={
+          layout === 'inline'
+            ? 'inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-slate-600 transition hover:bg-slate-50'
+            : 'inline-flex w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-slate-300'
+        }
       >
         <span className="min-w-0 truncate">{displayLabel}</span>
         <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
@@ -626,10 +662,10 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
 
       {isQuickOpen && (
         <div
-          className="fixed z-modal w-[min(700px,calc(100vw-32px))] rounded-xl border border-slate-200 bg-white p-4 shadow-2xl"
+          className="fixed z-modal max-h-[calc(100vh-32px)] w-[min(700px,calc(100vw-32px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-2xl"
           style={{ top: quickPopupPosition.top, left: quickPopupPosition.left }}
         >
-          <div className="grid grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 sm:gap-6">
             {quickGroups.map(group => (
               <div key={group.title}>
                 <h3 className="text-sm font-normal text-slate-900">{group.title}</h3>
