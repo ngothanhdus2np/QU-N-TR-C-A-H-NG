@@ -47,7 +47,12 @@ const AUDITED_TABLES = new Set([
   'inventory_transactions',
   'suppliers',
   'pos_products',
+  // Chỉ ghi log cho config tài chính (mục tiêu tháng) — xem route /api/data/config.
+  'system_configs',
 ]);
+
+/** Config có tính tài chính → mỗi lần đổi phải ghi audit_logs. */
+const AUDITED_CONFIG_KEYS = new Set(['monthly_targets']);
 
 const CONFIG_KEYS = new Set([
   'violation_types',
@@ -60,6 +65,7 @@ const CONFIG_KEYS = new Set([
   'shopee_costs',
   'daily_ads_config',
   'daily_break_even_config',
+  'monthly_targets',
   'pos_payment_settings',
   'pos_inventory_settings',
 ]);
@@ -866,6 +872,9 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         value: req.body?.value,
       });
       if (error) throw error;
+      if (AUDITED_CONFIG_KEYS.has(key)) {
+        await auditLog(supabase, 'system_configs', key, 'upsert', { value: req.body?.value }, await resolveActor(supabase, req));
+      }
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error(`[DataRoute] config upsert failed [${key}]:`, error);

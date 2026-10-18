@@ -1042,11 +1042,9 @@ export const apiService = {
           .order('date', { ascending: false })
           .limit(DEFAULT_LIMIT),
         supabase.from('suppliers').select('*').order('name', { ascending: true }).limit(DEFAULT_META_LIMIT),
-        supabase
-          .from('supplier_debts')
-          .select('*')
-          .order('date', { ascending: false })
-          .limit(DEFAULT_LIMIT),
+        // Nợ NCC = cộng dồn TOÀN BỘ giao dịch (mua − trả) → không được cắt 2000 dòng,
+        // nếu không các giao dịch cũ nhất bị mất và số nợ sai (prod đã có > 2000 dòng).
+        fetchAllRows('supplier_debts', 'date'),
         supabase
           .from('cashflow_records')
           .select('*')

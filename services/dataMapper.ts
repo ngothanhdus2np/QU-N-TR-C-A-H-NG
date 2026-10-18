@@ -10,6 +10,7 @@ import {
   TetCampaign,
   ExpenseCategory,
   DailyBreakEvenConfig,
+  MonthlyTargets,
   POSInventorySettings,
   ShopeeCostConfig
 } from '../types';
@@ -427,6 +428,10 @@ export const dataMapper = {
         (getConfigValue(results.configs, 'daily_break_even_config') ||
         localData?.dailyBreakEvenConfig ||
         INITIAL_APP_DATA.dailyBreakEvenConfig) as DailyBreakEvenConfig,
+      monthlyTargets:
+        (getConfigValue(results.configs, 'monthly_targets') ||
+        localData?.monthlyTargets ||
+        {}) as MonthlyTargets,
       posPaymentSettings: normalizePOSPaymentSettings(
         getConfigValue(results.configs, 'pos_payment_settings') ||
           localData?.posPaymentSettings ||

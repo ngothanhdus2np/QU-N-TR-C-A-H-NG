@@ -414,6 +414,7 @@ export interface AppData {
   dailyAdsConfig: Record<string, number>;
   recurringExpenses: RecurringExpense[];
   dailyBreakEvenConfig?: DailyBreakEvenConfig;
+  monthlyTargets?: MonthlyTargets;
   // POS System Fields
   posProducts: POSProduct[];
   posOrders: POSOrder[];
@@ -1096,6 +1097,17 @@ export interface DailyBreakEvenConfig {
   monthlyFixedCosts: number;
   grossMarginPercent: number; // e.g., 35 for 35%
 }
+
+/** Mục tiêu một tháng cho Màn Kinh doanh (lưu ở system_configs, key `monthly_targets`). */
+export interface MonthlyTarget {
+  /** Doanh thu mục tiêu, đơn vị đồng. */
+  revenue: number;
+  /** Biên lãi gộp mong muốn, % (vd 40). Bỏ trống = chưa đặt. */
+  grossMarginPct?: number;
+}
+
+/** Khóa là tháng dạng 'YYYY-MM'. */
+export type MonthlyTargets = Record<string, MonthlyTarget>;
 
 interface ShopeeSourceShop {
   name: string;

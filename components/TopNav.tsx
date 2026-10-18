@@ -314,7 +314,7 @@ const TopNav: React.FC<TopNavProps> = ({
                         const next = layoutMode === 'sidebar' ? 'classic' : 'sidebar';
                         setLayoutMode(next);
                         // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu".
-                        if (next === 'sidebar' && activeThemeId === 'classic') onThemeChange('diu');
+                        if (next === 'sidebar' && activeThemeId === 'classic') onThemeChange('hien-dai');
                         setShowThemePicker(false);
                       }}
                       className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all hover:bg-slate-50"

@@ -666,7 +666,7 @@ const LayoutModePicker: React.FC<{
               onClick={() => {
                 setLayoutMode(option.id);
                 // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu"; ai đã tự chọn theme khác thì giữ nguyên.
-                if (option.id === 'sidebar' && activeThemeId === 'classic') onThemeChange('diu');
+                if (option.id === 'sidebar' && activeThemeId === 'classic') onThemeChange('hien-dai');
               }}
               className={`flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                 selected

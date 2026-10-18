@@ -42,7 +42,11 @@ import {
 export const SIDEBAR_SECTIONS = [
   {
     title: 'Tổng quan',
-    items: [{ id: 'overview', label: 'Tổng quan', icon: LayoutDashboard }],
+    items: [
+      { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+      // Màn Kinh doanh (BUSINESS-SCREEN-01): doanh thu so mục tiêu & cùng kỳ, lãi, hòa vốn.
+      { id: 'business', label: 'Kinh doanh', icon: TrendingUp },
+    ],
   },
   {
     title: 'Hàng hóa',

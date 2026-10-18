@@ -31,6 +31,16 @@
 >
 > **Giai đoạn 3**: gợi ý AI có trích nguồn (qua `routes/ai.ts`), câu hỏi nhân viên theo nội quy (RAG).
 
+### [ ] 🟡 BUSINESS-SCREEN-01 — Màn Kinh doanh: nghiệm thu, rồi làm các màn còn lại
+
+> **Code xong 2026-10-18** trên nhánh `feat/man-kinh-doanh` (chi tiết HISTORY.md). Chưa gộp `main`, chưa deploy.
+>
+> 1. User xem trên MacBook (Cài đặt → Giao diện → chọn **Phúc Sang Hiện đại**; menu Tổng quan → **Kinh doanh**) → sửa chỗ lệch → gộp `main` → deploy.
+> 2. **Dữ liệu bán hàng dừng ở 10/07/2026** — nhắc user nhập file KiotViet từ 11/07 đến nay (trang Doanh thu cửa hàng), nếu không màn chỉ có số đến tháng 7.
+> 3. Nhắc user ghi đủ chi phí tháng (mặt bằng, điện nước, lãi vay) — T5–T7/2026 sổ chi phí mới có lương → lãi ròng đang cao hơn thực tế.
+> 4. Chưa có số dư tiền mặt/ngân hàng đáng tin (Sổ quỹ thiếu quỹ đầu kỳ) → cần quyết định cách theo dõi trước khi thêm vào "Tiền đang nằm ở đâu".
+> 5. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
+
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 
 > **Phát hiện 2026-09-18** khi user hỏi vì sao logo trong Cài đặt cửa hàng báo lỗi. Đào ra thì vấn đề lớn hơn cái logo nhiều — **toàn bộ Storage đang chết ở cả hai môi trường**.

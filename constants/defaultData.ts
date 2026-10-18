@@ -377,6 +377,7 @@ export const INITIAL_APP_DATA: AppData = {
     monthlyFixedCosts: 50000000,
     grossMarginPercent: 35,
   },
+  monthlyTargets: {},
   posProducts: [],
   posOrders: [],
   posCustomers: [],

@@ -68,6 +68,7 @@ type ConfigDataKey =
   | 'shopeeCosts'
   | 'dailyAdsConfig'
   | 'dailyBreakEvenConfig'
+  | 'monthlyTargets'
   | 'posPaymentSettings'
   | 'posInventorySettings';
 
@@ -82,6 +83,7 @@ const CONFIG_KEY_MAP: Record<ConfigDataKey, string> = {
   shopeeCosts: 'shopee_costs',
   dailyAdsConfig: 'daily_ads_config',
   dailyBreakEvenConfig: 'daily_break_even_config',
+  monthlyTargets: 'monthly_targets',
   posPaymentSettings: 'pos_payment_settings',
   posInventorySettings: 'pos_inventory_settings',
 };

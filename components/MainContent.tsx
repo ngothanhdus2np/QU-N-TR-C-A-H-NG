@@ -38,6 +38,7 @@ import { supabase } from '../services/supabase';
 const HelpCenter = React.lazy(() => import('./help/HelpCenter'));
 const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
 const OverviewDashboard = React.lazy(() => import('./overview/OverviewDashboard'));
+const BusinessDashboard = React.lazy(() => import('./business/BusinessDashboard'));
 const RevenueManager = React.lazy(() => import('./RevenueManager'));
 const ExpenseManager = React.lazy(() => import('./ExpenseManager'));
 const PayrollManager = React.lazy(() => import('./PayrollManager'));
@@ -387,6 +388,17 @@ const MainContent: React.FC<MainContentProps> = ({
           />
         ) : (
           <OverviewPage data={activeData} isLoading={!isDataReady} />
+        );
+      case 'business':
+        return (
+          <BusinessDashboard
+            data={activeData}
+            isLoading={!isDataReady}
+            alerts={alerts}
+            offlinePendingCount={offlinePendingCount}
+            onNavigate={setActiveTab}
+            onUpdateTargets={next => updateData('monthlyTargets', next)}
+          />
         );
       case 'orders':
         return <PendingOrdersPage orders={activePosOrders} />;

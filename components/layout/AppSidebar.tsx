@@ -300,7 +300,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
         type="button"
         onClick={() => select('pos')}
         title={isRail ? 'Bán hàng' : undefined}
-        className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 ${
+        className={`ps-sell-btn flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-indigo-600 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 ${
           isRail ? 'px-0' : 'px-4'
         }`}
       >

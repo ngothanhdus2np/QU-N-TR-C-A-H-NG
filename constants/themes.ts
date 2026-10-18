@@ -1,4 +1,4 @@
-export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu';
+export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu' | 'hien-dai';
 
 /**
  * Token hiển thị của một theme.
@@ -146,6 +146,26 @@ export const APP_THEMES: AppTheme[] = [
       textMuted: '#52525B',
       border: '#E2E2DE',
       radius: '0.875rem',
+      font: 'Be Vietnam Pro',
+    },
+  },
+  {
+    id: 'hien-dai',
+    name: 'Phúc Sang Hiện đại',
+    description:
+      'Nền xám xanh, thẻ trắng không viền, nút chính xanh đen; nút Bán hàng màu thương hiệu (đỏ rượu vang). Font Be Vietnam Pro.',
+    previewBg: '#141B34',
+    previewAccent: '#8E1D2C',
+    // Lấy từ bản thiết kế đã chốt 2026-10-18 ("Màu mới · nút Bán hàng màu thương hiệu").
+    tokens: {
+      accent: '#141B34',
+      body: '#EEF1F6',
+      card: '#FFFFFF',
+      muted: '#F3F5F9',
+      text: '#141B34',
+      textMuted: '#5E6378',
+      border: '#E3E6EE',
+      radius: '1.375rem',
       font: 'Be Vietnam Pro',
     },
   },

@@ -1136,3 +1136,86 @@ chọn nhóm có (tỷ trọng gãy − tỷ trọng mã) lớn nhất, với t�
 ```
 
 Chỉ hiện khi có ≥ 10 mã đang bày và ≥ 3 mã gãy. Nếu tỷ trọng cuối tuần (12.1) ≥ 35% thì thêm câu nhắc bổ sung size trước cuối tuần. Luôn ghi nguồn số liệu dưới gợi ý.
+
+---
+
+## 13. MÀN KINH DOANH (BUSINESS-SCREEN-01) — thêm 2026-10-18
+
+> Source: `src/lib/businessMetrics.ts` → `buildBusinessSummary()`, `buildMoneyPosition()`, `buildGroupMargins()`, `findMarginDrag()` (test: `tests/unit/businessMetrics.test.ts`). Màn hình: `components/business/BusinessDashboard.tsx` (menu Tổng quan → Kinh doanh).
+> Dữ liệu đầu vào: `revenue_records` (tải hết, có từ 03/2023), đơn `pos_orders` của tháng đang xem (có sẵn nếu trong 60 ngày gần nhất, ngoài ra tải riêng qua `apiService.fetchPosOrdersByDateRange`), `pos_products`, `inventory_transactions`, `expense_records`, `supplier_debts` (tải hết — xem 13.6), `system_configs.monthly_targets`.
+
+### 13.1 Doanh thu & ngày so sánh
+
+```
+doanh thu ngày D = revenue_records.netRevenue của ngày D (cộng nếu nhiều dòng)
+                   nếu ngày D chưa có dòng nào → doanh thu từ đơn của tháng (hàm báo cáo 2.1)
+ngày so sánh     = hôm nay                      (tháng hiện tại)
+                 = ngày cuối có dữ liệu         (tháng mà dữ liệu dừng giữa chừng, vd đến 10/07)
+                 = ngày cuối tháng              (tháng đã qua, đủ dữ liệu)
+doanh thu tháng  = Σ doanh thu ngày 1 … ngày so sánh
+```
+
+- Tháng mặc định khi mở màn: tháng này; nếu tháng này chưa có đồng nào thì tháng có dữ liệu gần nhất. Dữ liệu cũ hơn 2 ngày → hiện dải nhắc "nhập file KiotViet".
+
+### 13.2 Mục tiêu tháng
+
+Lưu ở `system_configs` key `monthly_targets` = `{ "YYYY-MM": { revenue, grossMarginPct? } }` (không cần bảng mới). Mỗi lần lưu ghi `audit_logs` (`table_name = system_configs`, `record_id = monthly_targets`).
+
+```
+tiến độ doanh thu = doanh thu tháng / mục tiêu
+tiến độ thời gian = ngày so sánh / số ngày của tháng
+trạng thái        = Vượt tiến độ nếu (tiến độ doanh thu − tiến độ thời gian) > 3 điểm
+                    Chậm tiến độ nếu < −3 điểm, còn lại Đúng tiến độ
+cần mỗi ngày      = max(0, mục tiêu − doanh thu tháng) / số ngày còn lại     (chỉ tháng hiện tại)
+```
+
+### 13.3 So cùng kỳ (tháng này so với cùng tháng các năm trước)
+
+```
+cùng kỳ năm N    = Σ doanh thu tháng đó năm N, ngày 1 … ngày so sánh   (Tháng 2 tự cắt theo số ngày thật)
+% thay đổi       = (doanh thu tháng − cùng kỳ) / cùng kỳ                (null nếu năm đó không có dữ liệu)
+lũy kế năm       = Σ từ 01/01 đến ngày so sánh của tháng đang xem; so với cùng khoảng năm trước
+dự kiến cả tháng = doanh thu tháng + (cả tháng năm trước − cùng kỳ năm trước) × (doanh thu tháng / cùng kỳ năm trước)
+```
+
+- Biểu đồ 12 tháng × 3 năm: cột = doanh thu cả tháng; tháng tương lai hoặc không có dữ liệu thì để trống (không vẽ 0). Tháng đang xem chưa hết thì tô nhạt.
+- Tết rơi vào T1 hoặc T2 tùy năm → ghi chú xem gộp hai tháng.
+
+### 13.4 Lãi gộp, chi phí, lãi ròng, hòa vốn
+
+```
+lãi gộp, doanh thu bán hàng = getSalesProfitRowsByDate(đơn tháng, …, status completed)   (cùng hàm báo cáo 2.1–2.4)
+biên lãi gộp     = lãi gộp / doanh thu bán hàng
+chi phí tháng    = Σ expense_records.amount có date trong tháng (nhóm theo category)
+lãi ròng tạm tính = lãi gộp − chi phí tháng           (chỉ hiện khi tháng có ≥ 1 khoản chi phí)
+doanh thu hòa vốn = chi phí tháng / biên lãi gộp
+ngày qua hòa vốn  = ngày đầu tiên lãi gộp cộng dồn ≥ chi phí tháng
+```
+
+- **Không dùng** `revenue_records.grossProfit` / `totalCogs`: dữ liệu cũ có tháng giá vốn = 0 và lãi âm (đã kiểm tra bản sao lưu 18/10/2026).
+- Chưa tải đủ đơn của tháng → không hiện lãi gộp/lãi ròng/hòa vốn (ghi "chưa đủ dữ liệu", không bịa).
+- Sổ chi phí tháng có < 3 khoản → nhắc "lãi ròng có thể cao hơn thực tế".
+- Lương: chỉ tính khi đã ghi vào sổ chi phí (không cộng thêm `payroll_records` để tránh tính trùng).
+
+### 13.5 Vì sao biên lãi thấp (theo nhóm hàng — ước tính)
+
+```
+theo nhóm (cấp cuối categoryPath, biến thể theo mã cha), đơn bán hoàn thành trong tháng, bỏ phiếu trả:
+  doanh thu nhóm = Σ item.total
+  giá vốn nhóm   = Σ số lượng × (item.importPrice, không có thì giá nhập hiện tại)
+chọn nhóm: tỷ trọng doanh thu ≥ 10% và biên ≤ biên chung − 8 điểm; lấy nhóm biên thấp nhất
+biên nếu bỏ nhóm = (doanh thu còn lại − giá vốn còn lại) / doanh thu còn lại
+```
+
+Chỉ để tìm nguyên nhân — con số lãi gộp chính thức vẫn ở 13.4. Ghi rõ "ước tính theo giá nhập" trên màn.
+
+### 13.6 Tiền đang nằm ở đâu (số hiện tại, không theo tháng)
+
+```
+tiền trong hàng = Σ tồn × giá nhập (mã còn hàng, biến thể cộng về mã cha — 12.2)
+bán hết trong   ≈ tiền trong hàng / (giá vốn bán ra của tháng đang xem / ngày so sánh)
+nợ NCC          = Σ theo từng NCC (nhập + điều chỉnh − trả − chiết khấu); chỉ cộng NCC còn nợ > 0
+```
+
+- `supplier_debts` đổi từ "2000 dòng mới nhất" sang **tải hết** (`fetchAllRows`) — prod đã có > 2000 dòng, cắt bớt làm mất giao dịch cũ → nợ sai (ảnh hưởng cả trang Nhà cung cấp).
+- Số dư tiền mặt/ngân hàng: **chưa có nguồn đáng tin** (Sổ quỹ chỉ cộng đơn 60 ngày + chi phí, không có quỹ đầu kỳ) → màn ghi rõ "chưa được theo dõi", không hiện số.
