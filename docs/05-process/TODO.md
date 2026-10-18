@@ -7,6 +7,12 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 SHELF-MAP-01 — Sơ đồ kệ: nghiệm thu với dữ liệu thật *(code xong 2026-10-18, nhánh `claude/shelf-map-bo-cuc-moi`, chưa deploy)*
+
+> 1. **Ghi cột Vị trí** cho hàng hoá: `K5-A` / `K5-B` (kệ đôi, mặt trái/phải), `KT5`, `T1`, `K30`, `DD1-A` (đổ đống dép nam, cả mặt ngoài Kệ 30), `DD1-B` (đổ đống dép nữ), `DD2`, `TU3`. Chưa ghi thì sơ đồ để xám.
+> 2. **Đối chiếu quy tắc mã thật**: gom mẫu giả định mã dạng `PS123-DEN` hoặc hàng cùng loại KiotViet; mã kiểu `SP0xxxxx` không có hàng cha sẽ thành mỗi mã 1 mẫu → cần xem file KiotViet thật để chỉnh `splitSku()`.
+> 3. Màu ô Sức khỏe kệ ở Tổng quan (xanh dương/cam) khác bảng màu Sơ đồ kệ (xanh lá/vàng/đỏ) dù cùng cách tính — hỏi user có muốn đồng bộ màu không.
+
 ### [ ] 🟡 LAYOUT-SIDEBAR-01 — Bố cục mới: nghiệm thu giai đoạn 1, rồi làm giai đoạn 2–3
 
 > **Giai đoạn 1 xong 2026-10-17** trên nhánh `feat/bo-cuc-moi` (chi tiết HISTORY.md): menu dọc, màn Tổng quan mới, theme "Phúc Sang Dịu". Chưa deploy.

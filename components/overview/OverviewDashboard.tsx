@@ -24,6 +24,7 @@ import {
   weekdayLong,
 } from '../../src/lib/overviewMetrics';
 import { CardSkeleton } from '../shared/ui/Skeleton';
+import { parseShelfLocation } from '../../src/lib/shelfMap';
 
 /**
  * Màn Tổng quan của "Bố cục mới" (LAYOUT-SIDEBAR-01, giai đoạn 1).
@@ -163,6 +164,14 @@ const OverviewDashboard: React.FC<Props> = ({
   const maxBar = Math.max(1, ...revenue.last7.map(d => d.revenue));
   const attention = shelves.shelves.filter(s => s.status === 'broken');
   const shownShelves = shelves.shelves.slice(0, 40);
+  // Bấm 1 ô kệ → mở Sơ đồ kệ chọn sẵn đúng kệ/mặt đó (chỉ khi đang chia theo Vị trí và đọc được mã kệ)
+  const openShelf = (label?: string) => {
+    if (shelves.groupedBy === 'location' && label && parseShelfLocation(label)) {
+      onNavigate(`shelf-map?shelf=${encodeURIComponent(label)}`);
+    } else {
+      onNavigate('shelf-map');
+    }
+  };
   const [lead, ...rest] = actions;
 
   const handleAction = (item: ActionItem) => {
@@ -428,14 +437,17 @@ const OverviewDashboard: React.FC<Props> = ({
                     shelf.status === 'broken' ? DATA_ORANGE : shelf.status === 'partial' ? DATA_BLUE_LIGHT : DATA_BLUE;
                   const fg = shelf.status === 'partial' ? '#12324F' : '#FFFFFF';
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={shelf.key}
-                      title={`${shelf.label}: ${shelf.displayed} mã · ${shelf.full} đủ size · ${shelf.partial} thiếu vài size · ${shelf.broken} gãy size`}
-                      className="flex h-[34px] items-center justify-center rounded-lg font-mono text-[11px] font-semibold"
+                      onClick={() => openShelf(shelf.label)}
+                      title={`${shelf.label}: ${shelf.displayed} mã · ${shelf.full} đủ size · ${shelf.partial} thiếu vài size · ${shelf.broken} gãy size — bấm để mở Sơ đồ kệ`}
+                      aria-label={`${shelf.label}, mở trên Sơ đồ kệ`}
+                      className="flex h-[34px] items-center justify-center rounded-lg font-mono text-[11px] font-semibold transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
                       style={{ backgroundColor: bg, color: fg }}
                     >
                       {shelf.short}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -469,14 +481,23 @@ const OverviewDashboard: React.FC<Props> = ({
               ) : (
                 <span className="text-slate-600">Chưa có kệ nào gãy size nhiều.</span>
               )}
-              <button
-                type="button"
-                onClick={() => onNavigate('goods')}
-                className="flex min-h-[40px] items-center gap-1 font-medium text-slate-800 hover:text-indigo-700"
-              >
-                Mở hàng hóa
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </button>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('goods')}
+                  className="flex min-h-[40px] items-center gap-1 font-medium text-slate-600 hover:text-indigo-700"
+                >
+                  Mở hàng hóa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openShelf()}
+                  className="flex min-h-[40px] items-center gap-1 font-medium text-slate-800 hover:text-indigo-700"
+                >
+                  Mở sơ đồ kệ
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           </Card>
 

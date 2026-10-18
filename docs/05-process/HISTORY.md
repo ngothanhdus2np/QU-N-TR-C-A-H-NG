@@ -3,6 +3,17 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-18 — Đưa trang Sơ đồ kệ (2D/3D) vào bản mới nhất `feat/bo-cuc-moi` (SHELF-MAP-01) — nhánh `claude/shelf-map-bo-cuc-moi`, CHƯA deploy
+
+- Sơ đồ kệ trước đó làm trên `main` (dừng ở 04/07, lệch ~380 file so với code đang chạy) qua PR #4. Chuyển toàn bộ sang nhánh mới tách từ `feat/bo-cuc-moi` để vào đúng app hiện tại; PR #4 đóng lại.
+- **Trang `/shelf-map`** (Hàng hóa › Kho hàng › Sơ đồ kệ — có ở cả menu ngang lẫn menu dọc vì dùng chung `SIDEBAR_SECTIONS`): sơ đồ 2D (mặc định) + 3D (tải lười, three.js chỉ tải khi bấm 3D), chạm kệ để phóng tới + bảng thông tin mẫu/màu/size, tìm mã, danh sách mặt kệ cần nhập. Bố trí theo bản vẽ cửa hàng: Kệ 1–29, Kệ 30 (giày đi làm nam), Kệ tường 1–9, Kệ treo 1–5, Khu đổ đống 1 (dép nam `DD1-A` gộp với mặt ngoài Kệ 30 / dép nữ `DD1-B`), Khu đổ đống 2, Tủ 3.
+- **Nối với Tổng quan mới**: mỗi ô trong "Sức khỏe kệ hàng" bấm được → mở Sơ đồ kệ chọn sẵn đúng kệ/mặt (`/shelf-map?shelf=K7-B`); thêm nút "Mở sơ đồ kệ".
+- **Một quy tắc cho hai nơi**: `src/lib/shelfMap.ts` lấy `SIZE_RULE` (4/3/1) và `shelfStatusOf` + `SHELF_THRESHOLDS` (gãy ≥ 30% → đỏ, chưa đủ ≥ 20% → vàng) từ `overviewMetrics.ts`, bỏ ngưỡng riêng 60%/35% của bản cũ. Test mới so trực tiếp kết quả với `buildShelfHealth` để hai nơi không thể lệch.
+- `three@0.185.1` + `@types/three`: thêm vào `package.json` + `package-lock.json` (chép đúng mục lock đã kiểm chứng); chunk riêng `vendor-three`.
+- Kiểm tra: `tsc` sạch; `vitest` toàn bộ pass trừ 2 file `*SyncMapping` cần `VITE_SUPABASE_URL` (lỗi sẵn khi không có `.env.local`); `vite build` OK; chạy thử bằng dữ liệu mẫu: bấm ô K7-B ở Tổng quan → mở Sơ đồ kệ đúng Kệ 7 · Mặt B, màu ô và màu mặt kệ trùng nhau.
+- Lưu ý môi trường: `xlsx` trong `package.json` tải từ `cdn.sheetjs.com` — máy làm việc của agent không tải được nên kiểm tra bằng bản `xlsx` từ npm; không đổi `package.json` phần này.
+- Files: `components/shelf-map/*` (mới), `constants/shelfLayout.ts` (mới), `src/lib/shelfMap.ts` (mới), `tests/unit/shelfMap.test.ts` (mới), `components/MainContent.tsx`, `components/overview/OverviewDashboard.tsx`, `constants/navigation.ts`, `App.tsx`, `vite.config.ts`, `package.json`, `package-lock.json`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
 ### 2026-10-17 — Bố cục mới giai đoạn 1: menu dọc + màn Tổng quan mới (LAYOUT-SIDEBAR-01) — nhánh `feat/bo-cuc-moi`, CHƯA deploy
 
 - User không ưng việc chỉ đổi màu (theme "Phúc Sang Dịu") mà vẫn giữ bố cục cũ → làm bố cục giống bản thiết kế. Làm thành **tùy chọn bật/tắt**, mặc định vẫn là bố cục cũ để không ảnh hưởng nhân viên.
