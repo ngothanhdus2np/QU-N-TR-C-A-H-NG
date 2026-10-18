@@ -1136,3 +1136,31 @@ chọn nhóm có (tỷ trọng gãy − tỷ trọng mã) lớn nhất, với t�
 ```
 
 Chỉ hiện khi có ≥ 10 mã đang bày và ≥ 3 mã gãy. Nếu tỷ trọng cuối tuần (12.1) ≥ 35% thì thêm câu nhắc bổ sung size trước cuối tuần. Luôn ghi nguồn số liệu dưới gợi ý.
+
+## 13. SƠ ĐỒ KỆ (2D/3D) — thêm 2026-10-18
+
+**Source**: `src/lib/shelfMap.ts` (`stockStatus`, `parseShelfLocation`, `splitSku`, `buildShelfInventory`, `summarizeSide`, `storeTotals`). Bố trí kệ: `constants/shelfLayout.ts`. Trang: `components/shelf-map/ShelfMapPage.tsx` (tab `shelf-map`).
+
+**Nguồn dữ liệu**: `pos_products.stock` + `pos_products.location` (ô "Vị trí"). Chỉ tính mã `Active`, không phải hàng cha, không phải Dịch vụ. Biến thể trống vị trí → lấy vị trí của hàng cha.
+
+**Vị trí → kệ** (bỏ dấu, không phân biệt hoa thường, nhiều vị trí thì lấy cái đầu):
+- `K5-A` / `K05A` / `Kệ 5 mặt A` / `5A` → kệ đôi 5 mặt A (trái bản vẽ); `-B` → mặt B (phải); không ghi mặt → "Chưa ghi mặt"
+- `KT5` kệ tường · `T1` kệ treo · `K30` kệ 30 (giày đi làm nam) · `DD2` khu đổ đống 2 · `TU3` tủ 3
+- `DD1-A` → **đổ đống dép nam** = nửa ngoài Khu đổ đống 1 **+ mặt ngoài Kệ 30** (gộp 1 danh sách) · `DD1-B` → **đổ đống dép nữ**
+- Không khớp kệ nào → đếm vào "Vị trí không khớp"
+
+**Gom mẫu / màu**: hàng cùng loại (`parentId`) → 1 mẫu, màu theo thuộc tính "Màu", size theo "Size/Số/Cỡ"; mã độc lập tách theo gạch (`PS123-DEN` → mẫu PS123 màu DEN; `PS123-DEN-38` thêm size 38). Số lượng 1 màu = Σ max(0, tồn) các mã cùng màu.
+
+**Tình trạng 1 màu** — DÙNG CHUNG `SIZE_RULE` của mục 12.2: tồn ≥ 4 đủ size · 3 thiếu vài size · 1–2 lẻ (gãy) size · ≤ 0 hết.
+
+**Màu 1 mặt kệ** — DÙNG CHUNG `shelfStatusOf` + `SHELF_THRESHOLDS` của mục 12.3, tính trên các màu còn hàng ("đang bày"):
+```
+đỏ   nếu số màu lẻ size / số màu đang bày ≥ 30%
+vàng nếu (lẻ size + thiếu vài size) / số màu đang bày ≥ 20%
+xanh còn lại
+Mặt kệ có hàng ghi vị trí nhưng hết sạch → đỏ
+```
+Kệ `qtyOnly` (kệ treo vớ, Kệ 29 lót giày, khu đổ đống, Tủ 3) chỉ cộng số lượng, không xét size, không tính vào tổng "Mã còn đủ size".
+
+**Liên kết**: ô kệ ở "Sức khỏe kệ hàng" (Tổng quan mới) mở `/shelf-map?shelf=<Vị trí>`; Sơ đồ kệ chọn sẵn kệ/mặt đó.
+

@@ -61,6 +61,7 @@ const ShippingOrders = React.lazy(() => import('./orders/ShippingOrders'));
 const PurchaseInvoices = React.lazy(() => import('./orders/PurchaseInvoices'));
 const GoodsInternalUse = React.lazy(() => import('./inventory/GoodsInternalUse'));
 const GoodsDisposal = React.lazy(() => import('./inventory/GoodsDisposal'));
+const ShelfMapPage = React.lazy(() => import('./shelf-map/ShelfMapPage'));
 const AnalysisContainer = React.lazy(() => import('./analysis/AnalysisContainer'));
 const CashLedgerPage = React.lazy(() => import('./finance/CashLedgerPage'));
 const EndOfDayReportPage = React.lazy(() => import('./reports/EndOfDayReportPage'));
@@ -187,6 +188,8 @@ const MainContent: React.FC<MainContentProps> = ({
   const { layoutMode } = useLayoutMode();
   const editProductId = new URLSearchParams(location.search).get('edit') ?? undefined;
   const viewProductId = new URLSearchParams(location.search).get('view') ?? undefined;
+  // /shelf-map?shelf=K5-A — mở Sơ đồ kệ và chọn sẵn kệ (từ ô Sức khỏe kệ ở Tổng quan)
+  const focusShelf = new URLSearchParams(location.search).get('shelf') ?? undefined;
 
   // Soft-delete: đơn 'cancelled' chỉ hiển thị ở trang Hóa đơn/Trả hàng (xem lại lịch sử).
   // Mọi trang tính toán/báo cáo/POS dùng activeData — hành vi y như thời xóa cứng, không
@@ -990,6 +993,8 @@ const MainContent: React.FC<MainContentProps> = ({
             products={data.posProducts || []}
           />
         );
+      case 'shelf-map':
+        return <ShelfMapPage products={data.posProducts || []} isDataReady={isDataReady} focusLocation={focusShelf} />;
       case 'goods-internal-use':
         return (
           <GoodsInternalUse
