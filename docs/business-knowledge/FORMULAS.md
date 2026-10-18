@@ -1161,6 +1161,8 @@ doanh thu tháng  = Σ doanh thu ngày 1 … ngày so sánh
 
 Lưu ở `system_configs` key `monthly_targets` = `{ "YYYY-MM": { revenue, grossMarginPct? } }` (không cần bảng mới). Mỗi lần lưu ghi `audit_logs` (`table_name = system_configs`, `record_id = monthly_targets`).
 
+**Mục tiêu mặc định (chưa đặt riêng):** mục tiêu doanh thu = **doanh thu cả tháng cùng kỳ năm trước** (`targetSource = 'last-year'`), không có mục tiêu biên lãi. Năm trước không có dữ liệu → không có mục tiêu. Màn ghi rõ "Mục tiêu tạm = cả tháng M/YYYY"; hộp đặt mục tiêu điền sẵn con số này.
+
 ```
 tiến độ doanh thu = doanh thu tháng / mục tiêu
 tiến độ thời gian = ngày so sánh / số ngày của tháng

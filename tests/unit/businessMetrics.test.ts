@@ -149,6 +149,38 @@ describe('doanh thu, mục tiêu, so cùng kỳ', () => {
   });
 });
 
+describe('mục tiêu mặc định = cùng kỳ năm ngoái', () => {
+  it('chưa đặt mục tiêu → lấy cả tháng năm trước, đánh dấu last-year', () => {
+    const s = buildBusinessSummary({
+      monthKey: '2026-10',
+      now: NOW,
+      revenueRecords: [...monthOf(2025, 10, 2_000_000), ...monthOf(2026, 10, 3_000_000, 18)],
+      orders: [],
+      ordersCoverMonth: false,
+      products: [],
+    });
+    expect(s.targetSource).toBe('last-year');
+    expect(s.target?.revenue).toBe(62_000_000);
+    expect(s.target?.grossMarginPct).toBeUndefined();
+    expect(s.targetProgressPct).toBeCloseTo((54 / 62) * 100, 5);
+    expect(s.pace).toBe('ahead');
+  });
+
+  it('đã đặt mục tiêu riêng → dùng mục tiêu đã đặt', () => {
+    const s = buildBusinessSummary({
+      monthKey: '2026-10',
+      now: NOW,
+      revenueRecords: [...monthOf(2025, 10, 2_000_000), ...monthOf(2026, 10, 3_000_000, 18)],
+      orders: [],
+      ordersCoverMonth: false,
+      products: [],
+      targets: { '2026-10': { revenue: 80_000_000 } },
+    });
+    expect(s.targetSource).toBe('saved');
+    expect(s.target?.revenue).toBe(80_000_000);
+  });
+});
+
 describe('tháng có dữ liệu dừng giữa chừng', () => {
   it('ngày so sánh = ngày cuối có dữ liệu (vd dữ liệu đến 10/07)', () => {
     const s = buildBusinessSummary({

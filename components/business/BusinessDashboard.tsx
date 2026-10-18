@@ -250,7 +250,8 @@ const BusinessDashboard: React.FC<Props> = ({
         id: 'pace',
         badge: 'DT',
         tone: 'bad',
-        title: 'Doanh thu chậm hơn mục tiêu',
+        title:
+          summary.targetSource === 'last-year' ? 'Doanh thu chậm hơn cùng kỳ năm ngoái' : 'Doanh thu chậm hơn mục tiêu',
         sub: `Đạt ${pct(summary.targetProgressPct, 0)} mục tiêu khi đã qua ${pct(summary.timeProgressPct, 0)} tháng`,
         tag: `Cần ${trUnit(summary.neededPerDay)}/ngày`,
       });
@@ -405,6 +406,19 @@ const BusinessDashboard: React.FC<Props> = ({
                     {summary.target ? `/ ${tr(summary.target.revenue)} triệu mục tiêu` : 'triệu'}
                   </span>
                 </p>
+                {summary.targetSource === 'last-year' && (
+                  <p className="m-0 mt-1.5 text-[12.5px]" style={{ color: C.muted }}>
+                    Mục tiêu tạm = cả tháng {month}/{summary.compares[0].year}.{' '}
+                    <button
+                      type="button"
+                      onClick={() => setTargetOpen(true)}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: C.periText }}
+                    >
+                      Đặt mục tiêu riêng
+                    </button>
+                  </p>
+                )}
               </div>
               {summary.pace === 'ahead' && <Pill tone="good">Vượt tiến độ</Pill>}
               {summary.pace === 'on-track' && <Pill tone="good">Đúng tiến độ</Pill>}
@@ -593,7 +607,7 @@ const BusinessDashboard: React.FC<Props> = ({
                 {summary.target && (
                   <span className="flex items-center gap-1.5">
                     <span className="w-4" style={{ borderTop: `2px dashed ${C.muted}` }} />
-                    Mục tiêu
+                    {summary.targetSource === 'last-year' ? `Mục tiêu (= cả tháng ${summary.compares[0].year})` : 'Mục tiêu'}
                   </span>
                 )}
               </div>
@@ -1135,9 +1149,11 @@ const TargetDialog: React.FC<{
   const [margin, setMargin] = useState('');
   useEffect(() => {
     if (!isOpen) return;
-    setRevenue(existing ? String(Math.round(existing.revenue / 100_000) / 10).replace('.', ',') : '');
+    // Chưa đặt riêng → điền sẵn bằng cùng kỳ năm ngoái (đúng mục tiêu tạm đang dùng trên màn).
+    const base = existing?.revenue ?? suggestion ?? 0;
+    setRevenue(base > 0 ? String(Math.round(base / 100_000) / 10).replace('.', ',') : '');
     setMargin(existing?.grossMarginPct ? String(existing.grossMarginPct).replace('.', ',') : '');
-  }, [isOpen, existing]);
+  }, [isOpen, existing, suggestion]);
 
   const parse = (text: string) => Number(text.replace(/\s/g, '').replace(',', '.'));
   const revenueValue = parse(revenue);

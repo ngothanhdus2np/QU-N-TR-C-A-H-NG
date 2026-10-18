@@ -123,6 +123,8 @@ export interface BusinessSummary {
 
   revenue: number;
   target: MonthlyTarget | null;
+  /** 'saved' = người dùng tự đặt; 'last-year' = tự lấy bằng cả tháng cùng kỳ năm trước; null = không có. */
+  targetSource: 'saved' | 'last-year' | null;
   targetProgressPct: number | null;
   timeProgressPct: number;
   pace: PaceStatus;
@@ -243,20 +245,6 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
 
   const revenue = sumRange(year, month, 1, compareDay);
 
-  // ---- Mục tiêu ----
-  const rawTarget = input.targets?.[monthKey];
-  const target = rawTarget && Number(rawTarget.revenue) > 0 ? rawTarget : null;
-  const timeProgressPct = dim > 0 ? (compareDay / dim) * 100 : 0;
-  const targetProgressPct = target ? (revenue / target.revenue) * 100 : null;
-  let pace: PaceStatus = 'no-target';
-  if (targetProgressPct !== null) {
-    const gap = targetProgressPct - timeProgressPct;
-    pace = gap > PACE_TOLERANCE_PCT ? 'ahead' : gap < -PACE_TOLERANCE_PCT ? 'behind' : 'on-track';
-  }
-  const daysLeft = isCurrentMonth ? dim - compareDay : 0;
-  const neededPerDay =
-    target && isCurrentMonth && daysLeft > 0 ? Math.max(0, target.revenue - revenue) / daysLeft : null;
-
   // ---- So cùng kỳ 2 năm trước ----
   const compares: YearCompare[] = [1, 2].map(back => {
     const y = year - back;
@@ -271,6 +259,24 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
       changePct: hasData && compareDay > 0 ? percentChange(revenue, sameDays) : null,
     };
   });
+
+  // ---- Mục tiêu ----
+  // Chưa đặt mục tiêu → mặc định = doanh thu cả tháng cùng kỳ năm trước (nếu năm trước có dữ liệu).
+  const rawTarget = input.targets?.[monthKey];
+  const savedTarget = rawTarget && Number(rawTarget.revenue) > 0 ? rawTarget : null;
+  const lastYearFull = compares[0].hasData ? compares[0].fullMonth : 0;
+  const target: MonthlyTarget | null = savedTarget ?? (lastYearFull > 0 ? { revenue: lastYearFull } : null);
+  const targetSource: BusinessSummary['targetSource'] = savedTarget ? 'saved' : target ? 'last-year' : null;
+  const timeProgressPct = dim > 0 ? (compareDay / dim) * 100 : 0;
+  const targetProgressPct = target ? (revenue / target.revenue) * 100 : null;
+  let pace: PaceStatus = 'no-target';
+  if (targetProgressPct !== null) {
+    const gap = targetProgressPct - timeProgressPct;
+    pace = gap > PACE_TOLERANCE_PCT ? 'ahead' : gap < -PACE_TOLERANCE_PCT ? 'behind' : 'on-track';
+  }
+  const daysLeft = isCurrentMonth ? dim - compareDay : 0;
+  const neededPerDay =
+    target && isCurrentMonth && daysLeft > 0 ? Math.max(0, target.revenue - revenue) / daysLeft : null;
 
   // ---- Lũy kế năm đến cùng ngày ----
   let ytdCurrent = 0;
@@ -381,6 +387,7 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
     latestDataDay,
     revenue,
     target,
+    targetSource,
     targetProgressPct,
     timeProgressPct,
     pace,
