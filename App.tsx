@@ -213,7 +213,7 @@ const App: React.FC = () => {
 
   return (
     <AuthGate>
-    <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--app-bg)' }}>
+    <div className="app-root flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--app-bg)' }}>
       {useSidebarLayout && (
         <AppSidebar
           sections={navSections}

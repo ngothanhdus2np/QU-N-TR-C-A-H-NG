@@ -179,7 +179,7 @@ const TopNav: React.FC<TopNavProps> = ({
   return (
     <>
       {/* Row 1 — Logo + Utility */}
-      <header className="h-12 bg-white border-b border-slate-100 flex items-center px-4 md:px-6 gap-2 relative z-[60] shrink-0 shadow-sm">
+      <header className="app-topbar h-12 bg-white border-b border-slate-100 flex items-center px-4 md:px-6 gap-2 relative z-[60] shrink-0 shadow-sm">
         {hideSectionNav && onOpenMobileNav && (
           <button
             type="button"

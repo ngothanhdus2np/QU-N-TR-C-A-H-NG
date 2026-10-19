@@ -1275,6 +1275,178 @@ html[data-theme="hien-dai"] .ps-sell-btn:hover {
 }
 
 /* ============================================================
+   KHUNG NỔI — phong cách "Soft UI" áp lên giao diện cũ (user chốt 19/10/2026)
+   Giữ nguyên bố cục, menu, nội dung; chỉ đổi lớp trang trí cho các khung nổi rõ:
+   nền app chuyển màu nhạt · menu trái thành tấm mờ bo góc · thanh trên trong suốt ·
+   thẻ trắng bỏ viền, thêm bóng loang nhẹ. Áp cho "Phúc Sang Hiện đại" và "Phúc Sang".
+   Móc vào class đặt sẵn: .app-root (App.tsx), .app-sidebar / .app-sidebar-panel (AppSidebar),
+   .app-topbar (TopNav).
+   ============================================================ */
+html[data-theme="hien-dai"],
+html[data-theme="phuc-sang"] {
+  --soft-app-bg: linear-gradient(160deg, #e9ebfa 0%, #e1e5f7 38%, #dce4f6 70%, #e0ebf8 100%);
+  --soft-card-shadow: 0 0 0 5px rgba(255, 255, 255, 0.5), 0 1px 2px rgba(20, 27, 52, 0.05),
+    0 14px 36px -16px rgba(20, 27, 52, 0.26);
+  --soft-field-bg: #f2f4f9;
+  --soft-btn-shadow: 0 1px 2px rgba(20, 27, 52, 0.06), 0 4px 12px -6px rgba(20, 27, 52, 0.2);
+  /* Màn Tổng quan / Kinh doanh / Tồn kho… nằm thẳng trên nền chung (components/dashboard-ui/theme.ts). */
+  --overview-screen-bg: transparent;
+}
+
+html[data-theme="hien-dai"] .app-root,
+html[data-theme="phuc-sang"] .app-root {
+  background: var(--soft-app-bg) !important;
+}
+
+/* Lớp nền phẳng trên cùng của từng trang → trong suốt để thấy nền chuyển màu. */
+html[data-theme="hien-dai"] .app-root main > div.bg-slate-50,
+html[data-theme="phuc-sang"] .app-root main > div.bg-slate-50,
+html[data-theme="hien-dai"] .app-root main > div > div.bg-slate-50:first-child,
+html[data-theme="phuc-sang"] .app-root main > div > div.bg-slate-50:first-child {
+  background-color: transparent !important;
+}
+
+/* Menu trái: tấm mờ bo góc nổi trên nền, cách mép. */
+html[data-theme="hien-dai"] .app-sidebar,
+html[data-theme="phuc-sang"] .app-sidebar {
+  border-right: 0 !important;
+  padding: 12px 0 12px 12px;
+}
+html[data-theme="hien-dai"] .app-sidebar .app-sidebar-panel,
+html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-panel {
+  background: rgba(255, 255, 255, 0.55) !important;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 26px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 32px -22px rgba(20, 27, 52, 0.3);
+}
+
+/* Thanh trên: giữ đủ nút, bỏ nền trắng + viền để hòa vào nền. */
+html[data-theme="hien-dai"] .app-topbar,
+html[data-theme="phuc-sang"] .app-topbar {
+  background: transparent !important;
+  border-bottom: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Thẻ / khung trắng: bỏ viền xám, bóng loang nhẹ → nổi rõ trên nền. */
+html[data-theme="hien-dai"] .bg-white.rounded-2xl,
+html[data-theme="phuc-sang"] .bg-white.rounded-2xl,
+html[data-theme="hien-dai"] .bg-white.rounded-3xl,
+html[data-theme="phuc-sang"] .bg-white.rounded-3xl,
+html[data-theme="hien-dai"] .bg-white[class*="rounded-[2"],
+html[data-theme="phuc-sang"] .bg-white[class*="rounded-[2"],
+html[data-theme="hien-dai"] .bg-white[class*="rounded-[3"],
+html[data-theme="phuc-sang"] .bg-white[class*="rounded-[3"] {
+  border-color: transparent !important;
+  box-shadow: var(--soft-card-shadow) !important;
+}
+
+/* --- Bước 2 (19/10): đậm chất Soft UI — vẫn chỉ lớp trang trí, giữ bố cục ---
+   (1) chữ mảnh, (2) nút & nhãn bo tròn hai đầu, nút phụ không viền, (3) ô nhập không viền nền xám nhạt,
+   (4) đầu bảng nền trắng chữ thường, bỏ kẻ dọc, (5) thẻ có vành kính mờ (trong --soft-card-shadow). */
+
+/* (1) Chữ mảnh: số lớn / tiêu đề nét nhẹ, chữ đậm hạ một bậc. */
+html[data-theme="hien-dai"] .app-root .font-black,
+html[data-theme="phuc-sang"] .app-root .font-black { font-weight: 700 !important; }
+html[data-theme="hien-dai"] .app-root .font-extrabold,
+html[data-theme="phuc-sang"] .app-root .font-extrabold,
+html[data-theme="hien-dai"] .app-root .font-bold,
+html[data-theme="phuc-sang"] .app-root .font-bold { font-weight: 600 !important; }
+html[data-theme="hien-dai"] .app-root :is(.text-2xl, .text-3xl, .text-4xl, .text-5xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"]):is(.font-semibold, .font-bold, .font-extrabold, .font-black),
+html[data-theme="phuc-sang"] .app-root :is(.text-2xl, .text-3xl, .text-4xl, .text-5xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"]):is(.font-semibold, .font-bold, .font-extrabold, .font-black) {
+  font-weight: 500 !important;
+  letter-spacing: -0.02em;
+}
+html[data-theme="hien-dai"] .app-root main .uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest),
+html[data-theme="phuc-sang"] .app-root main .uppercase:is(.tracking-wide, .tracking-wider, .tracking-widest) {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* (2) Nút cỡ thường & nhãn nhỏ: bo tròn hai đầu. Ô lớn (thẻ, ô kệ) giữ góc bo thường. */
+html[data-theme="hien-dai"] .app-root button:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):is([class*="py-1"],[class*="py-2"],[class*=" h-7"],[class*=" h-8"],[class*=" h-9"],[class*=" h-10"],[class*=" h-11"],[class*="min-h-[3"],[class*="min-h-[4"]),
+html[data-theme="phuc-sang"] .app-root button:is(.rounded, .rounded-md, .rounded-lg, .rounded-xl):is([class*="py-1"],[class*="py-2"],[class*=" h-7"],[class*=" h-8"],[class*=" h-9"],[class*=" h-10"],[class*=" h-11"],[class*="min-h-[3"],[class*="min-h-[4"]),
+html[data-theme="hien-dai"] .app-root a:is(.rounded-md, .rounded-lg, .rounded-xl):is([class*="py-1"],[class*="py-2"],[class*=" h-7"],[class*=" h-8"],[class*=" h-9"],[class*=" h-10"],[class*=" h-11"],[class*="min-h-[3"],[class*="min-h-[4"]),
+html[data-theme="phuc-sang"] .app-root a:is(.rounded-md, .rounded-lg, .rounded-xl):is([class*="py-1"],[class*="py-2"],[class*=" h-7"],[class*=" h-8"],[class*=" h-9"],[class*=" h-10"],[class*=" h-11"],[class*="min-h-[3"],[class*="min-h-[4"]),
+html[data-theme="hien-dai"] .app-root main span:is(.rounded, .rounded-md, .rounded-lg):is([class*="px-1"], [class*="px-2"], [class*="px-3"]),
+html[data-theme="phuc-sang"] .app-root main span:is(.rounded, .rounded-md, .rounded-lg):is([class*="px-1"], [class*="px-2"], [class*="px-3"]) {
+  border-radius: 999px !important;
+}
+/* Nút phụ: bỏ viền. Nằm trên nền trang → trắng + bóng nhẹ; trong thẻ trắng → nền xám nhạt. */
+html[data-theme="hien-dai"] .app-root button.border.bg-white,
+html[data-theme="phuc-sang"] .app-root button.border.bg-white,
+html[data-theme="hien-dai"] .app-root a.border.bg-white,
+html[data-theme="phuc-sang"] .app-root a.border.bg-white {
+  border-color: transparent !important;
+  box-shadow: var(--soft-btn-shadow) !important;
+}
+html[data-theme="hien-dai"] .app-root main button.border:not(.bg-white):not([class*="bg-indigo"]):not([class*="bg-red"]):not([class*="bg-blue"]),
+html[data-theme="phuc-sang"] .app-root main button.border:not(.bg-white):not([class*="bg-indigo"]):not([class*="bg-red"]):not([class*="bg-blue"]) {
+  border-color: transparent !important;
+  background-color: var(--soft-field-bg);
+}
+
+/* (3) Ô nhập, ô chọn, ô tìm kiếm: không viền, nền xám rất nhạt; bấm vào thì nền trắng + viền mảnh. */
+html[data-theme="hien-dai"] .app-root main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea).border,
+html[data-theme="phuc-sang"] .app-root main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea).border,
+html[data-theme="hien-dai"] .app-root main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea)[class*="border-"],
+html[data-theme="phuc-sang"] .app-root main :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea)[class*="border-"] {
+  background-color: var(--soft-field-bg) !important;
+  border-color: transparent !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+html[data-theme="hien-dai"] .app-root main :is(input, select, textarea):focus,
+html[data-theme="phuc-sang"] .app-root main :is(input, select, textarea):focus {
+  background-color: #ffffff !important;
+  border-color: rgba(20, 27, 52, 0.18) !important;
+}
+html[data-theme="hien-dai"] .app-root main div.border:has(> input:not([type="checkbox"]):not([type="radio"])),
+html[data-theme="phuc-sang"] .app-root main div.border:has(> input:not([type="checkbox"]):not([type="radio"])) {
+  background-color: var(--soft-field-bg) !important;
+  border-color: transparent !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
+}
+
+/* Ô chọn dạng bấm mở (bộ lọc ở cột trái trang danh sách). */
+html[data-theme="hien-dai"] .app-root main div.cursor-pointer.border.bg-white,
+html[data-theme="phuc-sang"] .app-root main div.cursor-pointer.border.bg-white {
+  background-color: var(--soft-field-bg) !important;
+  border-color: transparent !important;
+  border-radius: 12px !important;
+}
+
+/* (4) Bảng: đầu bảng nền trắng, chữ xám thường; bỏ đường kẻ dọc. */
+html[data-theme="hien-dai"] .app-root main thead,
+html[data-theme="phuc-sang"] .app-root main thead,
+html[data-theme="hien-dai"] .app-root main thead tr,
+html[data-theme="phuc-sang"] .app-root main thead tr {
+  background-color: #ffffff !important;
+  border-color: rgba(20, 27, 52, 0.06) !important;
+}
+html[data-theme="hien-dai"] .app-root main thead th,
+html[data-theme="phuc-sang"] .app-root main thead th {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: #6b7086 !important;
+  border-right-color: transparent !important;
+}
+html[data-theme="hien-dai"] .app-root main tbody td,
+html[data-theme="phuc-sang"] .app-root main tbody td {
+  border-right-color: transparent !important;
+}
+
+/* (5) Bộ "Đỏ Cam": nút chính đỏ trầm hơn cho dịu mắt (chữ đỏ, nền hồng nhạt giữ nguyên). */
+html[data-theme="phuc-sang"] .app-root :is(.bg-indigo-500, .bg-indigo-600, .bg-red-500, .bg-red-600, .bg-blue-500, .bg-blue-600) {
+  background-color: #c4433a !important;
+}
+html[data-theme="phuc-sang"] .app-root :is(.hover\:bg-indigo-700, .hover\:bg-red-700, .hover\:bg-blue-700):hover {
+  background-color: #a9372f !important;
+}
+
+/* ============================================================
    LỚP TOKEN CHỈNH TAY (bước 2)
    Bật khi <html data-custom="1">. Biến `--ux-*` do trang Cài đặt
    giao diện ghi ra bằng JS.

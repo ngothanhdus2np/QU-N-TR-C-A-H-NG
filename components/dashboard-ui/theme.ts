@@ -28,9 +28,10 @@ export const C = {
 
 export const SERIES_COLORS = ['#141B34', '#7C8CF0', '#C9D0F8'];
 
+/** Nền màn Tổng quan. Theme có lớp "khung nổi" (index.css) đặt biến = trong suốt để thấy nền chung của app. */
 export const SCREEN_BG =
-  'radial-gradient(1100px 760px at 0% 100%, #DCE1FB 0%, rgba(220,225,251,0) 62%), ' +
-  'radial-gradient(1000px 760px at 100% 100%, #D9EAF8 0%, rgba(217,234,248,0) 60%), #EEF1F6';
+  'var(--overview-screen-bg, radial-gradient(1100px 760px at 0% 100%, #DCE1FB 0%, rgba(220,225,251,0) 62%), ' +
+  'radial-gradient(1000px 760px at 100% 100%, #D9EAF8 0%, rgba(217,234,248,0) 60%), #EEF1F6)';
 
 /** 186_400_000 → "186,4" (triệu). */
 export const tr = (amount: number, digits = 1) =>

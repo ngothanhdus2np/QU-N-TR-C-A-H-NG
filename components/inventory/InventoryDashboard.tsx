@@ -35,10 +35,11 @@ interface SummaryResponse {
   yearAgo?: { day: string; groups: { stock_cost: number }[] };
 }
 
-const STATUS_COLOR: Record<ShelfTile['status'], { bg: string; fg: string }> = {
-  full: { bg: C.lime, fg: C.navy },
-  partial: { bg: '#8E9CF2', fg: C.navy },
-  broken: { bg: C.red, fg: '#FFFFFF' },
+// Ô kệ: nền nhạt + chữ màu (không dùng mảng màu đặc — 32 ô đỏ đặc làm màn rất nặng). `dot` = màu đậm cho chú thích.
+const STATUS_COLOR: Record<ShelfTile['status'], { bg: string; fg: string; dot: string }> = {
+  full: { bg: C.limeSoft, fg: C.limeText, dot: C.lime },
+  partial: { bg: '#E9ECFD', fg: C.periText, dot: '#8E9CF2' },
+  broken: { bg: C.redSoft, fg: C.redText, dot: C.red },
 };
 const DOT = { full: C.lime, partial: '#8E9CF2', broken: C.red, out: '#E4E7EF' } as const;
 const daysInMonthOf = (month: string) => {
@@ -345,7 +346,7 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
                   ] as const
                 ).map(([k, label]) => (
                   <span key={k} className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: STATUS_COLOR[k].bg }} />
+                    <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: STATUS_COLOR[k].dot }} />
                     {label}
                   </span>
                 ))}

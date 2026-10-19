@@ -260,7 +260,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const panel = (
     <div
-      className={`flex h-full flex-col gap-4 overflow-hidden bg-slate-50 py-4 ${
+      className={`app-sidebar-panel flex h-full flex-col gap-4 overflow-hidden bg-slate-50 py-4 ${
         isRail ? 'w-[76px] px-2' : 'w-64 px-3'
       }`}
     >
@@ -389,7 +389,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   return (
     <>
       {/* Máy tính: menu cố định bên trái */}
-      <aside className="hidden h-full shrink-0 border-r border-slate-200 lg:flex">{panel}</aside>
+      <aside className="app-sidebar hidden h-full shrink-0 border-r border-slate-200 lg:flex">{panel}</aside>
 
       {/* Điện thoại / máy tính bảng: ngăn kéo */}
       {mobileOpen && (
