@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useRef } from 'react';
+import FontChoicePicker from './shared/FontChoicePicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Cloud,
@@ -296,12 +297,19 @@ const TopNav: React.FC<TopNavProps> = ({
             {showThemePicker && (
               <>
                 <div className="fixed inset-0 z-modal" onClick={() => setShowThemePicker(false)} />
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-100 z-modal overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+                <div className="absolute right-0 top-full mt-2 w-80 max-h-[calc(100vh-80px)] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-slate-100 z-modal animate-in fade-in slide-in-from-top-2 duration-150">
                   <div className="px-4 py-3 border-b border-slate-50">
                     <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">
                       Giao diện
                     </p>
                   </div>
+                  <div className="border-b border-slate-100 p-2">
+                    <p className="px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-widest text-slate-500">
+                      Kiểu chữ
+                    </p>
+                    <FontChoicePicker compact />
+                  </div>
+                  <p className="px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">Bộ màu</p>
                   <div className="p-2">
                     {APP_THEMES.map(theme => (
                       <button

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import FontChoicePicker from '../../shared/FontChoicePicker';
 import { Check, Copy, Monitor, PanelLeft, PanelTop, RotateCcw, Smartphone } from 'lucide-react';
 import { LayoutMode, useLayoutMode } from '../../../hooks/useLayoutMode';
 import {
@@ -742,6 +743,11 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
 
         <LayoutModePicker activeThemeId={activeThemeId} onThemeChange={onThemeChange} />
+
+        <section className="border-b border-slate-100 px-4 py-4">
+          <p className="mb-3 text-xs font-normal text-slate-500">Kiểu chữ</p>
+          <FontChoicePicker />
+        </section>
 
         <div className="flex gap-1 border-b border-slate-100 px-2 py-2">
           {STUDIO_TABS.map(tab => (

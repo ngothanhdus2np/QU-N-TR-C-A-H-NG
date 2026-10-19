@@ -223,6 +223,22 @@ export const FONT_OPTIONS: { label: string; value: string; stack: string }[] = [
   { label: 'Hệ thống', value: 'system', stack: 'ui-sans-serif, system-ui, -apple-system, sans-serif' },
 ];
 
+/**
+ * Kiểu chữ chọn RIÊNG, không phụ thuộc bộ màu (user duyệt 19/10/2026).
+ * 'theme' = theo bộ màu (Đỏ Cam → Inter, Hiện đại → Be Vietnam Pro…). CSS: html[data-font] trong index.css.
+ */
+export type FontChoice = 'theme' | 'gon' | 'thoang';
+export const FONT_CHOICES: { id: FontChoice; label: string; description: string; sample?: string }[] = [
+  { id: 'theme', label: 'Theo bộ màu', description: 'Mỗi bộ màu dùng kiểu chữ đã thiết kế sẵn.' },
+  { id: 'gon', label: 'Gọn', description: 'Chữ Inter — hẹp, gọn, xem được nhiều số trên một màn.', sample: "'Inter', ui-sans-serif, system-ui, sans-serif" },
+  {
+    id: 'thoang',
+    label: 'Thoáng',
+    description: 'Chữ Be Vietnam Pro — to, tròn, dấu tiếng Việt rõ.',
+    sample: "'Be Vietnam Pro', 'Inter', ui-sans-serif, sans-serif",
+  },
+];
+
 export const RADIUS_PRESETS = [
   { label: 'S', value: 4 },
   { label: 'M', value: 8 },

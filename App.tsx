@@ -15,6 +15,8 @@ import { useTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
 import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/navigation';
 import { OverviewTabBar } from './components/overview/OverviewTabs';
+// Áp kiểu chữ đã chọn (data-font) ngay khi app nạp.
+import './hooks/useFontChoice';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';

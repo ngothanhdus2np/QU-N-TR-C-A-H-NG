@@ -1275,6 +1275,28 @@ html[data-theme="hien-dai"] .ps-sell-btn:hover {
 }
 
 /* ============================================================
+   KIỂU CHỮ CHỌN RIÊNG (user duyệt 19/10/2026) — hooks/useFontChoice.ts
+   html[data-font="gon"] = Inter, "thoang" = Be Vietnam Pro, không có thuộc tính = theo bộ màu.
+   (0,2,x) thắng khối theme (0,1,x); phần "Chỉnh tay" (data-custom) vẫn được ưu tiên vì đặt font trên body.
+   ============================================================ */
+html[data-font="gon"][data-theme],
+html[data-font="gon"] {
+  --app-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ps-font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+html[data-font="thoang"][data-theme],
+html[data-font="thoang"] {
+  --app-font-sans: 'Be Vietnam Pro', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+  --ps-font-sans: 'Be Vietnam Pro', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+}
+/* index.html ghim font cho body bằng <style> riêng → phải ghi đè cả body (modal/toast render thẳng vào body). */
+html[data-font][data-theme]:not([data-custom="1"]) body {
+  font-family: var(--app-font-sans);
+}
+
+/* ============================================================
    KHUNG NỔI — phong cách "Soft UI" áp lên giao diện cũ (user chốt 19/10/2026)
    Giữ nguyên bố cục, menu, nội dung; chỉ đổi lớp trang trí cho các khung nổi rõ:
    nền app chuyển màu nhạt · menu trái thành tấm mờ bo góc · thanh trên trong suốt ·
