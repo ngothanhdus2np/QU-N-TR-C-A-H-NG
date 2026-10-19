@@ -4,8 +4,7 @@ import { Check, Copy, Monitor, PanelLeft, PanelTop, RotateCcw, Smartphone } from
 import { LayoutMode, useLayoutMode } from '../../../hooks/useLayoutMode';
 import {
   APP_THEMES,
-  SIDEBAR_STYLE_IDS,
-  SOFT_UI_THEME_ID,
+  themesForLayout,
   AppTheme,
   AppThemeId,
   AppThemeTokens,
@@ -358,8 +357,8 @@ const BaseStylesTab: React.FC<{
   onChange: (patch: Partial<ThemeCustomization>) => void;
 }> = ({ previewTheme, activeThemeId, values, editable, onPreview, onApplyPreview, onChange }) => {
   const { layoutMode } = useLayoutMode();
-  // Bố cục mới chỉ có các phong cách trong SIDEBAR_STYLE_IDS; bố cục cũ vẫn thấy đủ bộ màu như trước.
-  const visibleThemes = layoutMode === 'sidebar' ? APP_THEMES.filter(t => SIDEBAR_STYLE_IDS.includes(t.id)) : APP_THEMES;
+  // Bố cục mới chỉ có phong cách Soft UI; bố cục cũ chỉ có các giao diện cũ (không có Soft UI).
+  const visibleThemes = themesForLayout(layoutMode === 'sidebar');
   return (
   <>
     <PanelSection title={layoutMode === 'sidebar' ? 'Phong cách' : 'Theme'}>
@@ -673,8 +672,7 @@ const LayoutModePicker: React.FC<{
               aria-checked={selected}
               onClick={() => {
                 setLayoutMode(option.id);
-                // Bố cục mới chỉ có phong cách Soft UI.
-                if (option.id === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(activeThemeId)) onThemeChange(SOFT_UI_THEME_ID);
+                // Giao diện tự theo bố cục (App.tsx): mới → Soft UI, cũ → giao diện cũ máy này dùng lần trước.
               }}
               className={`flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                 selected

@@ -33,7 +33,8 @@ import {
 import { POSProduct, BrandProfile } from '../../types';
 import type { InvoiceTab } from './types';
 import type { POSPrintSettings } from '../../hooks/usePOSState';
-import { APP_THEMES, AppThemeId } from '../../constants/themes';
+import { AppThemeId, themesForLayout } from '../../constants/themes';
+import { useLayoutMode } from '../../hooks/useLayoutMode';
 import { adminStoreRequest } from '../../services/adminStoreApi';
 
 interface POSHeaderToolbarProps {
@@ -123,6 +124,7 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
   activeThemeId,
   onThemeChange,
 }) => {
+  const { layoutMode } = useLayoutMode();
   const navigate = useNavigate();
 
   const [onlinePendingCount, setOnlinePendingCount] = useState(() => {
@@ -507,7 +509,7 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
                   <div className="p-3">
                     <p className="text-xs text-slate-400 font-medium px-1 mb-2">Chọn giao diện</p>
                     <div className="space-y-1">
-                      {APP_THEMES.map(theme => (
+                      {themesForLayout(layoutMode === 'sidebar').map(theme => (
                         <button
                           key={theme.id}
                           onClick={() => { onThemeChange(theme.id); setShowThemePicker(false); }}

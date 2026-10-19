@@ -1,4 +1,4 @@
-export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu';
+export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu' | 'soft-ui';
 
 /**
  * Token hiển thị của một theme.
@@ -74,8 +74,8 @@ export const APP_THEMES: AppTheme[] = [
   },
   {
     id: 'phuc-sang',
-    name: 'Soft UI',
-    description: 'Nền mờ nhẹ, ô nổi bo tròn không viền, nút đỏ cam. Phong cách của bố cục mới (menu trái).',
+    name: 'Đỏ Cam',
+    description: 'Giao diện đỏ chủ đạo, trắng sạch, chuẩn cảm ứng.',
     previewBg: '#E63329',
     previewAccent: '#F8C21C',
     tokens: {
@@ -149,15 +149,37 @@ export const APP_THEMES: AppTheme[] = [
       font: 'Be Vietnam Pro',
     },
   },
+  {
+    id: 'soft-ui',
+    name: 'Soft UI',
+    description: 'Nền mờ nhẹ, ô nổi bo tròn không viền, nút đỏ cam. Phong cách của bố cục mới (menu trái).',
+    previewBg: '#E63329',
+    previewAccent: '#F8C21C',
+    tokens: {
+      accent: '#E63329',
+      body: '#f8fafc',
+      card: '#ffffff',
+      muted: '#FEF2F2',
+      text: '#0f172a',
+      textMuted: '#64748b',
+      border: '#f1f5f9',
+      radius: '0.75rem',
+      font: 'Inter',
+    },
+  },
 ];
 
 /**
- * Phong cách của bố cục mới (menu trái). Hiện chỉ có "Soft UI" (theme `phuc-sang`).
+ * Phong cách của bố cục mới (menu trái). Hiện chỉ có "Soft UI" (theme `soft-ui`). Bố cục cũ KHÔNG hiện các phong cách này.
  * Sau này thêm phong cách khác (vd kính mờ kiểu Apple): thêm theme mới vào APP_THEMES + id của nó vào đây
  * thì bảng chọn ở menu avatar và Cài đặt › Giao diện tự hiện thêm.
  */
-export const SOFT_UI_THEME_ID: AppThemeId = 'phuc-sang';
+export const SOFT_UI_THEME_ID: AppThemeId = 'soft-ui';
 export const SIDEBAR_STYLE_IDS: AppThemeId[] = [SOFT_UI_THEME_ID];
+
+/** Bộ màu hiển thị ở icon cạnh chuông: bố cục mới chỉ có phong cách Soft UI, bố cục cũ chỉ có các giao diện cũ. */
+export const themesForLayout = (isSidebar: boolean) =>
+  APP_THEMES.filter(theme => SIDEBAR_STYLE_IDS.includes(theme.id) === isSidebar);
 
 /** Id cũ đã bỏ → id đang dùng (máy nào đã lưu "Hiện đại" thì tự chuyển sang Soft UI). */
 export const LEGACY_THEME_IDS: Record<string, AppThemeId> = { 'hien-dai': SOFT_UI_THEME_ID };

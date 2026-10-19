@@ -23,7 +23,7 @@ import {
   PanelLeft,
 } from 'lucide-react';
 import type { AppThemeId } from '../constants/themes';
-import { APP_THEMES, SIDEBAR_STYLE_IDS, SOFT_UI_THEME_ID } from '../constants/themes';
+import { themesForLayout } from '../constants/themes';
 import type { AppAlert } from '../types';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 
@@ -117,6 +117,7 @@ const TopNav: React.FC<TopNavProps> = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [showStylePicker, setShowStylePicker] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justNavigated = useRef(false);
@@ -271,7 +272,59 @@ const TopNav: React.FC<TopNavProps> = ({
             </button>
           )}
 
-          {/* Theme Picker — bố cục mới: mở từ menu ảnh đại diện */}
+          {/* Bố cục mới: icon cạnh chuông chỉ liệt kê các phong cách của bố cục mới (hiện: Soft UI). */}
+          {compact && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowStylePicker(v => !v)}
+                aria-label="Chọn phong cách"
+                aria-expanded={showStylePicker}
+                title="Chọn phong cách"
+                className={`p-2.5 rounded-xl transition-all ${showStylePicker ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+              {showStylePicker && (
+                <>
+                  <div className="fixed inset-0 z-modal" onClick={() => setShowStylePicker(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-100 p-1.5 z-modal animate-in fade-in slide-in-from-top-2 duration-150"
+                  >
+                    {themesForLayout(true).map(theme => {
+                      const active = activeThemeId === theme.id;
+                      return (
+                        <button
+                          key={theme.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            onThemeChange(theme.id);
+                            setShowStylePicker(false);
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all ${active ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
+                        >
+                          <span
+                            className="h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-slate-200"
+                            style={{ background: theme.previewBg }}
+                            aria-hidden="true"
+                          >
+                            <span className="block h-2 w-full" style={{ background: theme.previewAccent }} />
+                          </span>
+                          <span className={`flex-1 text-sm font-semibold ${active ? 'text-indigo-700' : 'text-slate-800'}`}>{theme.name}</span>
+                          {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* Theme Picker (bố cục cũ: icon cạnh chuông) — bố cục mới: mở từ menu ảnh đại diện */}
           <div className="relative">
             {!compact && (
             <button
@@ -299,7 +352,7 @@ const TopNav: React.FC<TopNavProps> = ({
                   </div>
                   <p className="px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">{compact ? 'Phong cách' : 'Bộ màu'}</p>
                   <div className="p-2">
-                    {APP_THEMES.filter(theme => !compact || SIDEBAR_STYLE_IDS.includes(theme.id)).map(theme => (
+                    {themesForLayout(compact).map(theme => (
                       <button
                         key={theme.id}
                         onClick={() => {
@@ -340,8 +393,7 @@ const TopNav: React.FC<TopNavProps> = ({
                       onClick={() => {
                         const next = layoutMode === 'sidebar' ? 'classic' : 'sidebar';
                         setLayoutMode(next);
-                        // Bố cục mới chỉ có phong cách Soft UI.
-                        if (next === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(activeThemeId)) onThemeChange(SOFT_UI_THEME_ID);
+                        // Giao diện tự theo bố cục (App.tsx): mới → Soft UI, cũ → giao diện cũ máy này dùng lần trước.
                         setShowThemePicker(false);
                       }}
                       className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all hover:bg-slate-50"

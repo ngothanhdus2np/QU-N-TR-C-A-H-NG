@@ -4,7 +4,8 @@ import { useCallback, useSyncExternalStore } from 'react';
  * Bố cục khung app (LAYOUT-SIDEBAR-01).
  *
  * - `classic`: menu ngang 2 tầng như trước (TopNav đầy đủ).
- * - `sidebar`: menu dọc bên trái + màn Tổng quan mới (theo bản thiết kế "calm UI").
+ * - `sidebar`: menu dọc bên trái + màn Tổng quan mới (theo bản thiết kế "calm UI"). MẶC ĐỊNH (user chốt 20/10/2026):
+ *   máy chưa từng chọn → bố cục mới; máy đã bấm "Quay về bố cục cũ" (lưu 'classic') → giữ bố cục cũ.
  *
  * Lưu theo từng máy trong localStorage — đây là sở thích hiển thị của người đang dùng máy đó,
  * không phải dữ liệu cửa hàng, nên không đẩy lên Supabase.
@@ -37,10 +38,10 @@ const writeStorage = (key: string, value: string) => {
 };
 
 export const parseLayoutMode = (value: string | null): LayoutMode =>
-  value === 'sidebar' ? 'sidebar' : 'classic';
+  value === 'classic' ? 'classic' : 'sidebar';
 
 let currentMode: LayoutMode =
-  typeof window === 'undefined' ? 'classic' : parseLayoutMode(readStorage(LAYOUT_MODE_STORAGE_KEY));
+  typeof window === 'undefined' ? 'sidebar' : parseLayoutMode(readStorage(LAYOUT_MODE_STORAGE_KEY));
 let currentCollapsed: boolean =
   typeof window === 'undefined' ? false : readStorage(SIDEBAR_COLLAPSED_STORAGE_KEY) === '1';
 
@@ -69,7 +70,7 @@ export const useLayoutMode = () => {
   const layoutMode = useSyncExternalStore(
     subscribe,
     () => currentMode,
-    () => 'classic' as LayoutMode
+    () => 'sidebar' as LayoutMode
   );
   const sidebarCollapsed = useSyncExternalStore(
     subscribe,

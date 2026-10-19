@@ -6,15 +6,29 @@ import {
   FONT_OPTIONS,
   ThemeCustomization,
   LEGACY_THEME_IDS,
+  SIDEBAR_STYLE_IDS,
   createCustomization,
 } from '../constants/themes';
 
 const STORAGE_KEY = 'cfo-brain-theme';
 const CUSTOM_STORAGE_KEY = 'cfo-brain-theme-custom';
+// Giao diện cũ dùng gần nhất — để từ bố cục mới quay về bố cục cũ thì máy đó lại thấy đúng giao diện của nó.
+const LAST_CLASSIC_KEY = 'cfo-brain-theme-classic-layout';
 
 // Suy ra từ APP_THEMES để thêm theme mới không phải sửa 2 chỗ (bản cũ liệt kê tay đã lệch một lần).
 const isAppThemeId = (value: string | null): value is AppThemeId =>
   value !== null && APP_THEMES.some(theme => theme.id === value);
+
+/** Giao diện của bố cục cũ máy này dùng lần gần nhất (mặc định Classic). */
+export const readLastClassicTheme = (): AppThemeId => {
+  try {
+    const saved = window.localStorage.getItem(LAST_CLASSIC_KEY);
+    if (isAppThemeId(saved) && !SIDEBAR_STYLE_IDS.includes(saved)) return saved;
+  } catch {
+    /* localStorage bị chặn — dùng mặc định */
+  }
+  return DEFAULT_THEME;
+};
 
 type CustomStore = Partial<Record<AppThemeId, ThemeCustomization>>;
 
@@ -100,6 +114,7 @@ export const useTheme = () => {
   useEffect(() => {
     document.documentElement.dataset.theme = themeId;
     window.localStorage.setItem(STORAGE_KEY, themeId);
+    if (!SIDEBAR_STYLE_IDS.includes(themeId)) window.localStorage.setItem(LAST_CLASSIC_KEY, themeId);
   }, [themeId]);
 
   // Chỉnh tay được lưu RIÊNG cho từng theme, nên đổi theme là áp đúng bộ của theme đó.

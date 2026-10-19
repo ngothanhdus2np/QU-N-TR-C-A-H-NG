@@ -11,7 +11,7 @@ import DevUpdateBanner from './components/DevUpdateBanner';
 import AuthGate from './components/AuthGate';
 import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
-import { useTheme } from './hooks/useTheme';
+import { useTheme, readLastClassicTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
 import { SIDEBAR_STYLE_IDS, SOFT_UI_THEME_ID } from './constants/themes';
 import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/navigation';
@@ -111,9 +111,12 @@ const App: React.FC = () => {
     useTheme();
   const { layoutMode, setLayoutMode, sidebarCollapsed, toggleSidebarCollapsed } = useLayoutMode();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  // Bố cục mới chỉ có các phong cách trong SIDEBAR_STYLE_IDS (hiện: Soft UI) — máy đang ở theme khác tự chuyển sang.
+  // Bố cục mới chỉ dùng các phong cách trong SIDEBAR_STYLE_IDS (hiện: Soft UI); bố cục cũ không dùng chúng.
+  // Đổi bố cục thì giao diện tự theo: cũ → mới = Soft UI, mới → cũ = giao diện cũ máy này dùng lần trước.
   useEffect(() => {
-    if (layoutMode === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(themeId)) setThemeId(SOFT_UI_THEME_ID);
+    const isStyle = SIDEBAR_STYLE_IDS.includes(themeId);
+    if (layoutMode === 'sidebar' && !isStyle) setThemeId(SOFT_UI_THEME_ID);
+    else if (layoutMode === 'classic' && isStyle) setThemeId(readLastClassicTheme());
   }, [layoutMode, themeId, setThemeId]);
   const [alerts, setAlerts] = useState<AppAlert[]>([]);
   const [userRole, setUserRole] = useState<string>('owner');
