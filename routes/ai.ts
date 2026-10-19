@@ -677,6 +677,37 @@ export function createAiRouter(requireAuth: RequestHandler): Router {
     }
   });
 
+  // Màn Tồn kho (BUSINESS-SCREEN-01 màn 2) — cùng khuôn với business-insight: chỉ nhận JSON số đã tính sẵn.
+  router.post('/api/ai/inventory-insight', async (req, res) => {
+    if (!checkRateLimit(req, RL_STRICT))
+      return res.status(429).json({ error: 'Quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.' });
+    try {
+      const { contextData } = req.body as { contextData?: string };
+      if (!contextData || typeof contextData !== 'string') return res.status(400).json({ error: 'contextData là bắt buộc' });
+      if (contextData.length > 12_000) return res.status(400).json({ error: 'Dữ liệu gửi lên quá dài' });
+      const result = await callClaude({
+        model: 'claude-sonnet-4-6',
+        system: [
+          'Bạn là CFO của Phúc Sang — một cửa hàng giày dép bán lẻ ở Việt Nam. Người đọc là chủ cửa hàng, không rành kỹ thuật.',
+          'Quy tắc size của cửa hàng: mỗi mã (mỗi màu) nhập 5 đôi; còn 4–5 đôi = đủ size, 3 = thiếu vài size, 1–2 = gãy size.',
+          'Chỉ dùng các con số trong dữ liệu được gửi (JSON). Không bịa số, không đoán thêm dữ liệu không có. Tiền ghi bằng "triệu" hoặc "tỷ".',
+          'Nếu dữ liệu có cảnh báo (số liệu bán hàng dừng sớm, mã thiếu giá vốn, chưa đủ phiếu nhập, chưa gán kệ) thì nói rõ con số nào vì thế chưa chắc chắn.',
+          'Trả lời bằng Tiếng Việt, Markdown, ngắn gọn (tối đa khoảng 220 chữ), đúng 3 mục:',
+          '**Tình hình** (1–2 câu: tiền nằm trong hàng, bán hết trong bao lâu, size trên kệ, kèm số);',
+          '**Vì sao** (2–3 gạch đầu dòng có số cụ thể — ưu tiên nhóm giữ nhiều vốn mà sinh lãi thấp, nhóm đang gãy size mà bán chạy, hàng chậm);',
+          '**Nên làm gì** (2–3 việc làm được ngay trong tuần: nhập lại mã nào, xả hàng chậm nào, dời tiền nhập từ nhóm nào sang nhóm nào).',
+        ].join(' '),
+        userMessage: contextData,
+        temperature: 0.2,
+        maxTokens: 900,
+      });
+      res.json({ result });
+    } catch (err: unknown) {
+      console.error('[AI /inventory-insight]', getErrorMessage(err));
+      res.status(500).json({ error: AI_SERVICE_ERROR });
+    }
+  });
+
   // ─── Product Content Engine ────────────────────────────────────────────────
 
   interface ProductContentInput {

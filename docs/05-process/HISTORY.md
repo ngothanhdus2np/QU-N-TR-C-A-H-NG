@@ -4,6 +4,11 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-19
+- Màn Tồn kho (BUSINESS-SCREEN-01 màn 2, đợt 1): 5 ô số liệu (tiền trong hàng, bán hết trong, lô nhập bán hết 30 ngày, size trên kệ, hàng chậm), sơ đồ kệ + danh sách mã của kệ, cần nhập lại (tick → phiếu nhập điền sẵn), hàng chậm giữ vốn, hiệu quả theo nhóm, AI phân tích tồn kho
+- Cài đặt › Kệ hàng: gán nhóm hàng vào kệ (nhóm con theo nhóm cha, gán nhiều nhóm cùng lúc, mặt kệ), lưu `shelf_assignments` có ghi nhật ký
+- 3 bảng tổng hợp (`inventory_day_group`, `inventory_month_sku`, `inventory_month_group`, migration 044) + máy chủ tự chốt 23:50, chụp bù khi máy tắt qua đêm, tự tính lại tháng có đơn/phiếu mới, API `/api/inventory/summary` + `/recompute`, route AI `/api/ai/inventory-insight`
+- Tách khung/màu/khung AI dùng chung ra `components/dashboard-ui/` (màn Kinh doanh dùng lại, không đổi hình thức)
+- Files: src/lib/inventoryMetrics.ts, routes/inventorySummary.ts, routes/ai.ts, server.ts, supabase_migrations/044_inventory_summaries.sql, supabase_setup.sql, components/inventory/InventoryDashboard.tsx, components/dashboard-ui/*, components/settings/tabs/ShelfTab.tsx, components/settings/SettingsCenter.tsx, components/purchase/PurchaseOrdersContainer.tsx, components/business/BusinessDashboard.tsx, components/MainContent.tsx, constants/navigation.ts, App.tsx, types.ts, hooks/useAppData.ts, services/dataMapper.ts, constants/defaultData.ts, routes/data.ts, tests (inventoryMetrics, inventorySummary, ai), FORMULAS.md §15
 - User deploy prod từ MacBook (`DEPLOY-LEN-IMAC.command`, `main` 586c35a): màn Kinh doanh lên app thật
 - Màn Kinh doanh: thay cụm chọn ngày (‹ › + nút kỳ + ô ngày) bằng dải nút Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh; mặc định luôn là tháng này, dải nhắc có nút "Xem tháng gần nhất có số liệu"; TimeFilter thêm chế độ một nút `customTrigger` (trang khác không đổi) và popup không còn thò khỏi mép dưới màn hình điện thoại
 - Files: components/business/BusinessDashboard.tsx, components/TimeFilter.tsx, docs/business-knowledge/FORMULAS.md

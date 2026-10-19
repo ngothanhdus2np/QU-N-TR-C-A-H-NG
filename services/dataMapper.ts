@@ -11,6 +11,7 @@ import {
   ExpenseCategory,
   DailyBreakEvenConfig,
   MonthlyTargets,
+  ShelfAssignments,
   POSInventorySettings,
   ShopeeCostConfig
 } from '../types';
@@ -432,6 +433,10 @@ export const dataMapper = {
         (getConfigValue(results.configs, 'monthly_targets') ||
         localData?.monthlyTargets ||
         {}) as MonthlyTargets,
+      shelfAssignments:
+        (getConfigValue(results.configs, 'shelf_assignments') ||
+        localData?.shelfAssignments ||
+        { shelfCount: 0, groups: {} }) as ShelfAssignments,
       posPaymentSettings: normalizePOSPaymentSettings(
         getConfigValue(results.configs, 'pos_payment_settings') ||
           localData?.posPaymentSettings ||

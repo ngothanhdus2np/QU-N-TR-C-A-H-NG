@@ -50,6 +50,7 @@ import { createBrandAssetsRouter } from './routes/brandAssets';
 import { createShopeeProductsCrudRouter } from './routes/shopeeProductsCrud';
 import { createShopeeSyncRouter } from './routes/shopeeSync';
 import { createInventoryOutSyncRouter, runInventoryOutSync } from './routes/inventoryOutSync';
+import { createInventoryRouter, runInventorySummaryJob } from './routes/inventorySummary';
 import { createAdsSpendSyncRouter, runAdsSpendSync } from './routes/adsSpendSync';
 import { createPosMobileRouter } from './routes/posMobile';
 import { errorHandler } from './services/errorTracking';
@@ -616,6 +617,7 @@ async function startServer() {
     app.use(createShopeeProductsCrudRouter(supabase, requireAuth));
     app.use(createShopeeSyncRouter(requireAuth));
     app.use(createInventoryOutSyncRouter(supabase, requireAuth));
+    app.use(createInventoryRouter(supabase, requireAuth));
     app.use(createAdsSpendSyncRouter(supabase, requireAuth));
     app.use(createPosMobileRouter(supabase, requireAuth));
 
@@ -720,6 +722,19 @@ async function startServer() {
         }
       }).catch(e => console.error('[Auto-sync xuất kho] Lỗi:', e));
     }, INVENTORY_SYNC_INTERVAL);
+
+    // Chốt số tồn kho cuối ngày + tính lại tổng hợp tháng (màn Tồn kho) — 10 phút/nhịp,
+    // nhịp đầu chạy ngay khi khởi động để chụp bù nếu máy tắt qua đêm.
+    const INVENTORY_SUMMARY_INTERVAL = 10 * 60 * 1000;
+    const runInventorySummary = () =>
+      runInventorySummaryJob(supabase)
+        .then(r => {
+          if (r?.snapshot) console.log(`[Tồn kho] Đã chốt ngày ${r.snapshot.day}${r.snapshot.late ? ' (chốt muộn)' : ''}`);
+          if (r?.recomputed) console.log(`[Tồn kho] Đã tính lại tháng ${r.recomputed}; còn chờ ${r.queued.length} tháng`);
+        })
+        .catch(e => console.error('[Tồn kho] Lỗi chốt số:', e));
+    setTimeout(runInventorySummary, 60_000);
+    setInterval(runInventorySummary, INVENTORY_SUMMARY_INTERVAL);
 
     const ADS_SPEND_SYNC_INTERVAL = 30 * 60 * 1000; // 30 phút
     setInterval(() => {

@@ -52,7 +52,7 @@ const AUDITED_TABLES = new Set([
 ]);
 
 /** Config có tính tài chính → mỗi lần đổi phải ghi audit_logs. */
-const AUDITED_CONFIG_KEYS = new Set(['monthly_targets']);
+const AUDITED_CONFIG_KEYS = new Set(['monthly_targets', 'shelf_assignments']);
 
 const CONFIG_KEYS = new Set([
   'violation_types',
@@ -66,6 +66,7 @@ const CONFIG_KEYS = new Set([
   'daily_ads_config',
   'daily_break_even_config',
   'monthly_targets',
+  'shelf_assignments',
   'pos_payment_settings',
   'pos_inventory_settings',
 ]);

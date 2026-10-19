@@ -69,6 +69,7 @@ type ConfigDataKey =
   | 'dailyAdsConfig'
   | 'dailyBreakEvenConfig'
   | 'monthlyTargets'
+  | 'shelfAssignments'
   | 'posPaymentSettings'
   | 'posInventorySettings';
 
@@ -84,6 +85,7 @@ const CONFIG_KEY_MAP: Record<ConfigDataKey, string> = {
   dailyAdsConfig: 'daily_ads_config',
   dailyBreakEvenConfig: 'daily_break_even_config',
   monthlyTargets: 'monthly_targets',
+  shelfAssignments: 'shelf_assignments',
   posPaymentSettings: 'pos_payment_settings',
   posInventorySettings: 'pos_inventory_settings',
 };

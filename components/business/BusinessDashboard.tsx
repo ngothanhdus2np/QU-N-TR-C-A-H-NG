@@ -30,11 +30,10 @@ import {
 } from '../../src/lib/businessMetrics';
 import { addDaysKey, classifyPeriod, dayPeriod, monthPeriod, weekPeriod, yearPeriod } from '../../src/lib/periods';
 import TimeFilter from '../TimeFilter';
-import { POS_ORDER_BOOTSTRAP_DAYS, apiService, getAuthHeaders } from '../../services/apiService';
+import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
+import { C, SCREEN_BG, SERIES_COLORS, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
+import { AiInsightBox, BigNumber, ChangeText, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
 import { Modal } from '../shared/ui/Modal';
-import DOMPurify from 'dompurify';
-import { marked } from 'marked';
-import { getCachedAiResult, hashData, setCachedAiResult } from '../../services/aiCache';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
@@ -42,117 +41,11 @@ import { CardSkeleton } from '../shared/ui/Skeleton';
  * ("Màu mới · nút Bán hàng màu thương hiệu").
  *
  * Mọi con số tính trong src/lib/businessMetrics.ts (có test) — file này chỉ vẽ.
- * Màu cố định theo bản thiết kế (không theo theme) để nghĩa màu không đổi:
- * xanh chanh = đạt/tốt, xanh tím = so sánh/AI, đỏ = cần xử lý gấp.
+ * Màu, khung, khung AI dùng chung: components/dashboard-ui/.
  */
 
-const C = {
-  navy: '#141B34',
-  text2: '#3D4156',
-  muted: '#5E6378',
-  line: '#EEF0F5',
-  track: '#EEF0F5',
-  lime: '#B5DC55',
-  limeSoft: '#EEF7D2',
-  limeText: '#3E6B12',
-  peri: '#7C8CF0',
-  periLight: '#C9D0F8',
-  periSoft: '#F1F2FE',
-  periText: '#3A47B5',
-  red: '#D23A3A',
-  redSoft: '#FDECEC',
-  redText: '#B42323',
-  amber: '#F2C56B',
-  amberSoft: '#FCF0DC',
-  amberText: '#8A5A0B',
-  pale2026: '#A6ABC2',
-};
-
-const SERIES_COLORS = ['#141B34', '#7C8CF0', '#C9D0F8'];
-
-const SCREEN_BG =
-  'radial-gradient(1100px 760px at 0% 100%, #DCE1FB 0%, rgba(220,225,251,0) 62%), ' +
-  'radial-gradient(1000px 760px at 100% 100%, #D9EAF8 0%, rgba(217,234,248,0) 60%), #EEF1F6';
-
-/* ---------- định dạng ---------- */
-
-/** 186_400_000 → "186,4" (triệu). */
-const tr = (amount: number, digits = 1) =>
-  (amount / 1_000_000).toLocaleString('vi-VN', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: Math.abs(amount) >= 1_000_000_000 ? 0 : digits,
-  });
-/** Số tiền → triệu, 1 chữ số lẻ (gửi AI cho gọn). */
-const m = (amount: number) => Math.round(amount / 100_000) / 10;
-const round1 = (v: number | null) => (v === null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10);
-const trUnit = (amount: number) =>
-  Math.abs(amount) >= 1_000_000_000
-    ? `${(amount / 1_000_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} tỷ`
-    : `${tr(amount)} tr`;
 /** Sổ chi phí tháng có ít hơn chừng này khoản → nhắc lãi ròng có thể cao hơn thực tế. */
 const FEW_EXPENSES = 3;
-const pct = (value: number | null, digits = 1, signed = false) =>
-  value === null
-    ? '—'
-    : `${signed && value > 0 ? '+' : ''}${value.toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
-const dmy = (key: string) => (key ? `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}` : '');
-
-/* ---------- khung ---------- */
-
-const Panel: React.FC<{
-  className?: string;
-  style?: React.CSSProperties;
-  children: React.ReactNode;
-  as?: 'section' | 'div';
-  labelledBy?: string;
-}> = ({ className = '', style, children, as = 'div', labelledBy }) => {
-  const Tag = as;
-  return (
-    <Tag
-      aria-labelledby={labelledBy}
-      className={className}
-      style={{
-        background: '#FFFFFF',
-        backgroundClip: 'padding-box',
-        border: '6px solid rgba(255,255,255,.62)',
-        borderRadius: 24,
-        boxShadow: '0 1px 2px rgba(20,27,52,.05)',
-        ...style,
-      }}
-    >
-      {children}
-    </Tag>
-  );
-};
-
-const Pill: React.FC<{ tone: 'good' | 'bad' | 'warn' | 'info' | 'neutral'; children: React.ReactNode }> = ({
-  tone,
-  children,
-}) => {
-  const map = {
-    good: [C.limeSoft, C.limeText],
-    bad: [C.redSoft, C.redText],
-    warn: [C.amberSoft, C.amberText],
-    info: [C.periSoft, C.periText],
-    neutral: [C.track, C.text2],
-  } as const;
-  const [bg, fg] = map[tone];
-  return (
-    <span
-      className="inline-flex items-center self-start whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold"
-      style={{ background: bg, color: fg }}
-    >
-      {children}
-    </span>
-  );
-};
-
-const ChangeText: React.FC<{ value: number | null }> = ({ value }) =>
-  value === null ? (
-    <span style={{ color: C.muted }}>chưa có dữ liệu</span>
-  ) : (
-    <span style={{ color: value >= 0 ? C.limeText : C.redText }}>{pct(value, 1, true)}</span>
-  );
 
 /* ============================================================ */
 
@@ -967,7 +860,12 @@ const BusinessDashboard: React.FC<Props> = ({
 
         {/* ---------- AI phân tích kỳ đang xem ---------- */}
         <AiInsightBox
-          periodLabel={period.label}
+          endpoint="/api/ai/business-insight"
+          cachePrefix="business-insight"
+          headingId="kd-ai"
+          title={`CFO Brain phân tích · ${period.label}`}
+          description="AI đọc đúng các con số trên màn này rồi viết nhận xét và việc nên làm. Mỗi lần bấm gọi AI một lần; kết quả lưu 4 giờ trên máy này."
+          buttonLabel="Nhờ AI phân tích kỳ này"
           disabled={!summary.cutoff || summary.revenue <= 0}
           contextData={{
             ky: period.label,
@@ -1142,44 +1040,6 @@ const BusinessDashboard: React.FC<Props> = ({
 /* ============================================================
    Thành phần nhỏ
    ============================================================ */
-
-const Tile: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
-  <Panel className="flex min-w-0 flex-col gap-1.5 px-5 py-[18px]">
-    <div className="text-sm" style={{ color: C.muted }}>
-      {title}
-    </div>
-    {children}
-  </Panel>
-);
-
-const BigNumber: React.FC<{ value: string; unit: string; color?: string }> = ({ value, unit, color }) => (
-  <div className="flex items-baseline gap-1.5">
-    <span className="text-[30px] font-light tracking-tight" style={{ color }}>
-      {value}
-    </span>
-    <span style={{ color: C.muted }}>{unit}</span>
-  </div>
-);
-
-const NotEnough: React.FC<{ text: string; loading?: boolean; action?: { label: string; onClick: () => void } }> = ({
-  text,
-  loading,
-  action,
-}) => (
-  <div className="flex flex-1 flex-col justify-center gap-2 text-[13px]" style={{ color: C.muted }}>
-    {loading ? <span>Đang tải đơn của tháng…</span> : <span>{text}</span>}
-    {!loading && action && (
-      <button
-        type="button"
-        onClick={action.onClick}
-        className="self-start rounded-full px-3 py-1.5 text-xs font-semibold"
-        style={{ background: C.amberSoft, color: C.amberText }}
-      >
-        {action.label}
-      </button>
-    )}
-  </div>
-);
 
 const MoneyRow: React.FC<{ color: string; label: string; value: number; ratio: number; note: string }> = ({
   color,
@@ -1485,90 +1345,6 @@ const MonthBars: React.FC<{ summary: ReturnType<typeof buildBusinessSummary>; on
 };
 
 /* ---------- AI phân tích (qua máy chủ: routes/ai.ts /api/ai/business-insight) ---------- */
-
-const AiInsightBox: React.FC<{ periodLabel: string; disabled: boolean; contextData: Record<string, unknown> }> = ({
-  periodLabel,
-  disabled,
-  contextData,
-}) => {
-  const hash = hashData(contextData);
-  const [state, setState] = useState<{ hash: string; text: string; error: boolean; fromCache: boolean } | null>(null);
-  const [loading, setLoading] = useState(false);
-  // Đổi kỳ → hiện lại kết quả đã lưu (nếu có) của kỳ đó, không gọi AI.
-  useEffect(() => {
-    const cached = getCachedAiResult(`business-insight-${hash}`, hash);
-    setState(cached ? { hash, text: cached, error: false, fromCache: true } : null);
-  }, [hash]);
-
-  const run = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/ai/business-insight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
-        body: JSON.stringify({ contextData: JSON.stringify(contextData) }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { result?: string; error?: string };
-      if (!res.ok || !json.result) {
-        setState({ hash, text: json.error || 'AI chưa trả lời được, thử lại sau.', error: true, fromCache: false });
-        return;
-      }
-      setCachedAiResult(`business-insight-${hash}`, hash, json.result);
-      setState({ hash, text: json.result, error: false, fromCache: false });
-    } catch {
-      setState({ hash, text: 'Không kết nối được tới máy chủ AI.', error: true, fromCache: false });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const current = state && state.hash === hash ? state : null;
-  return (
-    <Panel as="section" labelledBy="kd-ai" className="px-5 py-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="kd-ai" className="m-0 flex items-center gap-2 text-base font-semibold">
-            <Sparkles className="h-[18px] w-[18px]" style={{ color: C.periText }} aria-hidden="true" />
-            CFO Brain phân tích · {periodLabel}
-          </h2>
-          <p className="m-0 mt-0.5 text-[13px]" style={{ color: C.muted }}>
-            AI đọc đúng các con số trên màn này rồi viết nhận xét và việc nên làm. Mỗi lần bấm gọi AI một lần; kết quả lưu 4 giờ trên máy này.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={run}
-          disabled={loading || disabled}
-          className="flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-40"
-          style={{ background: C.navy }}
-        >
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          {loading ? 'Đang phân tích…' : current && !current.error ? 'Phân tích lại' : 'Nhờ AI phân tích kỳ này'}
-        </button>
-      </div>
-      {current && (
-        <div
-          className="mt-4 rounded-2xl px-4 py-3 text-sm leading-relaxed"
-          style={{ background: current.error ? C.redSoft : C.periSoft, color: current.error ? C.redText : '#2A2F45' }}
-        >
-          {current.error ? (
-            current.text
-          ) : (
-            <>
-              <div
-                className="prose prose-sm max-w-none [&_p]:my-1.5 [&_ul]:my-1.5"
-                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(marked.parse(current.text) as string) }}
-              />
-              <div className="mt-2 text-xs" style={{ color: C.periText }}>
-                {current.fromCache ? 'Kết quả đã lưu' : 'Vừa phân tích'} · AI có thể sai, đối chiếu với số liệu phía trên trước khi quyết định
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </Panel>
-  );
-};
 
 /* ---------- Hộp đặt mục tiêu ---------- */
 

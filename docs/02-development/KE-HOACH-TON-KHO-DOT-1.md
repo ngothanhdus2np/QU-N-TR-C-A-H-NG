@@ -1,6 +1,7 @@
 # Kế hoạch đợt 1 — Màn Tồn kho + Kệ hàng + số liệu tính sẵn
 
-> **Trạng thái**: chờ user duyệt (19/10/2026)
+> **Trạng thái**: user duyệt 19/10/2026 · code xong 19/10 (chờ user xem bản xem thử rồi deploy)
+> **Khác kế hoạch:** (1) "tính lại sau khi nhập file" làm bằng cách máy chủ quét đơn/phiếu mới ghi vào mỗi 10 phút (bắt được mọi đường ghi, không phải sửa từng route nhập file); (2) nút "Tính lại 13 tháng" đặt ở cuối màn Tồn kho thay vì Cài đặt.
 > **Thiết kế đã duyệt hướng**: trang thiết kế, hàng "XEM TRƯỚC" — `TonkhoV2`, `TonkhoMobileV2`, `CaidatKe`
 > **Thuộc**: BUSINESS-SCREEN-01 (màn thứ 2 / 5). Đợt 2 = nhập báo cáo Xuất nhập tồn KiotViet; đợt 3 = Kinh doanh đọc bảng tổng hợp.
 

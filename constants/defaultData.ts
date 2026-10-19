@@ -378,6 +378,7 @@ export const INITIAL_APP_DATA: AppData = {
     grossMarginPercent: 35,
   },
   monthlyTargets: {},
+  shelfAssignments: { shelfCount: 0, groups: {} },
   posProducts: [],
   posOrders: [],
   posCustomers: [],

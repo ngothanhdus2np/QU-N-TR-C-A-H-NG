@@ -415,6 +415,7 @@ export interface AppData {
   recurringExpenses: RecurringExpense[];
   dailyBreakEvenConfig?: DailyBreakEvenConfig;
   monthlyTargets?: MonthlyTargets;
+  shelfAssignments?: ShelfAssignments;
   // POS System Fields
   posProducts: POSProduct[];
   posOrders: POSOrder[];
@@ -1108,6 +1109,24 @@ export interface MonthlyTarget {
 
 /** Khóa là tháng dạng 'YYYY-MM'. */
 export type MonthlyTargets = Record<string, MonthlyTarget>;
+
+/** Mặt kệ (kệ 2 mặt): trước / sau / cả kệ. */
+export type ShelfFace = 'front' | 'back' | 'both';
+
+/** Gán một nhóm hàng vào kệ (Cài đặt › Kệ hàng). */
+export interface ShelfAssignment {
+  shelf: number;
+  face?: ShelfFace;
+}
+
+/**
+ * Cách gán nhóm hàng vào kệ (system_configs, key `shelf_assignments`). Khóa của `groups` là đường
+ * dẫn nhóm chuẩn hóa ("DÉP NỮ>>DÉP MỦ NỮ"); gán nhóm cha thì nhóm con theo, trừ nhóm con gán riêng.
+ */
+export interface ShelfAssignments {
+  shelfCount: number;
+  groups: Record<string, ShelfAssignment>;
+}
 
 interface ShopeeSourceShop {
   name: string;

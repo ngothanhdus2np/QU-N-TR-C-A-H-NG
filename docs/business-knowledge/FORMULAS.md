@@ -1304,3 +1304,59 @@ biên nếu bỏ nhóm = (doanh thu còn lại − giá vốn còn lại) / doan
 - Khung **luôn hiện** khi có lãi gộp của kỳ (không cần đặt mục tiêu biên lãi).
 - Cảnh báo **dòng không khớp mã hàng** hiện khi chiếm ≥ 1% doanh thu, kèm danh sách mã (gộp theo mã, sắp theo doanh thu).
 - **AI phân tích:** màn gửi lên server một JSON gọn các con số ĐÃ TÍNH (doanh thu, so sánh, mục tiêu, lãi gộp, 3 nhóm kéo biên, chi phí, lãi ròng, hòa vốn, tiền trong hàng, nợ NCC — không có dữ liệu khách hàng); route dùng `claude-sonnet-4-6`, giới hạn 5 lần/phút, tối đa 12.000 ký tự; AI chỉ diễn giải 3 mục Tình hình / Vì sao / Nên làm gì, không được bịa số. Kết quả lưu 4 giờ trên máy (`services/aiCache.ts`), chỉ gọi AI khi người dùng bấm nút.
+
+---
+
+## 15. MÀN TỒN KHO + KỆ HÀNG + SỐ CHỐT (BUSINESS-SCREEN-01 màn 2) — thêm 2026-10-19
+
+> **Source:** `src/lib/inventoryMetrics.ts` (`buildInventorySnapshot`, `buildDayGroupRows`, `buildMonthSkuRows`, `buildMonthGroupRows`, `resolveShelf`) · màn `components/inventory/InventoryDashboard.tsx` · chốt số `routes/inventorySummary.ts` · kế hoạch `docs/02-development/KE-HOACH-TON-KHO-DOT-1.md`.
+> **Dữ liệu:** `pos_products` (tồn, giá vốn `import_price`, giá bán `sale_price`, nhóm `category_path`, mã cha `parent_id`), `pos_orders` (dòng hàng `items`), `inventory_transactions` loại `Import` (phiếu nhập, gồm phiếu nhập từ file "Chi tiết nhập hàng" KiotViet), cấu hình `system_configs.shelf_assignments`.
+
+### 15.1 Quy ước chung
+- **Mã** = gộp biến thể size về mã cha (`buildModels`); dòng cha có SKU `__PARENT__xxx` hiển thị `xxx`. Bỏ hàng ngừng kinh doanh, dịch vụ.
+- **Size** (mỗi mã nhập 5 đôi): còn 4–5 đôi = đủ size · 3 = thiếu vài size · 1–2 = gãy size · 0 = hết. "Mã đang bày" = còn ≥ 1 đôi.
+- **Ngày mốc** = hôm nay; nếu số liệu bán hàng mới nhất cũ hơn 2 ngày → ngày mốc = ngày cuối có số liệu (doanh thu hoặc đơn). Mọi cửa sổ 14 / 30 / 45 ngày tính lùi từ ngày mốc. Màn hiện dải vàng khi dùng mốc cũ.
+- **Nhóm hàng** lưu theo đường dẫn đầy đủ chuẩn hóa (`"DÉP NỮ>>DÉP MỦ NỮ"`), hiển thị tên lá.
+- Màn tải đơn 120 ngày trước ngày mốc (30 + 90 ngày cho lô nhập).
+
+### 15.2 Năm ô số liệu
+```
+Tiền nằm trong hàng = Σ (tồn × giá vốn)      — mã đang bày; kèm Σ (tồn × giá bán)
+Bán hết trong        = tiền nằm trong hàng ÷ (giá vốn bán ra 30 ngày ÷ 30)
+Lô nhập bán hết 30 ngày = Σ min(số bán trong 30 ngày kể từ ngày nhập, số nhập) ÷ Σ số nhập
+                         (chỉ lô nhập trong 90 ngày, đã đủ 30 ngày tính tới ngày mốc; theo từng mã)
+Size trên kệ         = mã đủ size ÷ mã đang bày
+Hàng chậm            = mã còn hàng, không bán đôi nào trong 45 ngày, KHÔNG nhập về trong 45 ngày
+                       và KHÔNG tạo mới trong 45 ngày (hàng mới về không tính)
+```
+- Giá vốn bán ra 30 ngày: giá nhập ghi trên dòng hóa đơn, không có thì giá vốn hiện tại của hàng hóa; phiếu trả hàng trừ ra (giống `buildGroupMargins`).
+- "Lô nhập bán hết" cần ≥ 5 phiếu nhập trong khoảng xét, ít hơn → "chưa đủ phiếu nhập" (không hiện %). Bán không bao giờ tính vượt số nhập của lô.
+- Mã đang bày mà giá vốn = 0 → đếm "N mã chưa có giá vốn" (tiền tồn thấp hơn thực tế).
+- **Cùng kỳ năm trước** của "Bán hết trong" = tiền tồn đã chốt đúng ngày này năm trước ÷ (giá vốn bán ra của tháng đó ÷ số ngày tháng). Chưa có số chốt năm trước → "chưa đủ dữ liệu" (đợt 2 nhập báo cáo Xuất nhập tồn KiotViet để có lịch sử).
+
+### 15.3 Kệ hàng & sơ đồ kệ
+- Cài đặt › Kệ hàng lưu `{ shelfCount, groups: { "<đường dẫn nhóm>": { shelf, face } } }`; đổi gán có `auditLog`.
+- **Kệ của một nhóm** = gán riêng của nhóm; không có thì theo **nhóm cha gần nhất** đã gán (`resolveShelf`). Không có → ô "Chưa gán".
+- Chưa gán nhóm nào → sơ đồ tạm chia **theo nhóm hàng** (32 nhóm nhiều mã nhất).
+- Màu ô kệ theo ngưỡng mục 9.3 (`shelfStatusOf`): gãy ≥ 30% mã → đỏ; (gãy + thiếu) ≥ 20% → xanh tím; còn lại → xanh chanh. Kệ chưa có nhóm nào = ô "trống".
+
+### 15.4 Cần nhập lại & theo nhóm
+```
+Cần nhập lại  = mã gãy size VÀ bán ≥ 2 đôi trong 14 ngày
+Đề xuất nhập  = 5 − số còn          Hết sau = số còn ÷ (bán 14 ngày ÷ 14)
+1 đồng vốn sinh lãi/năm (ước tính) = (doanh thu 30 ngày − giá vốn 30 ngày) × 12 ÷ tiền tồn của nhóm
+Bán hết trong (nhóm)               = tiền tồn nhóm ÷ (giá vốn bán ra 30 ngày của nhóm ÷ 30)
+```
+- "Tạo phiếu nhập (điền sẵn)" gửi các mã đã tick + số đề xuất sang trang Nhập hàng (sessionStorage `cfo:purchase-prefill`); mã chia size (mã cha) không điền được — phải chọn size tay.
+- Khi đủ 12 tháng số chốt, "lãi/năm" sẽ dùng lãi gộp 12 tháng ÷ tiền tồn bình quân các cuối tháng (chưa làm ở đợt 1).
+
+### 15.5 Số chốt máy chủ (bảng tổng hợp)
+| Bảng | Một dòng | Khi nào ghi |
+|---|---|---|
+| `inventory_day_group` | nhóm × ngày: số mã đủ/thiếu/gãy/hết, đôi, tiền tồn (vốn, bán) | mỗi đêm sau 23:50; máy tắt qua đêm → chụp bù HÔM QUA lúc bật lại, `late = true` |
+| `inventory_month_sku` | mã × cuối tháng: đôi, giá vốn, tiền tồn | khi chụp ngày cuối tháng |
+| `inventory_month_group` | nhóm × tháng: đôi bán, doanh thu, giá vốn, đôi/tiền nhập, lô nhập + bán trong 30 ngày, tiền tồn đầu/cuối tháng | tháng có đơn/phiếu MỚI ghi vào (quét `created_at` mỗi 10 phút — bao gồm nhập file KiotViet), tháng vừa chốt, nút "Tính lại", lần chạy đầu (13 tháng) |
+- Ghi đè theo khóa (ngày/tháng × nhóm/mã) → tính lại bao nhiêu lần cũng ra cùng kết quả. Mỗi nhịp 10 phút tính lại tối đa 1 tháng.
+- Tiền tồn đầu tháng = số chốt ngày cuối tháng trước; cuối tháng = số chốt ngày cuối tháng (chưa chốt → `null`).
+- Tồn kho của một ngày chỉ chụp được tại thời điểm chụp; bán / nhập luôn tính lại được từ dữ liệu gốc.
+- Sửa / xóa đơn cũ (không tạo dòng mới) không tự kích hoạt tính lại → dùng nút "Tính lại 13 tháng" (chủ / quản lý, có ghi nhật ký).

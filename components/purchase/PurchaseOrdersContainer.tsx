@@ -9,6 +9,7 @@ import { GoodsCreateProductInfoTab } from '../pos/GoodsCreateProductInfoTab';
 import { GoodsCreateProductModal } from '../pos/GoodsCreateProductModal';
 import { GoodsCreateProductTextTab } from '../pos/GoodsCreateProductTextTab';
 import SupplierForm from '../suppliers/SupplierForm';
+import { PURCHASE_PREFILL_KEY, type PurchasePrefillLine } from '../../constants/navigation';
 import {
   InventoryTransaction,
   POSProduct,
@@ -417,6 +418,41 @@ const PurchaseOrdersContainer: React.FC<PurchaseOrdersContainerProps> = ({
       ];
     });
   };
+
+  // Màn Tồn kho → "Tạo phiếu nhập (điền sẵn)": đọc danh sách mã + số lượng một lần rồi xóa.
+  const prefillDone = React.useRef(false);
+  React.useEffect(() => {
+    if (prefillDone.current) return;
+    prefillDone.current = true;
+    let lines: PurchasePrefillLine[] = [];
+    try {
+      const raw = sessionStorage.getItem(PURCHASE_PREFILL_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(PURCHASE_PREFILL_KEY);
+      lines = JSON.parse(raw) as PurchasePrefillLine[];
+    } catch {
+      return;
+    }
+    const byId = new Map((data.posProducts || []).map(p => [p.id, p]));
+    const usable = lines.filter(l => byId.has(l.productId) && l.quantity > 0);
+    if (usable.length === 0) return;
+    setPurchaseItems(prev => {
+      const next = [...prev];
+      for (const line of usable) {
+        const product = byId.get(line.productId)!;
+        const idx = next.findIndex(item => item.productId === line.productId);
+        if (idx >= 0) next[idx] = { ...next[idx], quantity: next[idx].quantity + line.quantity };
+        else next.push({ productId: product.id, quantity: line.quantity, price: product.importPrice, name: product.name, discount: 0 });
+      }
+      return next;
+    });
+    setShowPurchaseForm(true);
+    const skipped = lines.length - usable.length;
+    showToast(
+      `Đã điền sẵn ${usable.length} mã từ màn Tồn kho${skipped > 0 ? ` (${skipped} mã chia size cần chọn size tay)` : ''} — chọn nhà cung cấp rồi lưu`,
+      'success'
+    );
+  }, [data.posProducts, setPurchaseItems, setShowPurchaseForm, showToast]);
 
   const handleAddProductToReturn = (product: POSProduct) => {
     setReturnItems(prev => {

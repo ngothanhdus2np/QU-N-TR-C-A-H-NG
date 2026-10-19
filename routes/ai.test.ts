@@ -119,3 +119,31 @@ describe('/api/ai/business-insight (Màn Kinh doanh)', () => {
     expect(callClaudeMock.mock.calls[0][0]).toMatchObject({ model: 'claude-sonnet-4-6' });
   });
 });
+
+describe('/api/ai/inventory-insight (Màn Tồn kho)', () => {
+  let server: Server;
+  let baseUrl: string;
+  beforeAll(async () => { ({ server, baseUrl } = await startApp()); });
+  afterAll(() => server?.close());
+
+  it('cần đăng nhập; dữ liệu quá dài → 400 không gọi Claude; thành công dùng sonnet', async () => {
+    callClaudeMock.mockClear();
+    const noAuth = await fetch(`${baseUrl}/api/ai/inventory-insight`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contextData: 'x' }),
+    });
+    expect(noAuth.status).toBe(401);
+
+    const tooLong = await fetch(`${baseUrl}/api/ai/inventory-insight`, {
+      method: 'POST', headers: authed, body: JSON.stringify({ contextData: 'x'.repeat(12_001) }),
+    });
+    expect(tooLong.status).toBe(400);
+    expect(callClaudeMock).not.toHaveBeenCalled();
+
+    callClaudeMock.mockResolvedValueOnce('**Tình hình** ...');
+    const ok = await fetch(`${baseUrl}/api/ai/inventory-insight`, {
+      method: 'POST', headers: authed, body: JSON.stringify({ contextData: '{"tienTrongHangTrieu":412}' }),
+    });
+    expect(ok.status).toBe(200);
+    expect(callClaudeMock.mock.calls[0][0]).toMatchObject({ model: 'claude-sonnet-4-6' });
+  });
+});

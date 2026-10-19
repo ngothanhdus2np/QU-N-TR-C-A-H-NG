@@ -1,4 +1,5 @@
 import {
+  Boxes,
   LayoutDashboard,
   ReceiptText,
   Landmark,
@@ -46,6 +47,8 @@ export const SIDEBAR_SECTIONS = [
       { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
       // Màn Kinh doanh (BUSINESS-SCREEN-01): doanh thu so mục tiêu & cùng kỳ, lãi, hòa vốn.
       { id: 'business', label: 'Kinh doanh', icon: TrendingUp },
+      // Màn Tồn kho (BUSINESS-SCREEN-01 màn 2): tiền trong hàng, size trên kệ, cần nhập lại, hàng chậm.
+      { id: 'stock-overview', label: 'Tồn kho', icon: Boxes },
     ],
   },
   {
@@ -204,3 +207,13 @@ export const SIDEBAR_SECTIONS = [
     ],
   },
 ];
+
+/** Khóa sessionStorage để một trang mở thẳng một mục trong Cài đặt (vd màn Tồn kho → 'shelves'). */
+export const SETTINGS_TAB_REQUEST_KEY = 'cfo:settings-tab';
+
+/** Khóa sessionStorage: màn Tồn kho gửi danh sách mã + số lượng sang trang Nhập hàng để điền sẵn phiếu. */
+export const PURCHASE_PREFILL_KEY = 'cfo:purchase-prefill';
+export interface PurchasePrefillLine {
+  productId: string;
+  quantity: number;
+}

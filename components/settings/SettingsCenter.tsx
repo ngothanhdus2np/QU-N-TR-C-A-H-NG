@@ -47,8 +47,10 @@ import {
   Gem,
   Star,
   Info,
+  LayoutGrid,
 } from 'lucide-react';
 import { AppThemeId, ThemeCustomization } from '../../constants/themes';
+import { SETTINGS_TAB_REQUEST_KEY } from '../../constants/navigation';
 import {
   DEFAULT_POS_INVENTORY_SETTINGS,
   normalizePOSPaymentSettings,
@@ -64,6 +66,7 @@ import type {
   POSKeyboardShortcut,
   POSPaymentSettings,
   POSProduct,
+  ShelfAssignments,
 } from '../../types';
 import { DEFAULT_POS_KEYBOARD_SHORTCUTS } from '../../types';
 
@@ -73,12 +76,14 @@ const GoodsTab = lazy(() => import('./tabs/GoodsTab'));
 const PrintTemplatesTab = lazy(() => import('./tabs/PrintTemplatesTab'));
 const MigrationTab = lazy(() => import('./tabs/MigrationTab'));
 const AccountsTab = lazy(() => import('./tabs/AccountsTab'));
+const ShelfTab = lazy(() => import('./tabs/ShelfTab'));
 const ActivityLogTab = lazy(() => import('../audit/ActivityLogPage'));
 
 type SettingsTab =
   | 'store'
   | 'pos'
   | 'goods'
+  | 'shelves'
   | 'customers'
   | 'payments'
   | 'printTemplates'
@@ -115,6 +120,8 @@ interface SettingsCenterProps {
   onUpdateInventorySettings: (settings: POSInventorySettings) => Promise<void>;
   products?: POSProduct[];
   userRole?: string;
+  shelfAssignments?: ShelfAssignments;
+  onUpdateShelfAssignments?: (next: ShelfAssignments) => Promise<void> | void;
 }
 
 const SETTINGS_PAGES: Record<
@@ -135,6 +142,11 @@ const SETTINGS_PAGES: Record<
     label: 'Hàng hóa',
     description: 'Mã vạch, thuộc tính, tồn kho và bảo hành',
     icon: Package,
+  },
+  shelves: {
+    label: 'Kệ hàng',
+    description: 'Gán nhóm hàng vào kệ — sơ đồ kệ ở màn Tồn kho vẽ theo đây',
+    icon: LayoutGrid,
   },
   customers: {
     label: 'Khách hàng',
@@ -184,7 +196,7 @@ const SETTINGS_PAGES: Record<
 const SETTINGS_GROUPS: { title: string; items: SettingsTab[] }[] = [
   { title: 'Cửa hàng', items: ['store', 'appearance'] },
   { title: 'Bán hàng', items: ['pos', 'payments', 'printTemplates'] },
-  { title: 'Quản lý', items: ['goods', 'customers'] },
+  { title: 'Quản lý', items: ['goods', 'shelves', 'customers'] },
   { title: 'Tiện ích', items: ['notifications', 'integrations'] },
   { title: 'Dữ liệu', items: ['sync', 'security', 'migration'] },
   { title: 'Tài khoản', items: ['accounts', 'activityLog'] },
@@ -201,6 +213,7 @@ const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
     { id: 'goods-stock', label: 'Giá vốn, tồn kho' },
     { id: 'goods-other', label: 'Khác' },
   ],
+  shelves: [{ id: 'shelves-assign', label: 'Gán nhóm vào kệ' }],
   customers: [{ id: 'customer-tiers', label: 'Phân hạng khách hàng' }],
   payments: [{ id: 'payment-accounts', label: 'Tài khoản thu chi' }],
   printTemplates: [
@@ -570,11 +583,25 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
   onUpdateInventorySettings,
   products = [],
   userRole,
+  shelfAssignments,
+  onUpdateShelfAssignments,
 }) => {
   const { showToast } = useToast();
   const logoUploadRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
-  const [activeTab, setActiveTab] = useState<SettingsTab>('store');
+  // Trang khác có thể mở thẳng một mục cài đặt (vd màn Tồn kho → "Gán vào kệ") qua sessionStorage.
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
+    try {
+      const wanted = sessionStorage.getItem(SETTINGS_TAB_REQUEST_KEY);
+      if (wanted) {
+        sessionStorage.removeItem(SETTINGS_TAB_REQUEST_KEY);
+        if (wanted in SETTINGS_PAGES) return wanted as SettingsTab;
+      }
+    } catch {
+      /* sessionStorage bị chặn → mở mục mặc định */
+    }
+    return 'store';
+  });
 
   const handleSetActiveTab = useCallback((tab: SettingsTab) => {
     startTransition(() => setActiveTab(tab));
@@ -1657,6 +1684,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
 
   const isComponentTab = (tab: SettingsTab) =>
     tab === 'goods' ||
+    tab === 'shelves' ||
     tab === 'payments' ||
     tab === 'printTemplates' ||
     tab === 'appearance' ||
@@ -1700,6 +1728,13 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                       onNavigate={handleNavigateAndClose}
                       onSetActiveTab={handleGoodsSetActiveTab}
                       onRefresh={onRefresh}
+                    />
+                  )}
+                  {activeTab === 'shelves' && (
+                    <ShelfTab
+                      products={products}
+                      assignments={shelfAssignments}
+                      onSave={next => onUpdateShelfAssignments?.(next)}
                     />
                   )}
                   {activeTab === 'payments' && (

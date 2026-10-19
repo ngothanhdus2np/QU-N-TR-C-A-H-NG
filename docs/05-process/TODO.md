@@ -44,7 +44,11 @@
 > 5. **Đã thêm 18/10 tối**: chọn kỳ bằng popup như trang Báo cáo + nút ‹ ›, âm lịch thật. Cần user thử trên app: chọn "Năm nay" / "Năm nay (âm lịch)" sẽ tải đơn cả năm (vài chục nghìn đơn) — để ý tốc độ; nếu chậm thì chuyển lãi gộp kỳ dài sang tính phía server.
 > 6. ~~Chuyển code về MacBook~~ — xong 19/10 (MacBook ở `main` 586c35a, đã xóa bundle).
 > 7. AI phân tích: thử nút "Nhờ AI phân tích kỳ này" trên app thật (cần `ANTHROPIC_API_KEY` trong `.env.local` của máy chạy server).
-> 8. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
+> 8. **Màn Tồn kho đợt 1 — code xong 19/10** (kế hoạch `docs/02-development/KE-HOACH-TON-KHO-DOT-1.md`). Chờ user xem bản xem thử → deploy. Sau deploy: user gán nhóm vào kệ (Cài đặt › Kệ hàng); kiểm tra bảng `inventory_day_group` có dòng chốt đêm đầu tiên; xem log "[Tồn kho]" trên iMac.
+>    - Đợt 2: bộ nhập báo cáo "Xuất nhập tồn" KiotViet (cần user gửi file mẫu 1 tháng có cột tiền) → bật ô "cùng kỳ" + "cả năm".
+>    - Đợt 3: màn Kinh doanh đọc bảng tổng hợp (chọn "Năm nay" mở nhanh).
+>    - Phát hiện: Cài đặt › Hàng hóa › Nhóm hàng đã có ô "Vị trí" cho từng nhóm con (bảng `categories.location`) — trùng ý với Kệ hàng; cân nhắc gộp về một chỗ.
+> 9. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
 
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 

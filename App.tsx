@@ -316,6 +316,8 @@ const App: React.FC = () => {
               onUpdatePaymentSettings={settings => updateData('posPaymentSettings', settings)}
               inventorySettings={data.posInventorySettings}
               onUpdateInventorySettings={settings => updateData('posInventorySettings', settings)}
+              shelfAssignments={data.shelfAssignments}
+              onUpdateShelfAssignments={next => updateData('shelfAssignments', next)}
             />
           </Suspense>
         ) : (
