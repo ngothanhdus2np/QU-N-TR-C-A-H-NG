@@ -71,46 +71,30 @@ export function useSharedPeriod(todayKey: string) {
   return { period, pick };
 }
 
-const QUICK_BUTTONS: { key: QuickKey; label: string }[] = [
-  { key: 'today', label: 'Hôm nay' },
-  { key: 'week', label: 'Tuần này' },
-  { key: 'month', label: 'Tháng này' },
-  { key: 'year', label: 'Năm nay' },
-];
+const QUICK_LABELS: Record<QuickKey, string> = {
+  today: 'Hôm nay',
+  week: 'Tuần này',
+  month: 'Tháng này',
+  year: 'Năm nay',
+};
 
-const segBtn =
-  'flex h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-0.5 text-[11px] font-semibold tracking-tight transition min-[380px]:text-[12px] min-[400px]:text-[13px] sm:px-4 sm:text-sm sm:tracking-normal';
-
-/** Dải nút Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh (popup chọn ngày). */
+/**
+ * Nút chọn kỳ gọn (user duyệt 19/10/2026): 1 nút "Tháng này ▾" thay cho dải 5 nút, để không tranh
+ * sự chú ý với thanh chọn trang. Bấm mở bảng chọn nhanh (ngày / tuần / tháng / quý / năm, âm lịch)
+ * + "Chọn từ ngày – đến ngày" — dùng lại popup của TimeFilter.
+ */
 export const PeriodBar: React.FC<{ todayKey: string }> = ({ todayKey }) => {
-  const { period, pick } = useSharedPeriod(todayKey);
+  const { period } = useSharedPeriod(todayKey);
   const quick = useMemo(() => quickPeriods(todayKey), [todayKey]);
   const [range, setRange] = useState<DiagnosisRange>('custom');
   const quickKey = (Object.keys(quick) as QuickKey[]).find(k => quick[k].start === period.start && quick[k].end === period.end);
+  const label = quickKey ? QUICK_LABELS[quickKey] : period.label;
   return (
-    <div
-      role="group"
-      aria-label="Chọn kỳ xem"
-      className="grid w-full grid-cols-5 gap-0.5 rounded-full bg-white p-1 sm:w-auto sm:gap-1"
-      style={{ boxShadow: '0 1px 2px rgba(20,27,52,.05)' }}
-    >
-      {QUICK_BUTTONS.map(b => {
-        const active = quickKey === b.key;
-        return (
-          <button
-            key={b.key}
-            type="button"
-            aria-pressed={active}
-            onClick={() => pick(quick[b.key].start, quick[b.key].end)}
-            className={`${segBtn} ${active ? '' : 'hover:bg-slate-100'}`}
-            style={active ? { background: C.navy, color: '#FFFFFF' } : { color: C.text2 }}
-          >
-            <span className="truncate">{b.label}</span>
-          </button>
-        );
-      })}
+    <div role="group" aria-label="Chọn kỳ xem" className="flex shrink-0">
       <TimeFilter
         variant="range"
+        layout="inline"
+        labelOverride={label}
         diagnosisRange={range}
         setDiagnosisRange={setRange}
         diagStartDate={period.start}
@@ -119,10 +103,10 @@ export const PeriodBar: React.FC<{ todayKey: string }> = ({ todayKey }) => {
         setDiagEndDate={v => setState({ end: v, start: getState().start || period.start })}
         confirmLabel="Xem"
         customTrigger={{
-          label: 'Tùy chỉnh',
-          active: !quickKey,
-          className: `${segBtn} w-full ${quickKey ? 'hover:bg-slate-100' : ''}`,
-          style: quickKey ? { color: C.text2 } : { background: C.navy, color: '#FFFFFF' },
+          label,
+          className:
+            'flex h-10 min-w-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-white pl-4 pr-3 text-sm font-semibold transition hover:bg-slate-50 [&>svg]:!block',
+          style: { color: C.navy, boxShadow: '0 1px 2px rgba(20,27,52,.06), 0 4px 12px -6px rgba(20,27,52,.2)' },
         }}
       />
     </div>

@@ -13,7 +13,8 @@ import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
-import { SIDEBAR_SECTIONS, navActiveId } from './constants/navigation';
+import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/navigation';
+import { OverviewTabBar } from './components/overview/OverviewTabs';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';
@@ -266,6 +267,11 @@ const App: React.FC = () => {
               currentUserRole={userRole}
               hideSectionNav={useSidebarLayout}
               onOpenMobileNav={() => setMobileNavOpen(true)}
+              leftSlot={
+                useSidebarLayout && OVERVIEW_TAB_IDS.includes(activeTab) ? (
+                  <OverviewTabBar activeId={activeTab} onSelect={id => handleSetActiveTab(id)} className="pl-2" />
+                ) : undefined
+              }
             />
           </motion.div>
         )}

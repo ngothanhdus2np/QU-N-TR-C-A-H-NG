@@ -65,6 +65,11 @@ interface TopNavProps {
   hideSectionNav?: boolean;
   /** Nút mở menu dạng ngăn kéo trên điện thoại (chỉ dùng khi hideSectionNav). */
   onOpenMobileNav?: () => void;
+  /**
+   * Bố cục mới, máy tính: nội dung đặt bên trái thanh trên cùng (vd thanh chọn các trang Tổng quan),
+   * để bớt một tầng thanh chọn. Ẩn dưới màn lg — trang tự hiện thanh của nó.
+   */
+  leftSlot?: React.ReactNode;
 }
 
 const ALERT_ICONS: Record<string, React.ElementType> = {
@@ -100,7 +105,13 @@ const TopNav: React.FC<TopNavProps> = ({
   currentUserRole = 'owner',
   hideSectionNav = false,
   onOpenMobileNav,
+  leftSlot,
 }) => {
+  /**
+   * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): trạng thái đồng bộ thành chấm màu trên nút tải lại;
+   * Bộ màu · Trợ giúp · Cài đặt gom vào menu ảnh đại diện. Bố cục cũ giữ nguyên.
+   */
+  const compact = hideSectionNav;
   const { layoutMode, setLayoutMode } = useLayoutMode();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -179,7 +190,7 @@ const TopNav: React.FC<TopNavProps> = ({
   return (
     <>
       {/* Row 1 — Logo + Utility */}
-      <header className="app-topbar h-12 bg-white border-b border-slate-100 flex items-center px-4 md:px-6 gap-2 relative z-[60] shrink-0 shadow-sm">
+      <header className={`app-topbar ${compact ? 'h-14' : 'h-12'} bg-white border-b border-slate-100 flex items-center px-4 md:px-6 gap-2 relative z-[60] shrink-0 shadow-sm`}>
         {hideSectionNav && onOpenMobileNav && (
           <button
             type="button"
@@ -195,11 +206,14 @@ const TopNav: React.FC<TopNavProps> = ({
           <img src="/logo.png" className="h-10 w-auto object-contain" alt="logo" />
         </div>
 
-        <div className="flex-1" />
+        <div className="flex min-w-0 flex-1 items-center">
+          {leftSlot && <div className="hidden min-w-0 lg:block">{leftSlot}</div>}
+        </div>
 
         {/* Right area */}
         <div className="flex items-center gap-1 shrink-0">
-          {/* Sync status */}
+          {/* Sync status (bố cục cũ) — bố cục mới dùng chấm màu trên nút tải lại */}
+          {!compact && (
           <div className="hidden lg:flex items-center gap-2.5 px-4 py-2 bg-slate-50 rounded-xl border border-slate-100 mr-2">
             {isSyncing ? (
               <RefreshCw className="w-3.5 h-3.5 text-indigo-500 animate-spin" />
@@ -227,6 +241,7 @@ const TopNav: React.FC<TopNavProps> = ({
               </span>
             )}
           </div>
+          )}
 
           {/* Offline queue badge */}
           {offlinePendingCount > 0 && (
@@ -248,13 +263,28 @@ const TopNav: React.FC<TopNavProps> = ({
             disabled={isSyncing}
             title="Tải lại từ database và đẩy dữ liệu local còn thiếu lên cloud"
             aria-label="Tải lại dữ liệu và đồng bộ database"
-            className="p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50"
+            className="relative p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-indigo-500' : ''}`} />
+            {compact && !isSyncing && (
+              <span
+                aria-hidden="true"
+                className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white ${
+                  !isCloudConnected ? 'bg-rose-500' : pendingCount > 0 ? 'bg-amber-500' : 'bg-emerald-500'
+                }`}
+              />
+            )}
+            {compact && (
+              <span className="sr-only">
+                {syncStatusLabel}
+                {pendingCount > 0 ? ` · ${pendingCount} chờ đồng bộ` : ''}
+              </span>
+            )}
           </button>
 
-          {/* Theme Picker */}
+          {/* Theme Picker — bố cục mới: mở từ menu ảnh đại diện */}
           <div className="relative">
+            {!compact && (
             <button
               onClick={() => setShowThemePicker(v => !v)}
               className={`p-2.5 rounded-xl transition-all ${showThemePicker ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}
@@ -262,6 +292,7 @@ const TopNav: React.FC<TopNavProps> = ({
             >
               <Palette className="w-4 h-4" />
             </button>
+            )}
             {showThemePicker && (
               <>
                 <div className="fixed inset-0 z-modal" onClick={() => setShowThemePicker(false)} />
@@ -337,21 +368,23 @@ const TopNav: React.FC<TopNavProps> = ({
             )}
           </div>
 
-          {/* Help */}
-          <button
-            onClick={() => onSelect('help')}
-            className="p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all"
-          >
-            <HelpCircle className="w-4 h-4" />
-          </button>
-
-          {/* Settings */}
-          <button
-            onClick={() => onSelect('settings')}
-            className="p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
+          {/* Help + Settings (bố cục cũ) — bố cục mới: trong menu ảnh đại diện */}
+          {!compact && (
+            <>
+              <button
+                onClick={() => onSelect('help')}
+                className="p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all"
+              >
+                <HelpCircle className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onSelect('settings')}
+                className="p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </>
+          )}
 
           {/* Notifications */}
           <div className="relative">
@@ -477,7 +510,33 @@ const TopNav: React.FC<TopNavProps> = ({
               {showUserMenu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
-                  <div className="absolute right-0 top-full mt-2 z-50 w-44 rounded-xl border border-slate-100 bg-white py-1 shadow-lg">
+                  <div className={`absolute right-0 top-full mt-2 z-50 ${compact ? 'w-56' : 'w-44'} rounded-xl border border-slate-100 bg-white py-1 shadow-lg`}>
+                    {compact && (
+                      <>
+                        <button
+                          onClick={() => { setShowUserMenu(false); onSelect('settings'); }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <Settings className="h-4 w-4 text-slate-400" />
+                          Cài đặt
+                        </button>
+                        <button
+                          onClick={() => { setShowUserMenu(false); setShowThemePicker(true); }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <Palette className="h-4 w-4 text-slate-400" />
+                          Bộ màu &amp; bố cục
+                        </button>
+                        <button
+                          onClick={() => { setShowUserMenu(false); onSelect('help'); }}
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                        >
+                          <HelpCircle className="h-4 w-4 text-slate-400" />
+                          Trợ giúp
+                        </button>
+                        {onSignOut && <div className="my-1 border-t border-slate-100" />}
+                      </>
+                    )}
                     {onSignOut && (
                       <button
                         onClick={() => { setShowUserMenu(false); onSignOut(); }}

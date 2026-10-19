@@ -421,7 +421,7 @@ const MainContent: React.FC<MainContentProps> = ({
     // Tổng quan + các trang con (Kinh doanh, Tồn kho, …) nằm chung một trang có thanh chọn trên cùng.
     if (OVERVIEW_TAB_IDS.includes(activeTab)) {
       return (
-        <OverviewTabs activeId={activeTab} onSelect={setActiveTab}>
+        <OverviewTabs activeId={activeTab} onSelect={setActiveTab} barInTopNav={layoutMode === 'sidebar'}>
           {renderOverviewTab()}
         </OverviewTabs>
       );
