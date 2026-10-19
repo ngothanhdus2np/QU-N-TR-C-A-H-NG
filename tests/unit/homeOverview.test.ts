@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAreas, buildDecisions, buildUpcoming, type HomeInput } from '../../src/lib/homeOverview';
+import { buildAreas, buildDecisions, buildRevenueBars, buildUpcoming, sameDayLastYear, type HomeInput } from '../../src/lib/homeOverview';
 import type { SupplierDebtSummary } from '../../src/lib/overviewScreens';
 
 /**
@@ -114,5 +114,55 @@ describe('30 ngày tới', () => {
       ['2026-11-01', 'Tính lương tháng 10'],
       ['2026-11-01', 'Ghi đủ chi phí tháng 10'],
     ]);
+  });
+});
+
+describe('Biểu đồ doanh thu', () => {
+  const daily = new Map<string, number>([
+    ['2025-07-01', 10],
+    ['2025-07-02', 20],
+    ['2025-07-03', 30],
+    ['2025-08-01', 100],
+    ['2026-07-01', 15],
+    ['2026-07-02', 25],
+    ['2026-06-30', 7],
+  ]);
+
+  it('tháng: mỗi ngày 1 cột, sau ngày cuối có số để trống; so cùng khoảng năm trước', () => {
+    const r = buildRevenueBars({ period: { kind: 'month', start: '2026-07-01', end: '2026-07-31' }, dailyRevenue: daily, cutoff: '2026-07-02', targetRevenue: 310 });
+    expect(r.unit).toBe('day');
+    expect(r.bars).toHaveLength(31);
+    expect(r.bars.slice(0, 3).map(b => [b.label, b.current, b.lastYear])).toEqual([
+      ['1', 15, 10],
+      ['2', 25, 20],
+      ['3', null, 30],
+    ]);
+    expect(r.total).toBe(40);
+    expect(r.lastYearTotal).toBe(30); // chỉ 1–2/7 năm trước
+    expect(Math.round(r.changePct!)).toBe(33);
+    expect(r.targetPerBar).toBe(10);
+  });
+
+  it('năm: 12 cột tháng; tháng chưa tới để trống; tháng đang chạy so cùng ngày năm trước', () => {
+    const r = buildRevenueBars({ period: { kind: 'year', start: '2026-01-01', end: '2026-12-31' }, dailyRevenue: daily, cutoff: '2026-07-02' });
+    expect(r.unit).toBe('month');
+    expect(r.bars).toHaveLength(12);
+    expect(r.bars[6]).toMatchObject({ label: 'T7', current: 40, lastYear: 60 });
+    expect(r.bars[7]).toMatchObject({ label: 'T8', current: null, lastYear: 100 });
+    expect(r.total).toBe(47);
+    expect(r.lastYearTotal).toBe(30); // T1–T6 năm trước = 0, T7 tới 02/07 = 30
+    expect(r.targetPerBar).toBeNull();
+  });
+
+  it('kỳ 1 ngày → 7 ngày tới ngày đó; năm trước không có số → không vẽ cột so sánh', () => {
+    const r = buildRevenueBars({ period: { kind: 'day', start: '2026-06-30', end: '2026-06-30' }, dailyRevenue: new Map([['2026-06-30', 7]]), cutoff: '2026-06-30' });
+    expect(r.bars.map(b => b.label)).toEqual(['24', '25', '26', '27', '28', '29', '30']);
+    expect(r.bars.every(b => b.lastYear === null)).toBe(true);
+    expect(r.lastYearTotal).toBeNull();
+    expect(r.changePct).toBeNull();
+  });
+
+  it('29/2 so với 28/2 năm trước', () => {
+    expect(sameDayLastYear('2028-02-29')).toBe('2027-02-28');
   });
 });

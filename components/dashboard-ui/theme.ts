@@ -51,3 +51,10 @@ export const pct = (value: number | null, digits = 1, signed = false) =>
     ? '—'
     : `${signed && value > 0 ? '+' : ''}${value.toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
 export const dmy = (key: string) => (key ? `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}` : '');
+
+/** Ô kệ: nền nhạt + chữ màu (không dùng mảng màu đặc — 32 ô đỏ đặc làm màn rất nặng). `dot` = màu đậm cho chú thích. */
+export const SHELF_STATUS_COLOR: Record<'full' | 'partial' | 'broken', { bg: string; fg: string; dot: string }> = {
+  full: { bg: C.limeSoft, fg: C.limeText, dot: C.lime },
+  partial: { bg: '#E9ECFD', fg: C.periText, dot: '#8E9CF2' },
+  broken: { bg: C.redSoft, fg: C.redText, dot: C.red },
+};

@@ -757,3 +757,35 @@ export const monthsTouched = (dates: (string | null | undefined)[]) => {
   for (const d of dates) if (d) set.add(dayOf(d).slice(0, 7));
   return Array.from(set).sort();
 };
+
+/**
+ * Ô của sơ đồ kệ (dùng chung màn Tồn kho và trang Tổng quan): gán kệ → đủ số kệ của cửa hàng
+ * (kệ chưa có nhóm = ô trống, ô "Chưa gán" ở cuối); chưa gán → 32 nhóm hàng lớn nhất.
+ */
+export const buildShelfMapTiles = (snap: Pick<InventorySnapshot, 'shelfMode' | 'shelves' | 'shelfCount'>): ShelfTile[] => {
+  if (snap.shelfMode === 'group') return snap.shelves.slice(0, 32);
+  const byShelf = new Map(snap.shelves.map(s => [s.shelf, s]));
+  const maxShelf = Math.max(snap.shelfCount, ...snap.shelves.map(s => s.shelf));
+  const tiles: ShelfTile[] = [];
+  for (let n = 1; n <= maxShelf; n++) {
+    tiles.push(
+      byShelf.get(n) ?? {
+        key: `shelf:${n}`,
+        shelf: n,
+        label: `Kệ ${n < 10 ? `0${n}` : n}`,
+        short: n < 10 ? `0${n}` : String(n),
+        displayed: 0,
+        full: 0,
+        partial: 0,
+        broken: 0,
+        status: 'full',
+        mainGroup: '',
+        sold14: 0,
+        models: [],
+      }
+    );
+  }
+  const unassigned = byShelf.get(0);
+  if (unassigned) tiles.push(unassigned);
+  return tiles;
+};

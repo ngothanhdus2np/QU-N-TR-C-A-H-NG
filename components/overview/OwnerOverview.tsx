@@ -15,7 +15,7 @@ import type { AppData } from '../../types';
 import { addDays, dateKey, greetingFor } from '../../src/lib/overviewMetrics';
 import { addDaysKey, monthPeriod } from '../../src/lib/periods';
 import { buildBusinessSummary } from '../../src/lib/businessMetrics';
-import { INVENTORY_RULES, buildInventorySnapshot, leafOfPath } from '../../src/lib/inventoryMetrics';
+import { INVENTORY_RULES, buildInventorySnapshot, buildShelfMapTiles, leafOfPath } from '../../src/lib/inventoryMetrics';
 import {
   buildOrderStats,
   buildPurchaseMonths,
@@ -29,10 +29,19 @@ import {
   type OrderStats,
   type SupplierMonthInput,
 } from '../../src/lib/overviewScreens';
-import { buildAreas, buildDecisions, type AreaStatus, type Decision, type HomeInput } from '../../src/lib/homeOverview';
+import {
+  buildAreas,
+  buildDecisions,
+  buildRevenueBars,
+  type AreaStatus,
+  type Decision,
+  type HomeInput,
+  type RevenueBars,
+} from '../../src/lib/homeOverview';
 import { POS_ORDER_BOOTSTRAP_DAYS } from '../../services/apiService';
 import { PURCHASE_PREFILL_KEY, type PurchasePrefillLine } from '../../constants/navigation';
-import { C, SCREEN_BG, dmy, pct, tr, trUnit } from '../dashboard-ui/theme';
+import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, pct, tr, trUnit } from '../dashboard-ui/theme';
+import { Legend } from '../dashboard-ui/BarColumns';
 import { BigNumber, Panel } from '../dashboard-ui/components';
 import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
@@ -95,6 +104,68 @@ const KpiTile: React.FC<{ title: string; onOpen: () => void; children: React.Rea
     </Panel>
   </button>
 );
+
+/** Số việc hiện sẵn trong khung "Cần anh quyết định" (khung hẹp 1/3) — còn lại sau "Xem thêm". */
+const SHOWN_DECISIONS = 4;
+
+/**
+ * Cột doanh thu: cột đậm = kỳ đang xem, cột nhạt phía sau = cùng kỳ năm trước, vạch đỏ đứt = mức cần mỗi cột
+ * để đạt mục tiêu. Đưa chuột vào cột → số của ngày / tháng đó.
+ */
+const RevenueChart: React.FC<{ bars: RevenueBars }> = ({ bars }) => {
+  const max = Math.max(1, ...bars.bars.flatMap(b => [b.current ?? 0, b.lastYear ?? 0]), bars.targetPerBar ?? 0);
+  const many = bars.bars.length > 16;
+  const showLabel = (i: number, label: string) =>
+    !many || i === 0 || (bars.unit === 'day' && Number(label) % 5 === 0);
+  const unitText = bars.unit === 'day' ? 'Ngày' : '';
+  const cols = { gridTemplateColumns: `repeat(${bars.bars.length}, minmax(0, 1fr))` };
+  return (
+    <div className="flex min-h-[220px] flex-1 flex-col">
+      <div className="relative grid flex-1 items-end gap-[3px] border-b" style={{ ...cols, borderColor: '#E3E6EE' }}>
+        {bars.targetPerBar !== null && (
+          <div
+            className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed"
+            style={{ bottom: `${(bars.targetPerBar / max) * 100}%`, borderColor: C.red, opacity: 0.55 }}
+            aria-hidden="true"
+          />
+        )}
+        {bars.bars.map(b => (
+          <div
+            key={b.key}
+            role="img"
+            aria-label={`${unitText} ${b.label}: ${b.current === null ? 'chưa có số' : `${tr(b.current)} triệu`}${
+              b.lastYear !== null ? `, năm trước ${tr(b.lastYear)} triệu` : ''
+            }`}
+            title={`${unitText ? `${unitText} ` : ''}${b.label}: ${b.current === null ? 'chưa có số' : trUnit(b.current)}${
+              b.lastYear !== null ? ` · năm trước ${trUnit(b.lastYear)}` : ''
+            }`}
+            className="relative flex h-full items-end justify-center"
+          >
+            {b.lastYear !== null && (
+              <div
+                className="absolute bottom-0 left-[8%] right-[8%] rounded-t"
+                style={{ height: `${(b.lastYear / max) * 100}%`, background: C.periLight, opacity: 0.75 }}
+              />
+            )}
+            {b.current !== null && (
+              <div
+                className="relative w-[52%] rounded-t"
+                style={{ height: `${Math.max(b.current > 0 ? 1 : 0, (b.current / max) * 100)}%`, background: C.navy }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1.5 grid gap-[3px] text-center text-[11px]" style={{ ...cols, color: C.muted }} aria-hidden="true">
+        {bars.bars.map((b, i) => (
+          <span key={b.key} className="overflow-visible whitespace-nowrap">
+            {showLabel(i, b.label) ? b.label : ''}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
 
 const Sub: React.FC<{ color?: string; children: React.ReactNode }> = ({ color, children }) => (
   <div className="mt-auto text-[12.5px] leading-snug" style={{ color: color ?? C.muted }}>
@@ -258,6 +329,18 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   ]);
 
   const decisions = useMemo(() => buildDecisions(input), [input]);
+  const bars = useMemo(
+    () =>
+      buildRevenueBars({
+        period,
+        dailyRevenue,
+        // Ngày cuối có số: không quá hôm nay, không quá ngày cuối có số liệu bán hàng.
+        cutoff: [todayKey, latestDay || todayKey].sort()[0],
+        targetRevenue: summary.target?.revenue ?? null,
+      }),
+    [period, dailyRevenue, todayKey, latestDay, summary.target]
+  );
+  const shelfTiles = useMemo(() => (snap ? buildShelfMapTiles(snap) : []), [snap]);
   const areas = useMemo(() => buildAreas(input).filter(a => a.id !== 'business'), [input]);
   const [showAll, setShowAll] = useState(false);
 
@@ -298,7 +381,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
   const revenue = big(summary.revenue);
   const okCount = areas.filter(a => a.status === 'ok').length;
-  const shown = showAll ? decisions : decisions.slice(0, 5);
+  const shown = showAll ? decisions : decisions.slice(0, SHOWN_DECISIONS);
 
   return (
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
@@ -428,15 +511,64 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
         </div>
 
-        {/* ---------- Hàng 2: việc cần quyết định + từng mảng ---------- */}
+        {/* ---------- Hàng 2: biểu đồ doanh thu (2/3) + việc cần quyết định (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <Panel as="section" labelledBy="tq-dt" className="flex min-w-0 flex-col gap-3 px-5 py-5">
+            <button
+              type="button"
+              onClick={() => onNavigate('business')}
+              className="flex flex-wrap items-start justify-between gap-3 text-left"
+              style={{ all: 'unset', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}
+            >
+              <span>
+                <h2 id="tq-dt" className="m-0 text-base font-semibold">
+                  Doanh thu {bars.unit === 'day' ? 'từng ngày' : 'từng tháng'} · {period.kind === 'day' ? `7 ngày tới ${dmy(period.start).slice(0, 5)}` : period.label}
+                </h2>
+                <span className="mt-1.5 block">
+                  <Legend
+                    items={[
+                      { name: 'Kỳ đang xem', color: C.navy },
+                      ...(bars.lastYearTotal !== null ? [{ name: 'Cùng kỳ năm trước', color: C.periLight }] : []),
+                    ]}
+                  />
+                </span>
+              </span>
+              <span className="text-right">
+                <span className="block text-[26px] font-light leading-none tracking-tight">
+                  {trUnit(bars.total)}
+                </span>
+                <span className="mt-1 block text-[12.5px]" style={{ color: C.muted }}>
+                  {bars.bars.every(b => b.current === null) ? (
+                    'kỳ này chưa có số liệu bán hàng'
+                  ) : bars.changePct !== null ? (
+                    <>
+                      <span style={{ color: bars.changePct >= 0 ? C.limeText : C.redText, fontWeight: 600 }}>
+                        {pct(bars.changePct, 1, true)}
+                      </span>{' '}
+                      so cùng kỳ năm trước
+                    </>
+                  ) : (
+                    'năm trước chưa có số liệu'
+                  )}
+                </span>
+              </span>
+            </button>
+            <RevenueChart bars={bars} />
+            {bars.targetPerBar !== null && (
+              <p className="m-0 flex items-center gap-2 text-[12.5px]" style={{ color: C.muted }}>
+                <span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: C.red }} aria-hidden="true" />
+                Mức cần bán mỗi {bars.unit === 'day' ? 'ngày' : 'tháng'} để đạt mục tiêu: {trUnit(bars.targetPerBar)}
+              </p>
+            )}
+          </Panel>
+
           <Panel as="section" labelledBy="tq-viec" className="flex min-w-0 flex-col px-5 py-5">
-            <div className="mb-2 flex items-baseline justify-between gap-3">
+            <div className="mb-1 flex items-baseline justify-between gap-3">
               <h2 id="tq-viec" className="m-0 text-base font-semibold">
                 Cần anh quyết định{decisions.length ? ` · ${decisions.length}` : ''}
               </h2>
               <span className="text-xs" style={{ color: C.muted }}>
-                Gấp trước · cùng mức thì số tiền lớn trước
+                Gấp trước
               </span>
             </div>
             {decisions.length === 0 ? (
@@ -449,53 +581,127 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                   const Icon = ICONS[d.icon];
                   const tone = TONE_COLORS[d.tone];
                   return (
-                    <li
-                      key={d.id}
-                      className="flex gap-3 py-3.5"
-                      style={{ borderTop: i === 0 ? 'none' : `1px solid ${C.line}` }}
-                    >
+                    <li key={d.id} className="flex gap-3 py-3" style={{ borderTop: i === 0 ? 'none' : `1px solid ${C.line}` }}>
                       <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
                         style={{ background: tone.bg, color: tone.fg }}
                       >
-                        <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+                        <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[14.5px] font-medium leading-snug">{d.title}</div>
-                        <div className="mt-0.5 text-[13px] leading-snug" style={{ color: C.muted }}>
+                        <div className="text-[14px] font-medium leading-snug">{d.title}</div>
+                        <div className="mt-0.5 text-[12.5px] leading-snug" style={{ color: C.muted }}>
                           {d.detail}
                         </div>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1.5 sm:flex-row sm:items-center">
-                        <span
-                          className="hidden whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold md:inline-flex"
-                          style={{ background: tone.bg, color: tone.fg }}
-                        >
-                          {d.chip}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => act(d)}
-                          className="whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold"
-                          style={{ background: C.track, color: C.navy }}
-                        >
-                          {d.action}
-                        </button>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <span
+                            className="truncate rounded-full px-2.5 py-1 text-xs font-semibold"
+                            style={{ background: tone.bg, color: tone.fg }}
+                          >
+                            {d.chip}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => act(d)}
+                            className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold"
+                            style={{ background: C.track, color: C.navy }}
+                          >
+                            {d.action}
+                          </button>
+                        </div>
                       </div>
                     </li>
                   );
                 })}
               </ul>
             )}
-            {decisions.length > 5 && (
+            {decisions.length > SHOWN_DECISIONS && (
               <button
                 type="button"
                 onClick={() => setShowAll(v => !v)}
-                className="mt-1 self-start text-[13px] font-semibold underline underline-offset-2"
+                className="mt-auto self-start pt-1 text-[13px] font-semibold underline underline-offset-2"
                 style={{ color: C.periText }}
               >
-                {showAll ? 'Thu gọn' : `Xem thêm ${decisions.length - 5} việc`}
+                {showAll ? 'Thu gọn' : `Xem thêm ${decisions.length - SHOWN_DECISIONS} việc`}
               </button>
+            )}
+          </Panel>
+        </div>
+
+        {/* ---------- Hàng 3: sơ đồ kệ (2/3) + từng mảng (1/3) ---------- */}
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+          <Panel as="section" labelledBy="tq-ke" className="flex min-w-0 flex-col gap-3 px-5 py-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h2 id="tq-ke" className="m-0 text-base font-semibold">
+                  Sơ đồ kệ{snap?.size.fullPct !== null && snap?.size.fullPct !== undefined ? ` · ${pct(snap.size.fullPct, 0)} mã đủ size` : ''}
+                </h2>
+                <p className="m-0 mt-0.5 text-[12.5px]" style={{ color: C.muted }}>
+                  {snap?.shelfMode === 'group' ? 'Chưa gán kệ — tạm chia theo nhóm hàng' : 'Theo cách gán nhóm hàng vào kệ'} · số hiện tại · số trong ô = mã gãy / mã đang bày
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('stock-overview')}
+                className="text-[13px] font-semibold underline underline-offset-2"
+                style={{ color: C.periText }}
+              >
+                Mở Tồn kho
+              </button>
+            </div>
+            {!snap ? (
+              <p className="m-0 py-6 text-sm" style={{ color: C.muted }}>
+                {invOrders.loading ? 'Đang tải số bán hàng…' : 'Chưa có hàng hóa.'}
+              </p>
+            ) : (
+              <>
+                <div>
+                  <div className="flex h-2.5 overflow-hidden rounded-full" aria-hidden="true">
+                    <div style={{ flex: snap.size.full || 0.0001, background: SHELF_STATUS_COLOR.full.dot }} />
+                    <div style={{ flex: snap.size.partial || 0.0001, background: SHELF_STATUS_COLOR.partial.dot }} />
+                    <div style={{ flex: snap.size.broken || 0.0001, background: SHELF_STATUS_COLOR.broken.dot }} />
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]" style={{ color: C.text2 }}>
+                    {(
+                      [
+                        ['full', 'Đủ size', snap.size.full],
+                        ['partial', 'Thiếu vài size', snap.size.partial],
+                        ['broken', 'Gãy size', snap.size.broken],
+                      ] as const
+                    ).map(([k, label, count]) => (
+                      <span key={k} className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-[3px]" style={{ background: SHELF_STATUS_COLOR[k].dot }} aria-hidden="true" />
+                        {label} <strong style={{ color: C.navy }}>{count.toLocaleString('vi-VN')}</strong> mã
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+                  {shelfTiles.map(t => {
+                    const unassigned = snap.shelfMode === 'shelf' && t.shelf === 0;
+                    const empty = t.displayed === 0;
+                    const color = empty ? { bg: '#F3F5F9', fg: '#8A8FA3' } : unassigned ? { bg: '#EEF0F5', fg: C.text2 } : SHELF_STATUS_COLOR[t.status];
+                    return (
+                      <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => onNavigate('stock-overview')}
+                        title={`${t.label}${t.mainGroup ? ` · ${leafOfPath(t.mainGroup)}` : ''}: ${t.broken}/${t.displayed} mã gãy size, ${t.full} mã đủ size`}
+                        aria-label={`${t.label}: ${t.broken} trên ${t.displayed} mã gãy size`}
+                        className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center"
+                        style={{ background: color.bg, color: color.fg, border: unassigned ? '2px dashed #B9BFCF' : '2px solid transparent' }}
+                      >
+                        <span
+                          className={`font-semibold tabular-nums ${snap.shelfMode === 'shelf' && !unassigned ? 'text-[14px]' : 'line-clamp-2 text-[11px] leading-tight'}`}
+                        >
+                          {snap.shelfMode === 'shelf' ? (unassigned ? 'Chưa gán' : t.short) : t.label}
+                        </span>
+                        <span className="text-[10.5px] opacity-90">{empty ? 'trống' : `${t.broken}/${t.displayed}`}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </Panel>
 

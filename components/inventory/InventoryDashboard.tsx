@@ -7,12 +7,13 @@ import { addDaysKey } from '../../src/lib/periods';
 import {
   INVENTORY_RULES,
   buildInventorySnapshot,
+  buildShelfMapTiles,
   type ReorderRow,
   type ShelfTile,
 } from '../../src/lib/inventoryMetrics';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService, getAuthHeaders } from '../../services/apiService';
 import { PURCHASE_PREFILL_KEY, SETTINGS_TAB_REQUEST_KEY, type PurchasePrefillLine } from '../../constants/navigation';
-import { C, SCREEN_BG, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
+import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 import { useToast } from '../ui/Toast';
@@ -35,12 +36,8 @@ interface SummaryResponse {
   yearAgo?: { day: string; groups: { stock_cost: number }[] };
 }
 
-// Ô kệ: nền nhạt + chữ màu (không dùng mảng màu đặc — 32 ô đỏ đặc làm màn rất nặng). `dot` = màu đậm cho chú thích.
-const STATUS_COLOR: Record<ShelfTile['status'], { bg: string; fg: string; dot: string }> = {
-  full: { bg: C.limeSoft, fg: C.limeText, dot: C.lime },
-  partial: { bg: '#E9ECFD', fg: C.periText, dot: '#8E9CF2' },
-  broken: { bg: C.redSoft, fg: C.redText, dot: C.red },
-};
+// Ô kệ: màu dùng chung (components/dashboard-ui/theme.ts).
+const STATUS_COLOR = SHELF_STATUS_COLOR;
 const DOT = { full: C.lime, partial: '#8E9CF2', broken: C.red, out: '#E4E7EF' } as const;
 const daysInMonthOf = (month: string) => {
   const [y, mo] = month.split('-').map(Number);
@@ -185,25 +182,7 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
   }
 
   // Kệ: hiện đủ số kệ của cửa hàng (kệ chưa có nhóm nào = ô "trống"), ô "Chưa gán" ở cuối.
-  const mapTiles: ShelfTile[] =
-    snap.shelfMode === 'group'
-      ? snap.shelves.slice(0, 32)
-      : (() => {
-          const byShelf = new Map(snap.shelves.map(s => [s.shelf, s]));
-          const maxShelf = Math.max(snap.shelfCount, ...snap.shelves.map(s => s.shelf));
-          const tiles: ShelfTile[] = [];
-          for (let n = 1; n <= maxShelf; n++) {
-            tiles.push(
-              byShelf.get(n) ?? {
-                key: `shelf:${n}`, shelf: n, label: `Kệ ${n < 10 ? `0${n}` : n}`, short: n < 10 ? `0${n}` : String(n),
-                displayed: 0, full: 0, partial: 0, broken: 0, status: 'full', mainGroup: '', sold14: 0, models: [],
-              }
-            );
-          }
-          const unassigned = byShelf.get(0);
-          if (unassigned) tiles.push(unassigned);
-          return tiles;
-        })();
+  const mapTiles: ShelfTile[] = buildShelfMapTiles(snap);
   const groupsShown = showAllGroups ? snap.groups : snap.groups.slice(0, 8);
   const maxGroupStock = Math.max(1, ...snap.groups.map(g => g.stockCost));
   const modelsShown = selectedShelf ? (showAllModels ? selectedShelf.models : selectedShelf.models.slice(0, 10)) : [];

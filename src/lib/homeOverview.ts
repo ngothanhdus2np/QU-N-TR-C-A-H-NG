@@ -5,7 +5,7 @@
  */
 import type { ReorderRow } from './inventoryMetrics';
 import type { SupplierDebtSummary } from './overviewScreens';
-import { addDaysKey, diffDays } from './periods';
+import { addDaysKey, diffDays, type Period } from './periods';
 
 export const HOME_RULES = {
   /** Kinh doanh: đạt ≥ 100% tiến độ mục tiêu = ổn; 90–100% = cần xem; < 90% = cần xử lý. */
@@ -359,4 +359,116 @@ export const buildUpcoming = (todayKey: string, latestDay: string): Upcoming[] =
   if (latestDay && diffDays(latestDay, todayKey) > HOME_RULES.staleDays)
     list.unshift({ date: todayKey, days: 0, title: 'Nhập file KiotViet', where: `Số liệu đang dừng ở ${dm(latestDay)}`, tone: 'bad' });
   return list.filter(x => x.days >= 0 && x.days <= 30).sort((a, b) => a.days - b.days);
+};
+
+/* ============================================================
+   Biểu đồ doanh thu của trang Tổng quan
+   ============================================================ */
+
+export interface RevenueBar {
+  key: string;
+  label: string;
+  /** Doanh thu kỳ đang xem; null = ngày/tháng chưa tới hoặc sau ngày cuối có số liệu. */
+  current: number | null;
+  /** Cùng ngày / tháng năm trước; null = năm trước không có số liệu của kỳ. */
+  lastYear: number | null;
+}
+
+export interface RevenueBars {
+  unit: 'day' | 'month';
+  bars: RevenueBar[];
+  total: number;
+  /** Cùng khoảng (chỉ các cột đã có số) năm trước; null nếu năm trước không có số liệu. */
+  lastYearTotal: number | null;
+  changePct: number | null;
+  /** Mức cần bán mỗi cột để đạt mục tiêu (chỉ kỳ tháng / năm có mục tiêu). */
+  targetPerBar: number | null;
+}
+
+/** Kỳ dài hơn chừng này ngày thì gom theo tháng. */
+const DAILY_MAX_DAYS = 62;
+
+/** Cùng ngày năm trước ("2026-03-15" → "2025-03-15"; 29/2 → 28/2). */
+export const sameDayLastYear = (key: string) => {
+  const y = Number(key.slice(0, 4)) - 1;
+  const md = key.slice(5) === '02-29' ? '02-28' : key.slice(5);
+  return `${y}-${md}`;
+};
+
+/**
+ * Cột doanh thu theo kỳ: tháng / tuần / tự chọn ≤ 62 ngày → từng ngày; năm hoặc kỳ dài → từng tháng;
+ * kỳ 1 ngày → 7 ngày tính tới ngày đó. Số lấy từ chỉ mục doanh thu ngày (revenue_records — mục 13.1).
+ * `cutoff` = ngày cuối được tính (hôm nay / ngày cuối có số liệu); sau đó cột để trống, không vẽ 0.
+ */
+export const buildRevenueBars = (input: {
+  period: Pick<Period, 'kind' | 'start' | 'end'>;
+  dailyRevenue: Map<string, number>;
+  cutoff: string;
+  targetRevenue?: number | null;
+}): RevenueBars => {
+  const { period, dailyRevenue, cutoff } = input;
+  const start = period.kind === 'day' ? addDaysKey(period.start, -6) : period.start;
+  const end = period.kind === 'day' ? period.start : period.end;
+  const days = diffDays(start, end) + 1;
+  const unit: 'day' | 'month' = period.kind === 'year' || days > DAILY_MAX_DAYS ? 'month' : 'day';
+
+  const keys: string[] = [];
+  if (unit === 'day') for (let i = 0; i < days; i++) keys.push(addDaysKey(start, i));
+  else for (let m = start.slice(0, 7); m <= end.slice(0, 7) && keys.length < 60; ) {
+    keys.push(m);
+    const [y, mo] = m.split('-').map(Number);
+    m = mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, '0')}`;
+  }
+
+  // Năm trước có số liệu của khoảng này không (tránh vẽ 0 cho năm chưa dùng app).
+  const lyStart = sameDayLastYear(start);
+  const lyEnd = sameDayLastYear(end);
+  let lyHasData = false;
+  dailyRevenue.forEach((_, day) => {
+    if (day >= lyStart && day <= lyEnd) lyHasData = true;
+  });
+
+  const sumMonth = (month: string, upTo?: string) => {
+    let total = 0;
+    dailyRevenue.forEach((v, day) => {
+      if (day.startsWith(month) && (!upTo || day <= upTo)) total += v;
+    });
+    return total;
+  };
+
+  let total = 0;
+  let lyComparable = 0;
+  const bars: RevenueBar[] = keys.map(key => {
+    if (unit === 'day') {
+      const current = key <= cutoff ? dailyRevenue.get(key) ?? 0 : null;
+      const ly = lyHasData ? dailyRevenue.get(sameDayLastYear(key)) ?? 0 : null;
+      if (current !== null) {
+        total += current;
+        lyComparable += ly ?? 0;
+      }
+      return { key, label: String(Number(key.slice(8, 10))), current, lastYear: ly };
+    }
+    const started = `${key}-01` <= cutoff;
+    const current = started ? sumMonth(key, cutoff) : null;
+    const lyMonth = `${Number(key.slice(0, 4)) - 1}${key.slice(4)}`;
+    const ly = lyHasData ? sumMonth(lyMonth) : null;
+    if (current !== null) {
+      total += current;
+      // So cùng khoảng: tháng đang chạy thì năm trước chỉ cộng tới cùng ngày.
+      lyComparable += cutoff.startsWith(key) ? sumMonth(lyMonth, sameDayLastYear(cutoff)) : ly ?? 0;
+    }
+    return { key, label: `T${Number(key.slice(5, 7))}`, current, lastYear: ly };
+  });
+
+  const lastYearTotal = lyHasData ? lyComparable : null;
+  const target = input.targetRevenue && input.targetRevenue > 0 ? input.targetRevenue : null;
+  return {
+    unit,
+    bars,
+    total,
+    lastYearTotal,
+    changePct: lastYearTotal && lastYearTotal > 0 ? ((total - lastYearTotal) / lastYearTotal) * 100 : null,
+    targetPerBar:
+      target && (period.kind === 'month' || period.kind === 'year') ? target / bars.length : null,
+  };
 };

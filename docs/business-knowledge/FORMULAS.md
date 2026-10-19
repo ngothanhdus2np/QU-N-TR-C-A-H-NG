@@ -1450,7 +1450,20 @@ Khung cao điểm    = 5 giờ liền nhau có nhiều đơn nhất; % = đơn t
 | Tiền trong hàng | Σ tồn × giá vốn (15.2) | "Bán hết trong ~N ngày" | hiện tại |
 | Nợ nhà cung cấp | còn nợ NCC (16) | số nhà + tiền lâu chưa trả (> 90 ngày) | hiện tại |
 
-**Hàng 2 — Cần anh quyết định**: xếp đỏ → vàng → xanh; cùng mức thì số tiền ảnh hưởng lớn trước; hiện 5 việc, còn lại "Xem thêm".
+**Bố cục** (user chốt 19/10/2026): hàng 1 = 5 ô; hàng 2 = biểu đồ doanh thu (2/3) + Cần anh quyết định (1/3); hàng 3 = sơ đồ kệ (2/3) + Từng mảng (1/3).
+
+**Hàng 2 — Biểu đồ doanh thu** (`buildRevenueBars`, theo kỳ dùng chung; số = doanh thu ngày mục 13.1):
+```
+kỳ tháng / tuần / tự chọn ≤ 62 ngày → mỗi ngày 1 cột;  kỳ năm hoặc dài hơn → mỗi tháng 1 cột;  kỳ 1 ngày → 7 ngày tới ngày đó
+cột đậm      = doanh thu ngày / tháng;  sau ngày cuối có số (min(hôm nay, ngày cuối có số liệu)) → để trống, không vẽ 0
+cột nhạt     = cùng ngày năm trước (29/2 → 28/2) / cùng tháng năm trước; năm trước không có dòng nào trong khoảng → không vẽ
+tổng         = Σ cột đậm;  so cùng kỳ = (tổng − Σ cột nhạt của các cột đã có số) ÷ Σ đó   (tháng đang chạy: năm trước cộng tới cùng ngày)
+vạch đỏ đứt  = mục tiêu kỳ (13.2) ÷ số cột — chỉ kỳ tháng / năm có mục tiêu
+```
+
+**Hàng 3 — Sơ đồ kệ** (số hiện tại): thanh đủ / thiếu vài / gãy size = `snap.size` (15.2); ô kệ = `buildShelfMapTiles` (dùng chung màn Tồn kho, quy tắc màu 15.3); trong ô = mã gãy / mã đang bày.
+
+**Hàng 2 — Cần anh quyết định**: xếp đỏ → vàng → xanh; cùng mức thì số tiền ảnh hưởng lớn trước; hiện 4 việc, còn lại "Xem thêm".
 | Việc | Khi nào hiện | Mức |
 |---|---|---|
 | Thao tác chưa gửi lên máy chủ | có thao tác chờ gửi | đỏ |
