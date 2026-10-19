@@ -4,6 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-19
+- User deploy prod từ MacBook (`DEPLOY-LEN-IMAC.command`, `main` 586c35a): màn Kinh doanh lên app thật
 - Màn Kinh doanh: thay cụm chọn ngày (‹ › + nút kỳ + ô ngày) bằng dải nút Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh; mặc định luôn là tháng này, dải nhắc có nút "Xem tháng gần nhất có số liệu"; TimeFilter thêm chế độ một nút `customTrigger` (trang khác không đổi) và popup không còn thò khỏi mép dưới màn hình điện thoại
 - Files: components/business/BusinessDashboard.tsx, components/TimeFilter.tsx, docs/business-knowledge/FORMULAS.md
 - Màn Kinh doanh: bỏ nút "Mục tiêu tháng" ở góc trên; dòng dưới doanh thu luôn có link "Đặt mục tiêu riêng" (mặc định = cả tháng năm trước) hoặc "Sửa mục tiêu" (hiện +X% so với năm trước)

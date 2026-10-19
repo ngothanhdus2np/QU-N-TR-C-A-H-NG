@@ -33,14 +33,16 @@
 
 ### [ ] 🟡 BUSINESS-SCREEN-01 — Màn Kinh doanh: nghiệm thu, rồi làm các màn còn lại
 
-> **Code xong 2026-10-18** trên nhánh `feat/man-kinh-doanh` (chi tiết HISTORY.md). Chưa gộp `main`, chưa deploy.
+> **ĐÃ DEPLOY PROD 2026-10-19** (gộp `main` 586c35a — màn Kinh doanh + màu "Phúc Sang Hiện đại" + mục tiêu theo % + dải nút chọn kỳ). User đã nghiệm thu, chuyển sang làm các màn còn lại.
+>
+> **Việc của user — để sau (user chủ động hoãn 19/10):** (a) nhập file KiotViet từ 11/07 đến nay; (b) ghi đủ chi phí tháng (mặt bằng, điện nước, lãi vay).
 >
 > 1. User xem trên MacBook (Cài đặt → Giao diện → chọn **Phúc Sang Hiện đại**; menu Tổng quan → **Kinh doanh**) → sửa chỗ lệch → gộp `main` → deploy.
 > 2. **Dữ liệu bán hàng dừng ở 10/07/2026** — nhắc user nhập file KiotViet từ 11/07 đến nay (trang Doanh thu cửa hàng), nếu không màn chỉ có số đến tháng 7.
 > 3. Nhắc user ghi đủ chi phí tháng (mặt bằng, điện nước, lãi vay) — T5–T7/2026 sổ chi phí mới có lương → lãi ròng đang cao hơn thực tế.
 > 4. Chưa có số dư tiền mặt/ngân hàng đáng tin (Sổ quỹ thiếu quỹ đầu kỳ) → cần quyết định cách theo dõi trước khi thêm vào "Tiền đang nằm ở đâu".
 > 5. **Đã thêm 18/10 tối**: chọn kỳ bằng popup như trang Báo cáo + nút ‹ ›, âm lịch thật. Cần user thử trên app: chọn "Năm nay" / "Năm nay (âm lịch)" sẽ tải đơn cả năm (vài chục nghìn đơn) — để ý tốc độ; nếu chậm thì chuyển lãi gộp kỳ dài sang tính phía server.
-> 6. **Chuyển code về MacBook:** lần cuối MacBook mất kết nối giữa chừng — file `kd3.bundle` nằm ở thư mục app nhưng CHƯA cài. Khi máy kết nối lại: cài bundle mới nhất (từ 7d6c02f đến hết nhánh `feat/man-kinh-doanh`), xóa các file `*.bundle`.
+> 6. ~~Chuyển code về MacBook~~ — xong 19/10 (MacBook ở `main` 586c35a, đã xóa bundle).
 > 7. AI phân tích: thử nút "Nhờ AI phân tích kỳ này" trên app thật (cần `ANTHROPIC_API_KEY` trong `.env.local` của máy chạy server).
 > 8. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
 
