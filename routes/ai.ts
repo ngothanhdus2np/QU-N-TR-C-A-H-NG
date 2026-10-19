@@ -708,6 +708,65 @@ export function createAiRouter(requireAuth: RequestHandler): Router {
     }
   });
 
+  // Màn Mua hàng & NCC / Nhân viên / Khách hàng (BUSINESS-SCREEN-01 màn 3–5) — cùng khuôn Tồn kho:
+  // chỉ nhận JSON số đã tính sẵn; màn Nhân viên gửi "Nhân viên A/B", màn Khách hàng không gửi gì về khách.
+  const OVERVIEW_INSIGHTS: Record<string, { system: string[] }> = {
+    'purchase-insight': {
+      system: [
+        'Dữ liệu là nợ nhà cung cấp (NCC), tiền nhập hàng theo tháng, giá vốn hàng bán ra, và % hàng của từng NCC bán được trong 30 ngày đầu sau khi nhập.',
+        'Trả lời đúng 3 mục: **Tình hình** (1–2 câu: tổng nợ, nợ lâu chưa trả, nhập so với bán, kèm số);',
+        '**Vì sao** (2–3 gạch đầu dòng có số — NCC nợ lớn mà hàng bán chậm, tháng nhập vượt bán, NCC hàng bán chạy);',
+        '**Nên làm gì** (2–3 việc trong tuần: ưu tiên trả nợ ai, giảm / tăng nhập ở NCC nào, có nên tạm dừng nhập không).',
+      ],
+    },
+    'staff-insight': {
+      system: [
+        'Dữ liệu là lương, doanh số nhân viên, doanh thu cửa hàng theo tháng, ngày công, tạm ứng và thiếu hụt. Nhân viên được ẩn tên (Nhân viên A, B…).',
+        'Cửa hàng thường chỉ có 1–2 nhân viên, chủ cửa hàng cũng đứng bán. Nếu % đơn có ghi người bán thấp thì nói rõ doanh số nhân viên chưa đầy đủ.',
+        'Trả lời đúng 3 mục: **Tình hình** (1–2 câu: lương so với doanh thu, nhân viên bán được bao nhiêu, kèm số);',
+        '**Vì sao** (2–3 gạch đầu dòng có số — tháng lương tăng mà doanh số giảm, thiếu hụt lặp lại, ngày công);',
+        '**Nên làm gì** (2–3 việc cụ thể: xếp ca giờ đông khách, nhắc ghi tên người bán, kiểm két, thưởng theo doanh số).',
+      ],
+    },
+    'customer-insight': {
+      system: [
+        'Dữ liệu là số đơn theo giờ và thứ trong tuần, giá trị trung bình 1 đơn, số đôi mỗi đơn, tỉ lệ đổi trả, nhóm hàng bị trả nhiều, % đơn có số điện thoại khách.',
+        'Trả lời đúng 3 mục: **Tình hình** (1–2 câu: khách đông giờ nào / ngày nào, mỗi đơn bao nhiêu, kèm số);',
+        '**Vì sao** (2–3 gạch đầu dòng có số — giờ cao điểm, ngày đông, nhóm hàng trả nhiều);',
+        '**Nên làm gì** (2–3 việc làm được ngay: xếp người theo giờ đông, cách bán thêm đôi thứ 2, xin số điện thoại khách, kiểm size nhóm trả nhiều).',
+      ],
+    },
+  };
+
+  for (const [path, cfg] of Object.entries(OVERVIEW_INSIGHTS)) {
+    router.post(`/api/ai/${path}`, async (req, res) => {
+      if (!checkRateLimit(req, RL_STRICT))
+        return res.status(429).json({ error: 'Quá nhiều yêu cầu. Vui lòng thử lại sau 1 phút.' });
+      try {
+        const { contextData } = req.body as { contextData?: string };
+        if (!contextData || typeof contextData !== 'string') return res.status(400).json({ error: 'contextData là bắt buộc' });
+        if (contextData.length > 12_000) return res.status(400).json({ error: 'Dữ liệu gửi lên quá dài' });
+        const result = await callClaude({
+          model: 'claude-sonnet-4-6',
+          system: [
+            'Bạn là CFO của Phúc Sang — một cửa hàng giày dép bán lẻ ở Việt Nam. Người đọc là chủ cửa hàng, không rành kỹ thuật.',
+            'Chỉ dùng các con số trong dữ liệu được gửi (JSON). Không bịa số, không đoán thêm dữ liệu không có. Tiền ghi bằng "triệu" hoặc "tỷ".',
+            'Nếu dữ liệu có cảnh báo (số liệu dừng sớm, chưa đủ phiếu, ít đơn có ghi người bán / khách) thì nói rõ con số nào vì thế chưa chắc chắn.',
+            'Trả lời bằng Tiếng Việt, Markdown, ngắn gọn (tối đa khoảng 220 chữ).',
+            ...cfg.system,
+          ].join(' '),
+          userMessage: contextData,
+          temperature: 0.2,
+          maxTokens: 900,
+        });
+        res.json({ result });
+      } catch (err: unknown) {
+        console.error(`[AI /${path}]`, getErrorMessage(err));
+        res.status(500).json({ error: AI_SERVICE_ERROR });
+      }
+    });
+  }
+
   // ─── Product Content Engine ────────────────────────────────────────────────
 
   interface ProductContentInput {

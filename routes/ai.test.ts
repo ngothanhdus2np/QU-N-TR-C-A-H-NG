@@ -147,3 +147,32 @@ describe('/api/ai/inventory-insight (Màn Tồn kho)', () => {
     expect(callClaudeMock.mock.calls[0][0]).toMatchObject({ model: 'claude-sonnet-4-6' });
   });
 });
+
+describe('/api/ai/{purchase,staff,customer}-insight (Mua hàng · Nhân viên · Khách hàng)', () => {
+  let server: Server;
+  let baseUrl: string;
+  beforeAll(async () => { ({ server, baseUrl } = await startApp()); });
+  afterAll(() => server?.close());
+
+  it.each(['purchase-insight', 'staff-insight', 'customer-insight'])(
+    '%s: cần đăng nhập; quá dài → 400; thành công dùng sonnet',
+    async path => {
+      callClaudeMock.mockClear();
+      const noAuth = await fetch(`${baseUrl}/api/ai/${path}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contextData: 'x' }),
+      });
+      expect(noAuth.status).toBe(401);
+      const tooLong = await fetch(`${baseUrl}/api/ai/${path}`, {
+        method: 'POST', headers: authed, body: JSON.stringify({ contextData: 'x'.repeat(12_001) }),
+      });
+      expect(tooLong.status).toBe(400);
+      expect(callClaudeMock).not.toHaveBeenCalled();
+      callClaudeMock.mockResolvedValueOnce('**Tình hình** ...');
+      const ok = await fetch(`${baseUrl}/api/ai/${path}`, {
+        method: 'POST', headers: authed, body: JSON.stringify({ contextData: '{"so":1}' }),
+      });
+      expect(ok.status).toBe(200);
+      expect(callClaudeMock.mock.calls[0][0]).toMatchObject({ model: 'claude-sonnet-4-6' });
+    }
+  );
+});

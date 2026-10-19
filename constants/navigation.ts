@@ -38,6 +38,8 @@ import {
   Globe,
   Settings,
   Link2,
+  UserCog,
+  HeartHandshake,
 } from 'lucide-react';
 
 export const SIDEBAR_SECTIONS = [
@@ -49,6 +51,10 @@ export const SIDEBAR_SECTIONS = [
       { id: 'business', label: 'Kinh doanh', icon: TrendingUp },
       // Màn Tồn kho (BUSINESS-SCREEN-01 màn 2): tiền trong hàng, size trên kệ, cần nhập lại, hàng chậm.
       { id: 'stock-overview', label: 'Tồn kho', icon: Boxes },
+      // Màn 3–5: nợ & nhập hàng theo NCC, lương & doanh số nhân viên, hành vi mua của khách.
+      { id: 'purchase-overview', label: 'Mua hàng & NCC', icon: Truck },
+      { id: 'staff-overview', label: 'Nhân viên', icon: UserCog },
+      { id: 'customer-overview', label: 'Khách hàng', icon: HeartHandshake },
     ],
   },
   {

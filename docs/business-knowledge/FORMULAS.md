@@ -1360,3 +1360,63 @@ Bán hết trong (nhóm)               = tiền tồn nhóm ÷ (giá vốn bán 
 - Tiền tồn đầu tháng = số chốt ngày cuối tháng trước; cuối tháng = số chốt ngày cuối tháng (chưa chốt → `null`).
 - Tồn kho của một ngày chỉ chụp được tại thời điểm chụp; bán / nhập luôn tính lại được từ dữ liệu gốc.
 - Sửa / xóa đơn cũ (không tạo dòng mới) không tự kích hoạt tính lại → dùng nút "Tính lại 13 tháng" (chủ / quản lý, có ghi nhật ký).
+
+---
+
+## 16. MÀN MUA HÀNG & NHÀ CUNG CẤP (BUSINESS-SCREEN-01 màn 3) — thêm 2026-10-19
+
+> **Source**: `src/lib/overviewScreens.ts` — `buildSupplierDebts`, `buildSupplierMonthRows`, `aggregateSuppliers`, `rankSuppliers`, `buildPurchaseMonths`; màn `components/overview/PurchaseOverview.tsx`. Kế hoạch: `docs/02-development/KE-HOACH-3-MAN-TONG-QUAN.md`.
+> **Nguồn dữ liệu**: sổ nợ NCC `supplier_debts` (tải đủ khi mở app), danh sách `suppliers`; bảng tính sẵn `supplier_month` (từ `inventory_transactions` loại `Import` / `PurchaseReturn` + `pos_orders`), giá vốn bán ra từ `inventory_month_group` (mục 15.5).
+> **Mốc tính** = ngày cuối có số liệu bán hàng khi số liệu cũ hơn 2 ngày (như mục 15).
+
+```
+Còn nợ NCC          = Σ nhập + Σ điều chỉnh − Σ trả − Σ chiết khấu      (nợ < 1.000đ coi như hết)
+Lâu chưa trả        = còn nợ VÀ (mốc tính − lần trả gần nhất) > 90 ngày
+                      (chưa trả lần nào → tính từ phiếu nợ cũ nhất)
+Tiền nhập 12 tháng  = Σ tiền phiếu nhập − Σ tiền trả hàng NCC, 12 tháng tới tháng của mốc tính
+Nhập so với bán ra  = tiền nhập 3 tháng trước tháng mốc − giá vốn hàng bán ra 3 tháng đó
+                      (> 0 = tiền dồn thêm vào hàng)
+Lô bán hết 30 ngày  = Σ min(bán trong 30 ngày kể từ ngày nhập, số nhập) ÷ Σ số nhập
+                      (lô của 6 tháng gần nhất đã đủ 30 ngày; toàn cửa hàng cần ≥ 5 phiếu)
+```
+- Tiền 1 phiếu = `total_amount`; trống thì Σ (số lượng × giá − giảm giá) của các dòng. Phiếu nháp / hủy không tính.
+- Phiếu nhập khớp NCC theo `supplier_id`; không có id thì theo tên / mã NCC (viết thường) — giống trang Nhà cung cấp.
+- **Bán chạy / bị ế**: 3 NCC % lô bán hết cao nhất / thấp nhất, chỉ xét NCC có ≥ 3 phiếu đã đủ 30 ngày trong 6 tháng.
+- Biểu đồ tháng: tháng chưa có giá vốn đã tính → không vẽ cột bán ra.
+
+## 17. MÀN NHÂN VIÊN (BUSINESS-SCREEN-01 màn 4) — thêm 2026-10-19
+
+> **Source**: `src/lib/overviewScreens.ts` — `buildStaffMonths`, `buildStaffRows`, `defaultStaffMonth`; màn `components/overview/StaffOverview.tsx`.
+> **Nguồn dữ liệu**: `payroll_records`, `sales_records` (doanh số nhân viên ở Lương & Thưởng), `attendance_records`, `advance_records`, `shortage_records`, `employees`; doanh thu cửa hàng từ `revenue_records.netRevenue`; % đơn có ghi người bán từ `order_month_stats` (mục 18).
+
+```
+Lương tháng          = Σ (thực nhận + tạm ứng)      — cùng định nghĩa bảng hiệu suất (getPayrollSalaryCost)
+Lương so doanh thu   = lương tháng ÷ doanh thu thuần cửa hàng cùng tháng
+Nhân viên bán được   = Σ doanh số nhân viên trong tháng;  % = ÷ doanh thu cửa hàng
+1 đồng lương mang về = doanh số nhân viên ÷ lương tháng
+Ngày công            = số ngày chấm "Đi làm" hoặc "Lễ"
+```
+- Xem **theo tháng** (lương tính theo tháng). Mặc định = tháng gần nhất có bảng lương **và** có số bán hàng tới cuối tháng.
+- Tháng chưa có số bán hàng tới cuối tháng → không tính "% doanh thu", biểu đồ không vẽ cột doanh thu cửa hàng tháng đó.
+- Lịch chấm công: Đi làm / Lễ = xanh; Nghỉ có phép = vàng; Nghỉ không phép / Vắng = đỏ; không có dòng = "Chưa chấm".
+- Dải nhắc hiện khi **% đơn có ghi người bán < 80%** (đơn có `staff_id` hoặc dòng hàng có người bán, kể cả chủ cửa hàng).
+- Gửi AI: nhân viên đổi tên thành "Nhân viên A, B…".
+
+## 18. MÀN KHÁCH HÀNG — HÀNH VI MUA (BUSINESS-SCREEN-01 màn 5) — thêm 2026-10-19
+
+> **Source**: `src/lib/overviewScreens.ts` — `buildOrderStats`, `buildOrderMonthRow`, `sumOrderStats`, `buildCustomerBehavior`, `staffingHints`; màn `components/overview/CustomerOverview.tsx`.
+> **Nguồn dữ liệu**: `pos_orders` (đơn hoàn tất). Kỳ ≤ 62 ngày tính trực tiếp từ đơn; kỳ dài đọc bảng tính sẵn `order_month_stats` (cộng các tháng chạm kỳ — kỳ tự chọn lệch đầu tháng thì tính theo tháng trọn). **Không lưu / không gửi AI tên hay số điện thoại khách.**
+
+```
+Số đơn            = đơn bán hoàn tất (không tính đơn trả, nháp, hủy)
+Giá trị TB 1 đơn  = Σ tiền khách trả (final_amount) ÷ số đơn
+Đôi mỗi đơn       = Σ số lượng các dòng bán ÷ số đơn
+Đổi trả           = số đơn trả ÷ số đơn bán
+Đơn có khách      = số đơn có gắn khách ÷ số đơn
+Khung cao điểm    = 5 giờ liền nhau có nhiều đơn nhất; % = đơn trong khung ÷ tổng đơn
+```
+- Giờ / thứ lấy theo thời điểm bán (giờ Việt Nam). Thứ hiện từ Thứ 2 → Chủ nhật; 2 thứ đông nhất tô đậm. Biểu đồ giờ cắt 2 đầu các giờ có < 0,5% tổng đơn (vd 1 đơn lúc 0h).
+- **Gợi ý xếp người**: giờ trong khung cao điểm → "Cần đủ người"; giờ có < 25% số đơn của giờ đông nhất → "vắng" (nghỉ trưa / kiểm hàng); còn lại "đông vừa"; chỉ hiện khung ≥ 2 giờ liền; 2 thứ đông nhất → "Tránh cho nghỉ".
+- **Hàng bị đổi trả nhiều**: 3 nhóm hàng có % đôi trả cao nhất, chỉ xét nhóm bán ≥ 30 đôi trong kỳ.
+- **Khách quen**: hiện số khách đã lưu + % đơn có số điện thoại. Phần "khách quay lại / lâu không đến" chỉ làm khi ≥ 20% đơn có khách (đợt sau).
+- Bảng `order_month_stats` tính trong cùng vòng chạy nền với mục 15.5 (`SUMMARY_SCHEMA_VERSION = 2`: bản đã chạy trước đó tự tính lại 13 tháng một lần).

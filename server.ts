@@ -51,6 +51,7 @@ import { createShopeeProductsCrudRouter } from './routes/shopeeProductsCrud';
 import { createShopeeSyncRouter } from './routes/shopeeSync';
 import { createInventoryOutSyncRouter, runInventoryOutSync } from './routes/inventoryOutSync';
 import { createInventoryRouter, runInventorySummaryJob } from './routes/inventorySummary';
+import { createOverviewRouter } from './routes/overviewSummary';
 import { createAdsSpendSyncRouter, runAdsSpendSync } from './routes/adsSpendSync';
 import { createPosMobileRouter } from './routes/posMobile';
 import { errorHandler } from './services/errorTracking';
@@ -618,6 +619,7 @@ async function startServer() {
     app.use(createShopeeSyncRouter(requireAuth));
     app.use(createInventoryOutSyncRouter(supabase, requireAuth));
     app.use(createInventoryRouter(supabase, requireAuth));
+    app.use(createOverviewRouter(supabase, requireAuth));
     app.use(createAdsSpendSyncRouter(supabase, requireAuth));
     app.use(createPosMobileRouter(supabase, requireAuth));
 

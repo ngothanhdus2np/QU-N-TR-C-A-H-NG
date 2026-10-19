@@ -48,7 +48,10 @@
 >    - Đợt 2: bộ nhập báo cáo "Xuất nhập tồn" KiotViet (cần user gửi file mẫu 1 tháng có cột tiền) → bật ô "cùng kỳ" + "cả năm".
 >    - Đợt 3: màn Kinh doanh đọc bảng tổng hợp (chọn "Năm nay" mở nhanh).
 >    - Phát hiện: Cài đặt › Hàng hóa › Nhóm hàng đã có ô "Vị trí" cho từng nhóm con (bảng `categories.location`) — trùng ý với Kệ hàng; cân nhắc gộp về một chỗ.
-> 9. Các màn tiếp theo theo bản thiết kế: Tồn kho (bước 4), Nhân viên, Mua hàng & NCC, Khách hàng; menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
+> 9. **Màn Mua hàng & NCC, Nhân viên, Khách hàng — code xong 19/10** (kế hoạch `docs/02-development/KE-HOACH-3-MAN-TONG-QUAN.md`). Chờ user xem bản xem thử → chuyển code về MacBook → deploy. Sau deploy: máy chủ tự tính 13 tháng cho 2 bảng mới (mỗi 10 phút 1 tháng, ~2 giờ); kiểm tra `supplier_month` / `order_month_stats` có đủ dòng.
+>    - Khác kế hoạch: màn Nhân viên chọn **theo tháng** (‹ ›) thay dải Hôm nay/Tuần/Tháng/Năm vì lương tính theo tháng; lịch chấm công không có ô "nửa ngày" (chỉ Đi làm / Nghỉ có phép / Nghỉ không phép); phiếu nhập gần đây chưa có cột "đã bán sau 30 ngày".
+>    - Đợt sau: phần "khách quay lại / lâu không đến" khi ≥ 20% đơn có SĐT khách; màn Nhân viên so "giờ có người" với "giờ đông khách" khi chấm công ghi giờ vào ca.
+> 10. Còn lại: menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
 
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 

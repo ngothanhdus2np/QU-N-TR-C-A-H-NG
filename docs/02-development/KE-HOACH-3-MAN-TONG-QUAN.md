@@ -1,6 +1,7 @@
 # Kế hoạch — 3 màn Tổng quan: Mua hàng & NCC · Nhân viên · Khách hàng
 
-> **Trạng thái**: chờ user duyệt (thiết kế đã duyệt 19/10/2026)
+> **Trạng thái**: user duyệt 19/10/2026 · code xong 19/10 (chờ user xem bản xem thử rồi deploy)
+> **Khác kế hoạch:** (1) màn Nhân viên chọn theo tháng (‹ ›) thay dải nút kỳ — lương tính theo tháng; (2) chấm công không có ô "nửa ngày"; (3) giờ "vắng" = < 25% giờ đông nhất (40% đánh dấu cả 10–11h là vắng, sai với thực tế); (4) phiếu nhập gần đây chưa có cột "đã bán sau 30 ngày".
 > **Thiết kế đã duyệt**: trang thiết kế, hàng "XEM TRƯỚC · Mua hàng & NCC · Nhân viên · Khách hàng" — `MuahangV1`, `NhanvienV1`, `KhachhangV1`
 > **Thuộc**: BUSINESS-SCREEN-01 (màn 3, 4, 5 / 5). Cùng khuôn với màn Kinh doanh và Tồn kho.
 

@@ -9,6 +9,9 @@
  * - Đơn hàng / phiếu nhập MỚI GHI VÀO (nhập file KiotViet, bán POS…) → tháng của chúng vào hàng
  *   chờ tính lại; mỗi nhịp tính lại tối đa 1 tháng để không làm nặng máy.
  * - Lần chạy đầu tiên: xếp hàng 13 tháng gần nhất để có ngay lịch sử bán / nhập theo nhóm.
+ * - Mỗi lần tính lại 1 tháng cũng tính luôn 2 bảng của màn Mua hàng & NCC / Khách hàng
+ *   (`supplier_month`, `order_month_stats` — FORMULAS.md mục 16, 18). Thêm bảng mới → tăng
+ *   SUMMARY_SCHEMA_VERSION để nhịp kế tiếp tự tính lại 13 tháng.
  *
  * Dữ liệu gốc vẫn là chuẩn: mọi bảng tổng hợp ghi đè theo khóa (ngày/tháng, nhóm/mã), tính lại
  * bao nhiêu lần cũng ra cùng kết quả.
@@ -25,6 +28,7 @@ import {
   type MonthGroupRow,
   type MonthSkuRow,
 } from '../src/lib/inventoryMetrics';
+import { buildOrderMonthRow, buildSupplierMonthRows, type OrderMonthRow, type SupplierMonthRow } from '../src/lib/overviewScreens';
 import { addDaysKey } from '../src/lib/periods';
 import { dateKey } from '../src/lib/overviewMetrics';
 
@@ -41,7 +45,12 @@ export interface SummaryState {
   lastScanAt: string | null;
   /** Lần tính lại tháng gần nhất (ISO) — để màn hình ghi "số liệu tính lúc …". */
   lastComputedAt: string | null;
+  /** Phiên bản bộ bảng tổng hợp đã tính (thiếu = 1: chỉ bảng Tồn kho). */
+  schemaVersion?: number;
 }
+
+/** 1 = bảng Tồn kho (044) · 2 = thêm supplier_month + order_month_stats (045). */
+export const SUMMARY_SCHEMA_VERSION = 2;
 
 export const EMPTY_STATE: SummaryState = { lastSnapshotDay: null, pendingMonths: [], lastScanAt: null, lastComputedAt: null };
 
@@ -59,11 +68,15 @@ export interface SummaryStore {
   loadOrders(fromKey: string, toKey: string): Promise<POSOrder[]>;
   /** Phiếu nhập có ngày trong [fromKey, toKey]. */
   loadImports(fromKey: string, toKey: string): Promise<InventoryTransaction[]>;
+  /** Phiếu nhập + phiếu trả hàng nhà cung cấp (kèm NCC, tiền, trạng thái) trong [fromKey, toKey]. */
+  loadSupplierTxns(fromKey: string, toKey: string): Promise<InventoryTransaction[]>;
   /** Ngày (đơn + phiếu nhập) của các dòng ghi vào sau mốc `sinceIso`. */
   datesWrittenSince(sinceIso: string): Promise<string[]>;
   replaceDayGroup(day: string, rows: DayGroupRow[], late: boolean): Promise<void>;
   replaceMonthSku(month: string, rows: MonthSkuRow[]): Promise<void>;
   replaceMonthGroup(month: string, rows: MonthGroupWrite[]): Promise<void>;
+  replaceSupplierMonth(month: string, rows: SupplierMonthRow[]): Promise<void>;
+  replaceOrderMonth(row: OrderMonthRow): Promise<void>;
   /** Tiền tồn theo nhóm của ngày đã chụp (null = chưa chụp ngày đó). */
   dayGroupCosts(day: string): Promise<Map<string, number> | null>;
 }
@@ -105,10 +118,11 @@ export async function recomputeMonth(store: SummaryStore, month: string, todayKe
   const end = monthEndKey(month);
   // Lô nhập trong tháng cần thêm 30 ngày bán sau đó.
   const salesTo = addDaysKey(end, 30) < todayKey ? addDaysKey(end, 30) : todayKey;
-  const [products, orders, imports, open, close] = await Promise.all([
+  const [products, orders, imports, supplierTxns, open, close] = await Promise.all([
     store.loadProducts(),
     store.loadOrders(start, salesTo),
     store.loadImports(start, end),
+    store.loadSupplierTxns(start, end),
     store.dayGroupCosts(addDaysKey(start, -1)),
     end <= todayKey ? store.dayGroupCosts(end) : Promise.resolve(null),
   ]);
@@ -142,6 +156,13 @@ export async function recomputeMonth(store: SummaryStore, month: string, todayKe
     });
   }
   await store.replaceMonthGroup(month, rows);
+  // Bảng của màn Mua hàng / Khách hàng: lỗi ở đây (vd chưa chạy migration 045) không được chặn số Tồn kho.
+  try {
+    await store.replaceSupplierMonth(month, buildSupplierMonthRows(products, orders, supplierTxns, month, todayKey));
+    await store.replaceOrderMonth(buildOrderMonthRow(orders, products, month));
+  } catch (err) {
+    console.error(`[Overview] supplier/order summary ${month} failed:`, err);
+  }
 }
 
 export interface TickResult {
@@ -159,10 +180,12 @@ export async function runInventorySummaryTick(store: SummaryStore, now: Date): P
   const state: SummaryState = { ...EMPTY_STATE, ...(await store.getState()) };
   const result: TickResult = { queued: [] };
 
-  // Lần đầu: có ngay lịch sử 13 tháng; từ nay chỉ quét dòng mới.
-  if (!state.lastScanAt) {
+  // Lần đầu (hoặc vừa thêm bảng tổng hợp mới): có ngay lịch sử 13 tháng; từ nay chỉ quét dòng mới.
+  if (!state.lastScanAt || (state.schemaVersion ?? 1) < SUMMARY_SCHEMA_VERSION) {
     state.pendingMonths = mergeMonths(state.pendingMonths, lastMonths(today, 13));
-  } else {
+    state.schemaVersion = SUMMARY_SCHEMA_VERSION;
+  }
+  if (state.lastScanAt) {
     const dates = await store.datesWrittenSince(state.lastScanAt);
     const touched = monthsTouched(dates).filter(m => m <= monthOf(today));
     state.pendingMonths = mergeMonths(state.pendingMonths, touched);
@@ -281,7 +304,7 @@ export function createSupabaseSummaryStore(supabase: SupabaseClient): SummarySto
       const rows = await fetchAll<Row>((from, to) =>
         supabase
           .from('pos_orders')
-          .select('id, date, items, status, is_return, total_amount')
+          .select('id, date, items, status, is_return, total_amount, final_amount, customer_id, staff_id')
           .gte('date', fromKey)
           .lt('date', nextDay(toKey))
           .order('date', { ascending: true })
@@ -296,6 +319,9 @@ export function createSupabaseSummaryStore(supabase: SupabaseClient): SummarySto
             status: (r.status as string) || 'completed',
             isReturn: Boolean(r.is_return),
             totalAmount: num(r.total_amount),
+            finalAmount: num(r.final_amount),
+            customerId: (r.customer_id as string) || undefined,
+            staffId: (r.staff_id as string) || '',
           }) as unknown as POSOrder
       );
     },
@@ -312,6 +338,31 @@ export function createSupabaseSummaryStore(supabase: SupabaseClient): SummarySto
       );
       return rows.map(
         r => ({ id: String(r.id), date: String(r.date), type: 'Import', items: Array.isArray(r.items) ? r.items : [] }) as unknown as InventoryTransaction
+      );
+    },
+    async loadSupplierTxns(fromKey, toKey) {
+      const rows = await fetchAll<Row>((from, to) =>
+        supabase
+          .from('inventory_transactions')
+          .select('id, date, type, items, supplier_id, supplier_name, total_amount, status')
+          .in('type', ['Import', 'PurchaseReturn'])
+          .gte('date', fromKey)
+          .lt('date', nextDay(toKey))
+          .order('date', { ascending: true })
+          .range(from, to)
+      );
+      return rows.map(
+        r =>
+          ({
+            id: String(r.id),
+            date: String(r.date),
+            type: r.type as InventoryTransaction['type'],
+            items: Array.isArray(r.items) ? r.items : [],
+            supplierId: (r.supplier_id as string) || undefined,
+            supplierName: (r.supplier_name as string) || undefined,
+            totalAmount: num(r.total_amount),
+            status: (r.status as InventoryTransaction['status']) || undefined,
+          }) as unknown as InventoryTransaction
       );
     },
     async datesWrittenSince(sinceIso) {
@@ -346,6 +397,16 @@ export function createSupabaseSummaryStore(supabase: SupabaseClient): SummarySto
       if (error) throw error;
       const computedAt = new Date().toISOString();
       await insertChunks(supabase, 'inventory_month_group', rows.map(r => ({ ...r, computed_at: computedAt })));
+    },
+    async replaceSupplierMonth(month, rows) {
+      const { error } = await supabase.from('supplier_month').delete().eq('month', month);
+      if (error) throw error;
+      const computedAt = new Date().toISOString();
+      await insertChunks(supabase, 'supplier_month', rows.map(r => ({ ...r, computed_at: computedAt })));
+    },
+    async replaceOrderMonth(row) {
+      const { error } = await supabase.from('order_month_stats').upsert({ ...row, computed_at: new Date().toISOString() });
+      if (error) throw error;
     },
     async dayGroupCosts(day) {
       const { data, error } = await supabase.from('inventory_day_group').select('group_path, stock_cost').eq('day', day);

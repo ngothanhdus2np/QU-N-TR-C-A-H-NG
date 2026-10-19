@@ -40,6 +40,9 @@ const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
 const OverviewDashboard = React.lazy(() => import('./overview/OverviewDashboard'));
 const BusinessDashboard = React.lazy(() => import('./business/BusinessDashboard'));
 const InventoryDashboard = React.lazy(() => import('./inventory/InventoryDashboard'));
+const PurchaseOverview = React.lazy(() => import('./overview/PurchaseOverview'));
+const StaffOverview = React.lazy(() => import('./overview/StaffOverview'));
+const CustomerOverview = React.lazy(() => import('./overview/CustomerOverview'));
 const RevenueManager = React.lazy(() => import('./RevenueManager'));
 const ExpenseManager = React.lazy(() => import('./ExpenseManager'));
 const PayrollManager = React.lazy(() => import('./PayrollManager'));
@@ -403,6 +406,12 @@ const MainContent: React.FC<MainContentProps> = ({
         );
       case 'stock-overview':
         return <InventoryDashboard data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+      case 'purchase-overview':
+        return <PurchaseOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+      case 'staff-overview':
+        return <StaffOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+      case 'customer-overview':
+        return <CustomerOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
       case 'orders':
         return <PendingOrdersPage orders={activePosOrders} />;
       case 'customers':
