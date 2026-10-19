@@ -1435,3 +1435,38 @@ Khung cao điểm    = 5 giờ liền nhau có nhiều đơn nhất; % = đơn t
 - **Kỳ xem dùng chung** (Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh): chọn ở trang nào thì sang trang khác giữ nguyên; mặc định Tháng này; giữ trong phiên (sessionStorage `cfo:overview-period`).
 - Trang **theo kỳ**: Kinh doanh, Khách hàng, Nhân viên (lương theo tháng — mục 17), Mua hàng & NCC (trừ nợ — mục 16).
 - Trang **không theo kỳ**: Tồn kho (ảnh chụp hiện tại), Tổng quan (giữ nội dung cũ, sẽ thiết kế lại thành nơi gom số quan trọng + việc cần làm của mọi trang con).
+
+## 20. TRANG TỔNG QUAN = SỐ QUAN TRỌNG + VIỆC CẦN LÀM — thêm 2026-10-19 (bản xem thử, chờ duyệt)
+
+> **Source**: `src/lib/homeOverview.ts` — `buildDecisions`, `buildAreas`, `HOME_RULES` (test `tests/unit/homeOverview.test.ts`); màn `components/overview/OwnerOverview.tsx` (thay `OverviewDashboard` ở bố cục mới; file cũ giữ lại).
+> **Không tự tính lại**: mỗi số lấy đúng hàm của trang con để khớp nhau — Kinh doanh `buildBusinessSummary` (mục 13–14), Tồn kho `buildInventorySnapshot` (mục 15), nợ `buildSupplierDebts` (mục 16), nhập so bán ra `buildPurchaseMonths` (mục 16), lương `buildStaffMonths` (mục 17), khách `buildOrderStats` / `sumOrderStats` (mục 18).
+
+**Hàng 1 — 5 số chính** (bấm ô → mở trang con):
+| Ô | Số | Dòng phụ | Theo |
+|---|---|---|---|
+| Doanh thu | doanh thu kỳ (13.1) | thanh tiến độ + "Đạt X% mục tiêu · cần Y/ngày" (13.2); kỳ chưa có số liệu → "Số liệu bán hàng đang dừng ở dd/mm" | kỳ dùng chung |
+| Lãi gộp | lãi gộp (13.4) | biên lãi gộp; chưa đủ đơn → không hiện số | kỳ dùng chung |
+| Lãi ròng | lãi ròng tạm tính (13.4) | "Qua hòa vốn ngày dd/mm" / "Hòa vốn khi doanh thu đạt X"; chưa ghi chi phí → nút Ghi chi phí; kỳ không tròn tháng → không tính | kỳ dùng chung |
+| Tiền trong hàng | Σ tồn × giá vốn (15.2) | "Bán hết trong ~N ngày" | hiện tại |
+| Nợ nhà cung cấp | còn nợ NCC (16) | số nhà + tiền lâu chưa trả (> 90 ngày) | hiện tại |
+
+**Hàng 2 — Cần anh quyết định**: xếp đỏ → vàng → xanh; cùng mức thì số tiền ảnh hưởng lớn trước; hiện 5 việc, còn lại "Xem thêm".
+| Việc | Khi nào hiện | Mức |
+|---|---|---|
+| Thao tác chưa gửi lên máy chủ | có thao tác chờ gửi | đỏ |
+| Nợ NCC lâu chưa trả | có NCC còn nợ & > 90 ngày chưa trả | đỏ |
+| Doanh thu chậm mục tiêu | kỳ đang chạy, số liệu mới (≤ 2 ngày), có mục tiêu; doanh thu < mục tiêu × % thời gian đã qua; < 90% = đỏ, 90–100% = vàng | đỏ/vàng |
+| Mã bán chạy gãy size | "Cần nhập lại" (15.4) không rỗng — nút điền sẵn phiếu nhập | vàng |
+| Hàng chậm giữ vốn | hàng chậm ≥ 20% tiền tồn | vàng |
+| Nhập nhiều hơn bán ra | 3 tháng trọn trước tháng mốc: nhập > giá vốn bán ra quá 10% | vàng |
+| Thiếu hụt két lặp lại | ≥ 3 lần trong tháng lương gần nhất | vàng |
+| Chưa ghi / ghi ít chi phí tháng | tháng này < 3 khoản chi và đã qua ngày 5 | xanh |
+| Ít đơn có ghi người bán | < 80% đơn của kỳ có người bán | xanh |
+| Số liệu bán hàng cũ | ngày cuối có số liệu cách hôm nay > 2 ngày | xanh |
+
+**Hàng 2 — Từng mảng** (ổn / cần xem / cần xử lý / chưa đủ số):
+- Tồn kho (hiện tại): % mã đủ size ≥ 60 = ổn; 45–60 = cần xem; < 45 = cần xử lý. Dòng phụ: % đủ size · tiền hàng chậm.
+- Mua hàng & NCC: có nợ lâu chưa trả = cần xử lý; nhập > bán ra quá 10% = cần xem; còn lại ổn.
+- Nhân viên (tháng có lương & đủ số bán gần nhất): lương ≤ 5% doanh thu **và** thiếu hụt < 3 lần = ổn; còn lại cần xem.
+- Khách hàng (kỳ dùng chung): đổi trả ≤ 5% = ổn; còn lại cần xem. Dòng phụ: giá trị TB 1 đơn · % đổi trả. (Bỏ điều kiện "≥ 20% đơn có SĐT" — cửa hàng chưa lưu SĐT thường xuyên nên mảng luôn bị "cần xem".)
+- Chưa có nguồn đáng tin nên **chưa hiện**: tiền mặt / ngân hàng hiện có, khách quay lại.

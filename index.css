@@ -1345,8 +1345,8 @@ html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-panel {
 
 /* Căn thẳng hàng trên máy tính (user chốt 19/10/2026), đo ở trang Tổng quan:
    ① logo "Giày Dép Phúc Sang" cùng đường giữa với thanh trang con trên cùng (y = 34px);
-   ③ mục "Tổng quan" của menu trái thẳng mép trên hàng ô "Doanh thu hôm nay…" (y = 158px);
-   ② nút Bán hàng nằm giữa ① và ③ (khoảng trống 31px mỗi bên).
+   ③ mục "Tổng quan" của menu trái thẳng mép trắng trên của hàng 5 ô số chính (y = 176px);
+   ② nút Bán hàng nằm giữa ① và ③ (khoảng trống 40px mỗi bên).
    Đổi chiều cao thanh trên / phần đầu trang Tổng quan thì phải đo lại các số này. */
 @media (min-width: 1024px) {
   html[data-theme="hien-dai"] .app-topbar,
@@ -1366,7 +1366,7 @@ html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-panel {
   html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-sell,
   html[data-theme="hien-dai"] .app-sidebar .app-sidebar-nav,
   html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-nav {
-    margin-top: 31px;
+    margin-top: 40px;
   }
   html[data-theme="hien-dai"] .app-sidebar .app-sidebar-nav,
   html[data-theme="phuc-sang"] .app-sidebar .app-sidebar-nav {

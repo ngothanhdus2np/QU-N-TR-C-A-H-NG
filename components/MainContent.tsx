@@ -39,7 +39,8 @@ import OverviewTabs from './overview/OverviewTabs';
 import { OVERVIEW_TAB_IDS } from '../constants/navigation';
 const HelpCenter = React.lazy(() => import('./help/HelpCenter'));
 const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
-const OverviewDashboard = React.lazy(() => import('./overview/OverviewDashboard'));
+// Tổng quan mới (user chốt 19/10/2026): gom số quan trọng + việc cần làm của mọi trang con.
+const OwnerOverview = React.lazy(() => import('./overview/OwnerOverview'));
 const BusinessDashboard = React.lazy(() => import('./business/BusinessDashboard'));
 const InventoryDashboard = React.lazy(() => import('./inventory/InventoryDashboard'));
 const PurchaseOverview = React.lazy(() => import('./overview/PurchaseOverview'));
@@ -383,12 +384,10 @@ const MainContent: React.FC<MainContentProps> = ({
         case 'overview':
           // Bố cục mới dùng màn Tổng quan mới; bố cục cũ giữ nguyên màn cũ (LAYOUT-SIDEBAR-01).
           return layoutMode === 'sidebar' ? (
-            <OverviewDashboard
+            <OwnerOverview
               data={activeData}
               isLoading={!isDataReady}
-              alerts={alerts}
               offlinePendingCount={offlinePendingCount}
-              onDrainOfflineQueue={onDrainOfflineQueue}
               onNavigate={setActiveTab}
             />
           ) : (
