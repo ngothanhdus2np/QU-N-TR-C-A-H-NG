@@ -1,6 +1,7 @@
 # Kế hoạch — Phong cách mới "Soft UI": vỏ app + trang Tổng quan gom việc cần làm
 
-> **Trạng thái**: thiết kế user duyệt 19/10/2026 · kế hoạch chờ user duyệt
+> **Trạng thái**: ⚠️ **ĐÃ THAY THẾ (20/10/2026)** — user chọn áp Soft UI lên bố cục cũ (không dựng lại vỏ cột biểu tượng). Bản đang dùng: theme `soft-ui` trong `index.css` (khối "KHUNG NỔI"), `components/overview/OwnerOverview.tsx`, xem HISTORY.md 2026-10-20 và FORMULAS.md §20. File này giữ để tham khảo.
+> *(trạng thái cũ: thiết kế user duyệt 19/10/2026 · kế hoạch chờ user duyệt)*
 > **Thiết kế đã duyệt**: trang thiết kế, hàng "XEM TRƯỚC · Phong cách mới Soft UI" — `SoftTongquan` (web), `SoftTongquanMobile` (điện thoại)
 > **Phạm vi**: chỉ "Bố cục mới" (sidebar). "Bố cục cũ" giữ nguyên. Không đổi dữ liệu, không đổi cách tính.
 

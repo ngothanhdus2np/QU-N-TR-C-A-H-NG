@@ -7,6 +7,15 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [x] 🟡 SOFT-UI-01 — Phong cách Soft UI + Tổng quan mới + bố cục mới mặc định *(code xong 2026-10-20, đã gộp `main`; chờ user chạy DEPLOY-LEN-IMAC.command để lên app thật)*
+
+> Chi tiết: HISTORY.md 2026-10-20, FORMULAS.md §20. Việc còn lại sau khi lên app thật:
+> - [ ] User xem trên app thật, sửa chỗ lệch (đặc biệt: trang bảng rộng với menu trái; bảng icon cạnh chuông ở bố cục cũ).
+> - [ ] Làm thêm phong cách thứ 2 (kính mờ kiểu Apple — user sẽ làm khi rảnh): thêm theme mới vào `APP_THEMES` + id vào `SIDEBAR_STYLE_IDS` (constants/themes.ts) + khối CSS riêng theo `html[data-theme="..."]`.
+> - [ ] Dọn CSS: các khối `html[data-theme="hien-dai"]` trong index.css không còn được dùng (bộ màu đã bỏ).
+> - [ ] Ẩn mục menu "Bán online" (user dự định, chưa làm); khung "30 ngày tới" (scheduled tasks); importer KiotViet xuất–nhập–tồn.
+> - [ ] Việc của user: nhập file KiotViet từ 11/07 đến nay; ghi đủ chi phí tháng — để ô Lãi gộp / Lãi ròng có số.
+
 ### [ ] 🖥️ KHI Ở GẦN IMAC — Cài "người nhận lệnh" để deploy từ điện thoại (DEPLOY-PHONE-01) · ~10 phút
 
 > **Agent đọc file này đầu ca: nhắc user việc này nếu user đang ngồi trước iMac hoặc hỏi về deploy.**
