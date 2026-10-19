@@ -1155,7 +1155,8 @@ ngày so sánh     = hôm nay                      (tháng hiện tại)
 doanh thu tháng  = Σ doanh thu ngày 1 … ngày so sánh
 ```
 
-- Tháng mặc định khi mở màn: tháng này; nếu tháng này chưa có đồng nào thì tháng có dữ liệu gần nhất. Dữ liệu cũ hơn 2 ngày → hiện dải nhắc "nhập file KiotViet".
+- Chọn kỳ bằng dải nút **Hôm nay · Tuần này (Thứ Hai–Chủ nhật) · Tháng này · Năm nay · Tùy chỉnh**; "Tùy chỉnh" mở popup chọn nhanh cũ (hôm qua, tuần/tháng/quý/năm trước, âm lịch…) và lịch "Chọn từ ngày – đến ngày". Bấm cột biểu đồ 12 tháng = kỳ tùy chỉnh.
+- Kỳ mặc định khi mở màn: **luôn là tháng này** (kể cả khi chưa có số liệu). Dữ liệu cũ hơn 2 ngày → hiện dải nhắc "nhập file KiotViet"; nếu kỳ đang xem nằm sau ngày có số liệu cuối cùng, dải nhắc có thêm nút "Xem tháng M/YYYY" (tháng gần nhất có số liệu).
 
 ### 13.2 Mục tiêu tháng
 
@@ -1237,7 +1238,7 @@ nợ NCC          = Σ theo từng NCC (nhập + điều chỉnh − trả − c
 ## 14. KỲ XEM & ÂM LỊCH (BUSINESS-PERIOD-01, LUNAR-01) — thêm 2026-10-18
 
 > Source: `src/lib/periods.ts` (`classifyPeriod`, `shiftPeriod`, `comparePeriodsOf`, `monthsOfPeriod`), `src/lib/lunarCalendar.ts`, `src/lib/businessMetrics.ts` → `buildBusinessSummary({ period, … })`. Test: `tests/unit/businessMetrics.test.ts`, `tests/unit/lunarCalendar.test.ts`.
-> Mục 13 vẫn đúng cho kỳ **tháng**; mục này mở rộng ra mọi kỳ. Màn Kinh doanh chọn kỳ bằng **popup chọn ngày giống trang Báo cáo** (`TimeFilter`, `layout="inline"`) + nút **‹ ›** lùi/tiến một kỳ.
+> Mục 13 vẫn đúng cho kỳ **tháng**; mục này mở rộng ra mọi kỳ. Màn Kinh doanh chọn kỳ bằng dải nút **Hôm nay · Tuần này · Tháng này · Năm nay · Tùy chỉnh** (nút "Tùy chỉnh" = popup chọn ngày giống trang Báo cáo, `TimeFilter` với `customTrigger`). Từ 19/10/2026 đã bỏ nút ‹ ›.
 
 ### 14.1 Âm lịch Việt Nam
 
@@ -1257,7 +1258,7 @@ từ = mùng 1 âm, đến = cuối tháng âm        → Tháng âm
 từ = Tết, đến = trước Tết năm sau          → Năm âm
 còn lại                                    → Khoảng tự chọn
 ```
-Kỳ đang chạy (đến ngày = hôm nay) cũng được nhận ra, vd 01/10 – 18/10 = Tháng 10. Nút ‹ › lùi/tiến đúng một kỳ cùng loại (tự chọn: lùi/tiến bằng độ dài khoảng); không tiến quá hôm nay.
+Kỳ đang chạy (đến ngày = hôm nay) cũng được nhận ra, vd 01/10 – 18/10 = Tháng 10. `shiftPeriod` (lùi/tiến đúng một kỳ cùng loại, không tiến quá hôm nay) vẫn còn trong code nhưng màn hiện không dùng.
 
 ### 14.3 Ngày cuối được tính
 

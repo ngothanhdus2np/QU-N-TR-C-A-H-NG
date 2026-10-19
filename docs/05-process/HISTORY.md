@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-19
+- Màn Kinh doanh: thay cụm chọn ngày (‹ › + nút kỳ + ô ngày) bằng dải nút Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh; mặc định luôn là tháng này, dải nhắc có nút "Xem tháng gần nhất có số liệu"; TimeFilter thêm chế độ một nút `customTrigger` (trang khác không đổi) và popup không còn thò khỏi mép dưới màn hình điện thoại
+- Files: components/business/BusinessDashboard.tsx, components/TimeFilter.tsx, docs/business-knowledge/FORMULAS.md
 - Màn Kinh doanh: bỏ nút "Mục tiêu tháng" ở góc trên; dòng dưới doanh thu luôn có link "Đặt mục tiêu riêng" (mặc định = cả tháng năm trước) hoặc "Sửa mục tiêu" (hiện +X% so với năm trước)
 - Popup mục tiêu: nhập theo % tăng so với cùng tháng năm trước (nút nhanh 0–20%, ô % và ô số triệu tự đổi theo nhau); ẩn ô biên lãi gộp sau "+ Thêm mục tiêu biên lãi"; nút xóa đổi thành "Về mặc định (bằng năm ngoái)"
 - Files: components/business/BusinessDashboard.tsx, docs/business-knowledge/FORMULAS.md

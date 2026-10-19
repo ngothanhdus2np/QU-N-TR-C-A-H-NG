@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Check,
-  ChevronLeft,
   ChevronRight,
   Clock,
   CloudUpload,
@@ -29,7 +28,7 @@ import {
   latestRevenueDayKey,
   parseMonthKey,
 } from '../../src/lib/businessMetrics';
-import { addDaysKey, classifyPeriod, monthPeriod, shiftPeriod } from '../../src/lib/periods';
+import { addDaysKey, classifyPeriod, dayPeriod, monthPeriod, weekPeriod, yearPeriod } from '../../src/lib/periods';
 import TimeFilter from '../TimeFilter';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService, getAuthHeaders } from '../../services/apiService';
 import { Modal } from '../shared/ui/Modal';
@@ -97,7 +96,6 @@ const pct = (value: number | null, digits = 1, signed = false) =>
     ? '—'
     : `${signed && value > 0 ? '+' : ''}${value.toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`;
 const dmy = (key: string) => (key ? `${key.slice(8, 10)}/${key.slice(5, 7)}/${key.slice(0, 4)}` : '');
-const WEEKDAY = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 
 /* ---------- khung ---------- */
 
@@ -184,17 +182,22 @@ const BusinessDashboard: React.FC<Props> = ({
 
   const todayKey = dateKey(now);
 
-  /* ---- Kỳ mặc định: tháng này nếu đã có số; không thì tháng có dữ liệu gần nhất ---- */
+  /* ---- Kỳ mặc định: luôn là tháng này (chưa có số thì banner mời xem tháng gần nhất có số liệu) ---- */
   const latestDay = useMemo(
     () => latestRevenueDayKey(buildDailyRevenueIndex(revenueRecords), loadedOrders),
     [revenueRecords, loadedOrders]
   );
-  const autoMonth = useMemo(() => {
-    const base = latestDay && latestDay.slice(0, 7) < todayKey.slice(0, 7) ? latestDay : todayKey;
-    return monthPeriod(Number(base.slice(0, 4)), Number(base.slice(5, 7)));
-  }, [latestDay, todayKey]);
+  const quick = useMemo(() => {
+    const y = Number(todayKey.slice(0, 4));
+    return {
+      today: dayPeriod(todayKey, todayKey),
+      week: weekPeriod(todayKey),
+      month: monthPeriod(y, Number(todayKey.slice(5, 7))),
+      year: yearPeriod(y),
+    };
+  }, [todayKey]);
 
-  /* ---- Kỳ đang xem: popup chọn ngày (giống trang Báo cáo) + nút ‹ › ---- */
+  /* ---- Kỳ đang xem: dải nút Hôm nay / Tuần này / Tháng này / Năm nay + Tùy chỉnh (popup chọn ngày cũ) ---- */
   const [range, setRange] = useState<DiagnosisRange>('custom');
   const [rangeStart, setRangeStart] = useState('');
   const [rangeEnd, setRangeEnd] = useState('');
@@ -204,8 +207,8 @@ const BusinessDashboard: React.FC<Props> = ({
     setRangeEnd(end);
   };
   const period = useMemo(
-    () => (rangeStart && rangeEnd ? classifyPeriod(rangeStart, rangeEnd, todayKey) : autoMonth),
-    [rangeStart, rangeEnd, todayKey, autoMonth]
+    () => (rangeStart && rangeEnd ? classifyPeriod(rangeStart, rangeEnd, todayKey) : quick.month),
+    [rangeStart, rangeEnd, todayKey, quick]
   );
 
   /* ---- Đơn của kỳ: có sẵn (60 ngày gần nhất) hoặc tải riêng. Kỳ 1 ngày lấy thêm 7 ngày trước để so theo giờ. ---- */
@@ -358,18 +361,29 @@ const BusinessDashboard: React.FC<Props> = ({
   })();
   const savedGrowthPct =
     summary.targetSource === 'saved' && summary.target && lyFull ? (summary.target.revenue / lyFull - 1) * 100 : null;
-  const subtitle = !summary.cutoff
-    ? 'Kỳ này chưa bắt đầu'
+  const rangeText = ['day', 'week', 'custom'].includes(period.kind)
+    ? ''
+    : `${dmy(period.start).slice(0, 5)} – ${dmy(period.end)}`;
+  const periodHasNoData = Boolean(latestDay && latestDay < period.start);
+  const statusText = !summary.cutoff || periodHasNoData
+    ? 'chưa có số liệu bán hàng'
     : summary.isCurrent && summary.cutoff === todayKey
-      ? `${WEEKDAY[now.getDay()]}, ${now.getDate()}/${now.getMonth() + 1} · đã qua ${summary.elapsedDays}/${summary.totalDays} ngày của kỳ`
+      ? `đã qua ${summary.elapsedDays}/${summary.totalDays} ngày`
       : summary.cutoff < period.end
-        ? `Số liệu đến ngày ${dmy(summary.cutoff)} (ngày cuối có dữ liệu)`
-        : `Từ ${dmy(period.start)} đến ${dmy(period.end)}`;
-  const shiftTo = (dir: -1 | 1) => {
-    const next = shiftPeriod(period, dir, todayKey);
-    if (next) pickRange(next.start, next.end);
-  };
-  const canNext = Boolean(shiftPeriod(period, 1, todayKey));
+        ? `số liệu đến ${dmy(summary.cutoff)}`
+        : '';
+  const quickKey = (Object.keys(quick) as (keyof typeof quick)[]).find(
+    k => quick[k].start === period.start && quick[k].end === period.end
+  );
+  const QUICK_BUTTONS: { key: keyof typeof quick; label: string }[] = [
+    { key: 'today', label: 'Hôm nay' },
+    { key: 'week', label: 'Tuần này' },
+    { key: 'month', label: 'Tháng này' },
+    { key: 'year', label: 'Năm nay' },
+  ];
+  const segBtn =
+    'flex h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-0.5 text-[11px] font-semibold tracking-tight transition min-[380px]:text-[12px] min-[400px]:text-[13px] sm:px-4 sm:text-sm sm:tracking-normal';
+  const latestMonth = latestDay ? monthPeriod(Number(latestDay.slice(0, 4)), Number(latestDay.slice(5, 7))) : null;
 
   return (
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
@@ -379,21 +393,34 @@ const BusinessDashboard: React.FC<Props> = ({
           <div className="min-w-0">
             <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Kinh doanh</h1>
             <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
-              {subtitle}
+              <strong className="font-semibold" style={{ color: C.navy }}>
+                {period.label}
+              </strong>
+              {[rangeText, statusText].filter(Boolean).map(t => ` · ${t}`).join('')}
             </p>
           </div>
-          <div className="flex max-w-full flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => shiftTo(-1)}
-              aria-label="Kỳ trước"
-              title="Kỳ trước"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-slate-50"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
+          <div
+            role="group"
+            aria-label="Chọn kỳ xem"
+            className="grid w-full grid-cols-5 gap-0.5 rounded-full bg-white p-1 sm:w-auto sm:gap-1"
+            style={{ boxShadow: '0 1px 2px rgba(20,27,52,.05)' }}
+          >
+            {QUICK_BUTTONS.map(b => {
+              const active = quickKey === b.key;
+              return (
+                <button
+                  key={b.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => pickRange(quick[b.key].start, quick[b.key].end)}
+                  className={`${segBtn} ${active ? '' : 'hover:bg-slate-100'}`}
+                  style={active ? { background: C.navy, color: '#FFFFFF' } : { color: C.text2 }}
+                >
+                  <span className="truncate">{b.label}</span>
+                </button>
+              );
+            })}
             <TimeFilter
-              layout="inline"
               variant="range"
               diagnosisRange={range}
               setDiagnosisRange={setRange}
@@ -402,18 +429,13 @@ const BusinessDashboard: React.FC<Props> = ({
               diagEndDate={rangeEnd || period.end}
               setDiagEndDate={setRangeEnd}
               confirmLabel="Xem"
-              labelOverride={period.label}
+              customTrigger={{
+                label: 'Tùy chỉnh',
+                active: !quickKey,
+                className: `${segBtn} w-full ${quickKey ? 'hover:bg-slate-100' : ''}`,
+                style: quickKey ? { color: C.text2 } : { background: C.navy, color: '#FFFFFF' },
+              }}
             />
-            <button
-              type="button"
-              onClick={() => shiftTo(1)}
-              disabled={!canNext}
-              aria-label="Kỳ sau"
-              title="Kỳ sau"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white hover:bg-slate-50 disabled:opacity-30"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
           </div>
         </div>
 
@@ -428,6 +450,16 @@ const BusinessDashboard: React.FC<Props> = ({
             <span className="min-w-[200px] flex-1">
               Dữ liệu bán hàng mới nhất đến ngày <strong>{dmy(latestDay)}</strong>. Nhập file từ KiotViet để có số mới.
             </span>
+            {periodHasNoData && latestMonth && (
+              <button
+                type="button"
+                onClick={() => pickRange(latestMonth.start, latestMonth.end)}
+                className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white"
+                style={{ background: C.amberText }}
+              >
+                Xem {latestMonth.label.toLowerCase()}
+              </button>
+            )}
             <button
               type="button"
               onClick={() => onNavigate('store-revenue')}

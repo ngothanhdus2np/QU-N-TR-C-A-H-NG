@@ -17,6 +17,12 @@ interface TimeFilterProps {
   layout?: 'stack' | 'inline';
   /** Chữ hiện trên nút chọn nhanh, thay cho tên preset (vd khi trang tự lùi/tiến kỳ). */
   labelOverride?: string;
+  /**
+   * Chỉ hiện MỘT nút (vd "Tùy chỉnh" trong dải nút của Màn Kinh doanh) thay cho 2 nút mặc định.
+   * Bấm mở popup chọn nhanh; cuối popup có dòng "Chọn từ ngày – đến ngày" mở lịch.
+   * Không truyền prop này → giữ nguyên giao diện cũ (các trang khác không đổi).
+   */
+  customTrigger?: { label: string; className: string; style?: React.CSSProperties; active?: boolean };
 }
 
 type PickerMode = 'week' | 'month' | 'quarter' | 'year';
@@ -127,6 +133,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   transformRange,
   layout = 'stack',
   labelOverride,
+  customTrigger,
 }) => {
   const today = useMemo(() => new Date(), []);
   const [isOpen, setIsOpen] = useState(false);
@@ -145,6 +152,8 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   const quickButtonRef = useRef<HTMLButtonElement>(null);
   const [rangePopupPosition, setRangePopupPosition] = useState({ top: 16, left: 16 });
   const [quickPopupPosition, setQuickPopupPosition] = useState({ top: 16, left: 16 });
+  // Popup không được thò xuống dưới mép màn hình (điện thoại): giới hạn chiều cao theo chỗ còn lại.
+  const maxHeightFrom = (top: number) => (typeof window === 'undefined' ? undefined : Math.max(240, window.innerHeight - top - 16));
 
   const currentRange = useMemo(() => {
     const resolved =
@@ -250,7 +259,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   }, [isOpen, isQuickOpen]);
 
   const positionRangePopup = useCallback(() => {
-    const rect = buttonRef.current?.getBoundingClientRect();
+    const rect = (buttonRef.current ?? quickButtonRef.current)?.getBoundingClientRect();
     if (!rect || typeof window === 'undefined') return;
 
     const popupWidth = Math.min(580, window.innerWidth - 32);
@@ -627,7 +636,32 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   );
 
   return (
-    <div ref={rootRef} className={layout === 'inline' ? 'relative flex flex-wrap items-center gap-2' : 'relative flex w-full flex-col gap-2'}>
+    <div
+      ref={rootRef}
+      className={
+        customTrigger
+          ? 'relative flex min-w-0'
+          : layout === 'inline'
+            ? 'relative flex flex-wrap items-center gap-2'
+            : 'relative flex w-full flex-col gap-2'
+      }
+    >
+      {customTrigger ? (
+        <button
+          ref={quickButtonRef}
+          type="button"
+          onClick={openQuickPicker}
+          aria-haspopup="dialog"
+          aria-expanded={isQuickOpen}
+          aria-pressed={customTrigger.active}
+          className={customTrigger.className}
+          style={customTrigger.style}
+        >
+          <span className="min-w-0 truncate">{customTrigger.label}</span>
+          <ChevronDown className="hidden h-3.5 w-3.5 shrink-0 opacity-70 sm:block" />
+        </button>
+      ) : (
+      <>
       <button
         ref={quickButtonRef}
         type="button"
@@ -659,11 +693,13 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
         <span className="min-w-0 truncate">{displayLabel}</span>
         <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" />
       </button>
+      </>
+      )}
 
       {isQuickOpen && (
         <div
           className="fixed z-modal max-h-[calc(100vh-32px)] w-[min(700px,calc(100vw-32px))] overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-2xl"
-          style={{ top: quickPopupPosition.top, left: quickPopupPosition.left }}
+          style={{ top: quickPopupPosition.top, left: quickPopupPosition.left, maxHeight: maxHeightFrom(quickPopupPosition.top) }}
         >
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-5 sm:gap-6">
             {quickGroups.map(group => (
@@ -698,6 +734,18 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
               </div>
             ))}
           </div>
+          {customTrigger && (
+            <div className="mt-4 flex justify-end border-t border-slate-100 pt-3">
+              <button
+                type="button"
+                onClick={openPicker}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:border-blue-300 hover:text-blue-600"
+              >
+                <Calendar className="h-4 w-4" aria-hidden="true" />
+                Chọn từ ngày – đến ngày
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -800,7 +848,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
       {isOpen && variant === 'range' && (
         <div
           className="fixed z-modal max-h-[calc(100vh-32px)] w-[min(580px,calc(100vw-32px))] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
-          style={{ top: rangePopupPosition.top, left: rangePopupPosition.left }}
+          style={{ top: rangePopupPosition.top, left: rangePopupPosition.left, maxHeight: maxHeightFrom(rangePopupPosition.top) }}
         >
           <div className="px-4 py-3 text-xs text-slate-500">
             Từ ngày: <span className="font-normal text-slate-900">{formatDisplayDate(draftStart || toDateString(today))}</span>
