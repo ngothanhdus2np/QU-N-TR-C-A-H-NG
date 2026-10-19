@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-19
+- Màn Kinh doanh: bỏ nút "Mục tiêu tháng" ở góc trên; dòng dưới doanh thu luôn có link "Đặt mục tiêu riêng" (mặc định = cả tháng năm trước) hoặc "Sửa mục tiêu" (hiện +X% so với năm trước)
+- Popup mục tiêu: nhập theo % tăng so với cùng tháng năm trước (nút nhanh 0–20%, ô % và ô số triệu tự đổi theo nhau); ẩn ô biên lãi gộp sau "+ Thêm mục tiêu biên lãi"; nút xóa đổi thành "Về mặc định (bằng năm ngoái)"
+- Files: components/business/BusinessDashboard.tsx, docs/business-knowledge/FORMULAS.md
+
 ### 2026-10-18 (đêm)
 - Màn Kinh doanh: sắp lại cho các ô thẳng hàng khi nội dung dài — Doanh thu chiếm trọn hàng; Lãi gộp / Lãi ròng / Hòa vốn chia 3 cột cao bằng nhau; 2 hàng biểu đồ thành lưới 2 cột cao bằng nhau; 3 số so sánh chung 1 dòng chú thích "cùng khoảng ngày", nhãn 1 dòng ("Từ đầu năm"); tách "Nhóm hàng kéo biên lãi xuống" + cảnh báo không khớp mã thành ô riêng dạng bảng cột thẳng
 - Files: components/business/BusinessDashboard.tsx

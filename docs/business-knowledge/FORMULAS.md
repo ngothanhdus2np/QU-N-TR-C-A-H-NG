@@ -1161,7 +1161,14 @@ doanh thu tháng  = Σ doanh thu ngày 1 … ngày so sánh
 
 Lưu ở `system_configs` key `monthly_targets` = `{ "YYYY-MM": { revenue, grossMarginPct? } }` (không cần bảng mới). Mỗi lần lưu ghi `audit_logs` (`table_name = system_configs`, `record_id = monthly_targets`).
 
-**Mục tiêu mặc định (chưa đặt riêng):** mục tiêu doanh thu = **doanh thu cả tháng cùng kỳ năm trước** (`targetSource = 'last-year'`), không có mục tiêu biên lãi. Năm trước không có dữ liệu → không có mục tiêu. Màn ghi rõ "Mục tiêu tạm = cả tháng M/YYYY"; hộp đặt mục tiêu điền sẵn con số này.
+**Mục tiêu mặc định (chưa đặt riêng):** mục tiêu doanh thu = **doanh thu cả tháng cùng kỳ năm trước** (`targetSource = 'last-year'`), không có mục tiêu biên lãi. Năm trước không có dữ liệu → không có mục tiêu. Màn ghi rõ "Mục tiêu = cả tháng M/YYYY · Đặt mục tiêu riêng".
+
+**Mục tiêu riêng (đặt tay):** nhập theo **% tăng so với cùng tháng năm trước** (nút nhanh 0/+5/+10/+15/+20%, gõ được số âm) hoặc gõ thẳng số triệu — hai ô tự đổi theo nhau:
+```
+doanh thu mục tiêu = doanh thu cả tháng cùng kỳ năm trước × (1 + % tăng / 100)
+% tăng             = (doanh thu mục tiêu / doanh thu cả tháng cùng kỳ năm trước − 1) × 100
+```
+Vẫn lưu **số tiền** (`monthly_targets[YYYY-MM].revenue`), không lưu %. Màn hiện "Mục tiêu riêng: +X% so với tháng M/YYYY · Sửa mục tiêu" (X tính lại từ số tiền đã lưu). Nút "Về mặc định (bằng năm ngoái)" xóa mục tiêu riêng của tháng. Ô biên lãi gộp mong muốn ẩn sau "+ Thêm mục tiêu biên lãi" (mở sẵn nếu tháng đó đã đặt).
 
 ```
 tiến độ doanh thu = doanh thu tháng / mục tiêu

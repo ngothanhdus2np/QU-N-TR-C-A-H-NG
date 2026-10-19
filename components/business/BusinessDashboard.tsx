@@ -9,7 +9,6 @@ import {
   Info,
   LayoutGrid,
   Sparkles,
-  Target,
 } from 'lucide-react';
 import type { AppAlert, AppData, DiagnosisRange, MonthlyTargets, POSOrder } from '../../types';
 import {
@@ -352,6 +351,13 @@ const BusinessDashboard: React.FC<Props> = ({
 
   const stale = latestDay && latestDay < dateKey(addDays(now, -2));
   const isMonth = period.kind === 'month';
+  const lyMonthLabel = `tháng ${Number(period.start.slice(5, 7))}/${Number(period.start.slice(0, 4)) - 1}`;
+  const lyFull = (() => {
+    const ly = summary.compares.find(c => c.key === 'ly');
+    return isMonth && ly?.hasData && ly.full > 0 ? ly.full : null;
+  })();
+  const savedGrowthPct =
+    summary.targetSource === 'saved' && summary.target && lyFull ? (summary.target.revenue / lyFull - 1) * 100 : null;
   const subtitle = !summary.cutoff
     ? 'Kỳ này chưa bắt đầu'
     : summary.isCurrent && summary.cutoff === todayKey
@@ -408,17 +414,6 @@ const BusinessDashboard: React.FC<Props> = ({
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
-            {isMonth && (
-              <button
-                type="button"
-                onClick={() => setTargetOpen(true)}
-                className="flex h-11 items-center gap-2 rounded-full bg-white px-[18px] text-sm font-medium"
-                style={{ color: C.navy }}
-              >
-                <Target className="h-[18px] w-[18px]" aria-hidden="true" />
-                Mục tiêu tháng
-              </button>
-            )}
           </div>
         </div>
 
@@ -460,7 +455,7 @@ const BusinessDashboard: React.FC<Props> = ({
                 </p>
                 {summary.targetSource === 'last-year' && (
                   <p className="m-0 mt-1.5 text-[12.5px]" style={{ color: C.muted }}>
-                    Mục tiêu tạm = cả kỳ {summary.compares.find(c => c.key === 'ly')?.label.replace('Cùng kỳ ', 'năm ') ?? 'năm trước'}.{' '}
+                    Mục tiêu = cả {isMonth ? lyMonthLabel : summary.compares.find(c => c.key === 'ly')?.label.replace('Cùng kỳ ', 'kỳ năm ') ?? 'kỳ năm trước'}.{' '}
                     {isMonth && (
                       <button
                         type="button"
@@ -471,6 +466,21 @@ const BusinessDashboard: React.FC<Props> = ({
                         Đặt mục tiêu riêng
                       </button>
                     )}
+                  </p>
+                )}
+                {summary.targetSource === 'saved' && isMonth && (
+                  <p className="m-0 mt-1.5 text-[12.5px]" style={{ color: C.muted }}>
+                    {savedGrowthPct !== null
+                      ? `Mục tiêu riêng: ${fmtGrowth(savedGrowthPct)} so với ${lyMonthLabel}. `
+                      : 'Mục tiêu riêng đã đặt. '}
+                    <button
+                      type="button"
+                      onClick={() => setTargetOpen(true)}
+                      className="font-semibold underline underline-offset-2"
+                      style={{ color: C.periText }}
+                    >
+                      Sửa mục tiêu
+                    </button>
                   </p>
                 )}
                 {summary.targetSource === 'mixed' && (
@@ -1086,10 +1096,8 @@ const BusinessDashboard: React.FC<Props> = ({
         onClose={() => setTargetOpen(false)}
         monthKey={period.start.slice(0, 7)}
         targets={targets}
-        suggestion={(() => {
-          const ly = summary.compares.find(c => c.key === 'ly');
-          return isMonth && ly?.hasData ? ly.full : null;
-        })()}
+        suggestion={lyFull}
+        suggestionLabel={lyMonthLabel}
         onSave={next => {
           onUpdateTargets(next);
           setTargetOpen(false);
@@ -1532,30 +1540,64 @@ const AiInsightBox: React.FC<{ periodLabel: string; disabled: boolean; contextDa
 
 /* ---------- Hộp đặt mục tiêu ---------- */
 
+/** "+10%", "−5%", "0%" — làm tròn 1 số lẻ. */
+const fmtGrowth = (value: number) => {
+  const r = Math.round(value * 10) / 10;
+  const text = Math.abs(r).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
+  return r > 0 ? `+${text}%` : r < 0 ? `−${text}%` : '0%';
+};
+
+const GROWTH_PRESETS = [0, 5, 10, 15, 20];
+
 const TargetDialog: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   monthKey: string;
   targets: MonthlyTargets;
+  /** Doanh thu cả tháng cùng kỳ năm trước (đồng) — mục tiêu mặc định. */
   suggestion: number | null;
+  suggestionLabel: string;
   onSave: (next: MonthlyTargets) => void;
-}> = ({ isOpen, onClose, monthKey, targets, suggestion, onSave }) => {
+}> = ({ isOpen, onClose, monthKey, targets, suggestion, suggestionLabel, onSave }) => {
   const { year, month } = parseMonthKey(monthKey);
   const existing = targets[monthKey];
   const [revenue, setRevenue] = useState('');
+  const [growth, setGrowth] = useState('');
   const [margin, setMargin] = useState('');
+  const [showMargin, setShowMargin] = useState(false);
+
+  const toText = (value: number) => String(Math.round(value * 10) / 10).replace('.', ',');
+  const parse = (text: string) => Number(text.replace(/\s/g, '').replace('−', '-').replace('%', '').replace(',', '.'));
+  const revenueFromGrowth = (g: number) => (suggestion ? (suggestion * (1 + g / 100)) / 1_000_000 : 0);
+
   useEffect(() => {
     if (!isOpen) return;
-    // Chưa đặt riêng → điền sẵn bằng cùng kỳ năm ngoái (đúng mục tiêu tạm đang dùng trên màn).
+    // Chưa đặt riêng → điền sẵn bằng cùng kỳ năm ngoái (0%), đúng mục tiêu mặc định đang dùng trên màn.
     const base = existing?.revenue ?? suggestion ?? 0;
-    setRevenue(base > 0 ? String(Math.round(base / 100_000) / 10).replace('.', ',') : '');
-    setMargin(existing?.grossMarginPct ? String(existing.grossMarginPct).replace('.', ',') : '');
+    setRevenue(base > 0 ? toText(base / 1_000_000) : '');
+    setGrowth(suggestion && base > 0 ? toText((base / suggestion - 1) * 100) : '');
+    setMargin(existing?.grossMarginPct ? toText(existing.grossMarginPct) : '');
+    setShowMargin(Boolean(existing?.grossMarginPct));
   }, [isOpen, existing, suggestion]);
 
-  const parse = (text: string) => Number(text.replace(/\s/g, '').replace(',', '.'));
+  const onGrowthChange = (text: string) => {
+    setGrowth(text);
+    const g = parse(text);
+    if (text.trim() !== '' && Number.isFinite(g) && revenueFromGrowth(g) > 0) setRevenue(toText(revenueFromGrowth(g)));
+  };
+  const onRevenueChange = (text: string) => {
+    setRevenue(text);
+    const r = parse(text);
+    if (suggestion && text.trim() !== '' && Number.isFinite(r) && r > 0) setGrowth(toText(((r * 1_000_000) / suggestion - 1) * 100));
+  };
+
   const revenueValue = parse(revenue);
   const marginValue = parse(margin);
-  const valid = revenue.trim() !== '' && Number.isFinite(revenueValue) && revenueValue > 0 &&
+  const growthValue = parse(growth);
+  const valid =
+    revenue.trim() !== '' &&
+    Number.isFinite(revenueValue) &&
+    revenueValue > 0 &&
     (margin.trim() === '' || (Number.isFinite(marginValue) && marginValue > 0 && marginValue < 100));
 
   return (
@@ -1574,32 +1616,76 @@ const TargetDialog: React.FC<{
           });
         }}
       >
+        {suggestion !== null && (
+          <div className="flex flex-col gap-2 text-sm font-medium text-slate-800">
+            <label htmlFor="kd-growth">Tăng so với {suggestionLabel}</label>
+            <div className="grid grid-cols-5 gap-1.5">
+              {GROWTH_PRESETS.map(g => {
+                const active = growth.trim() !== '' && Number.isFinite(growthValue) && Math.abs(growthValue - g) < 0.05;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => onGrowthChange(String(g))}
+                    aria-pressed={active}
+                    className="h-10 rounded-full px-1 text-[13px] font-semibold"
+                    style={active ? { background: C.navy, color: '#FFFFFF' } : { background: C.track, color: C.navy }}
+                  >
+                    {g === 0 ? '0%' : `+${g}%`}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                id="kd-growth"
+                inputMode="decimal"
+                value={growth}
+                onChange={e => onGrowthChange(e.target.value)}
+                placeholder="vd 12"
+                className="h-11 w-28 rounded-xl border border-slate-300 px-3 text-base font-normal"
+              />
+              <span className="text-sm font-normal text-slate-500">% (gõ số âm nếu muốn thấp hơn năm ngoái)</span>
+            </div>
+          </div>
+        )}
         <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-800">
           Doanh thu mục tiêu (triệu đồng)
           <input
             inputMode="decimal"
             value={revenue}
-            onChange={e => setRevenue(e.target.value)}
+            onChange={e => onRevenueChange(e.target.value)}
             placeholder="vd 320"
             className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal"
-            autoFocus
+            autoFocus={suggestion === null}
           />
           {suggestion !== null && (
             <span className="text-xs font-normal text-slate-500">
-              Cùng tháng năm ngoái bán được {trUnit(suggestion)}.
+              {suggestionLabel.charAt(0).toUpperCase() + suggestionLabel.slice(1)} bán được {trUnit(suggestion)}.
             </span>
           )}
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-800">
-          Biên lãi gộp mong muốn (%) — không bắt buộc
-          <input
-            inputMode="decimal"
-            value={margin}
-            onChange={e => setMargin(e.target.value)}
-            placeholder="vd 40"
-            className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal"
-          />
-        </label>
+        {showMargin ? (
+          <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-800">
+            Biên lãi gộp mong muốn (%) — không bắt buộc
+            <input
+              inputMode="decimal"
+              value={margin}
+              onChange={e => setMargin(e.target.value)}
+              placeholder="vd 40"
+              className="h-11 rounded-xl border border-slate-300 px-3 text-base font-normal"
+            />
+          </label>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowMargin(true)}
+            className="self-start text-[13px] font-medium underline underline-offset-2"
+            style={{ color: C.muted }}
+          >
+            + Thêm mục tiêu biên lãi
+          </button>
+        )}
         <div className="flex flex-wrap justify-between gap-2 pt-1">
           {existing ? (
             <button
@@ -1611,7 +1697,7 @@ const TargetDialog: React.FC<{
               }}
               className="h-11 rounded-full px-4 text-sm font-medium text-rose-700 hover:bg-rose-50"
             >
-              Xóa mục tiêu
+              {suggestion !== null ? 'Về mặc định (bằng năm ngoái)' : 'Xóa mục tiêu'}
             </button>
           ) : (
             <span />
