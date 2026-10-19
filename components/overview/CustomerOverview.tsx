@@ -16,7 +16,7 @@ import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService'
 import { C, SCREEN_BG, dmy, m, pct, round1 } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Tile } from '../dashboard-ui/components';
 import { BarColumns } from '../dashboard-ui/BarColumns';
-import { usePeriodBar } from '../dashboard-ui/PeriodBar';
+import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -42,7 +42,7 @@ const CustomerOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
   const now = useMemo(() => new Date(), [loadedOrders]);
   const todayKey = dateKey(now);
   const { latestDay, stale } = useSalesAnchor(data.revenue, loadedOrders, todayKey);
-  const { period, pick, bar } = usePeriodBar(todayKey, 'year');
+  const { period, pick } = useSharedPeriod(todayKey);
 
   const end = period.end < todayKey ? period.end : todayKey;
   const direct = daysBetweenInclusive(period.start, end) <= DIRECT_MAX_DAYS;
@@ -152,7 +152,7 @@ const CustomerOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
               {[period.label, statusText].filter(Boolean).map(t => ` · ${t}`).join('')}
             </p>
           </div>
-          {bar}
+          <PeriodBar todayKey={todayKey} />
         </div>
 
         {stale && (

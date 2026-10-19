@@ -18,10 +18,14 @@ import {
   buildPurchaseMonths,
   buildStaffMonths,
   buildStaffRows,
+  buildAttendanceDays,
+  sumStaffMonths,
+  monthsBetween,
   buildSupplierDebts,
   buildSupplierMonthRows,
   defaultStaffMonth,
   rankSuppliers,
+  sumPurchasesInRange,
   staffingHints,
   sumOrderStats,
 } from '../../src/lib/overviewScreens';
@@ -134,6 +138,17 @@ describe('Nhà cung cấp — tổng hợp tháng', () => {
     expect(ha.purchase).toBe(80);
     expect(ha.sellThroughPct).toBeNull(); // chỉ 1 phiếu
     expect(rankSuppliers(stats).fast.map(s => s.supplierId)).toEqual(['S1']);
+  });
+
+  it('tiền nhập trong kỳ từ phiếu: trừ trả NCC, bỏ phiếu nháp; báo chưa đủ phiếu khi kỳ cũ hơn dữ liệu đã tải', () => {
+    const txns = [
+      receipt('2026-06-02', 's1', [['a', 5]]),
+      receipt('2026-06-03', 's1', [['a', 1]], 'PurchaseReturn'),
+      { ...receipt('2026-06-04', 's1', [['a', 9]]), status: 'draft' } as InventoryTransaction,
+      receipt('2026-05-30', 's1', [['a', 2]]),
+    ];
+    expect(sumPurchasesInRange(txns, '2026-06-01', '2026-06-30')).toEqual({ total: 400_000, receipts: 1, covered: true });
+    expect(sumPurchasesInRange(txns, '2026-01-01', '2026-06-30').covered).toBe(false);
   });
 
   it('tiền nhập theo tháng trừ trả NCC; giá vốn null khi tháng chưa tính', () => {
@@ -265,25 +280,49 @@ describe('Nhân viên', () => {
     expect(defaultStaffMonth([], '', '2026-10')).toBe('2026-10');
   });
 
-  it('từng nhân viên: ngày công, chấm công từng ngày, tạm ứng, thiếu hụt', () => {
+  it('từng nhân viên trong kỳ: ngày công, doanh số, tạm ứng theo ngày; lương cộng các tháng; lịch chấm công', () => {
     const employees = [
       { id: 'a', name: 'An', joinDate: '2025-01-01' },
       { id: 'b', name: 'Bình', joinDate: '2025-01-01', resignedDate: '2026-01-31' },
     ] as Employee[];
     const att = (date: string, status: AttendanceRecord['status']) =>
       ({ id: `a${++seq}`, employeeId: 'a', date, status, hours: 8 }) as AttendanceRecord;
-    const [row, ...rest] = buildStaffRows({
-      month: '2026-06',
+    const attendance = [att('2026-06-01', 'Present'), att('2026-06-02', 'AuthorizedLeave'), att('2026-06-03', 'Holiday'), att('2026-06-20', 'Present')];
+    const base = {
       employees,
-      payroll: [payroll('a', '2026-06', 6_000_000, 1_000_000)],
-      attendance: [att('2026-06-01', 'Present'), att('2026-06-02', 'AuthorizedLeave'), att('2026-06-03', 'Holiday')],
-      sales: [sale('a', '2026-06-01', 5_000_000)],
+      payroll: [payroll('a', '2026-06', 6_000_000, 1_000_000), payroll('a', '2026-05', 5_000_000, 0)],
+      attendance,
+      sales: [sale('a', '2026-06-01', 5_000_000), sale('a', '2026-06-20', 1_000_000)],
       advances: [{ id: 'x', employeeId: 'a', date: '2026-06-05', amount: 1_000_000 }],
       shortages: [{ id: 'y', employeeId: 'a', date: '2026-06-06', amount: 50_000 }],
-    });
+    };
+    const [row, ...rest] = buildStaffRows({ ...base, fromKey: '2026-06-01', toKey: '2026-06-30', payrollMonths: ['2026-06'] });
     expect(rest).toHaveLength(0); // Bình nghỉ từ tháng 1
-    expect(row).toMatchObject({ name: 'An', workDays: 2, sales: 5_000_000, salaryCost: 7_000_000, netPay: 6_000_000, advance: 1_000_000, shortage: 50_000 });
-    expect(row.days).toHaveLength(30);
-    expect(row.days.slice(0, 4).map(d => d.mark)).toEqual(['work', 'leave', 'work', 'none']);
+    expect(row).toMatchObject({ name: 'An', workDays: 3, sales: 6_000_000, salaryCost: 7_000_000, netPay: 6_000_000, advance: 1_000_000, shortage: 50_000 });
+    // Tuần 01–07/06: chỉ tính ngày trong tuần; lương vẫn là cả tháng 6.
+    const [week] = buildStaffRows({ ...base, fromKey: '2026-06-01', toKey: '2026-06-07', payrollMonths: ['2026-06'] });
+    expect(week).toMatchObject({ workDays: 2, sales: 5_000_000, salaryCost: 7_000_000 });
+    // 2 tháng: lương cộng 2 tháng.
+    const [two] = buildStaffRows({ ...base, fromKey: '2026-05-01', toKey: '2026-06-30', payrollMonths: ['2026-05', '2026-06'] });
+    expect(two.salaryCost).toBe(12_000_000);
+    const days = buildAttendanceDays(attendance, 'a', '2026-06');
+    expect(days).toHaveLength(30);
+    expect(days.slice(0, 4).map(d => d.mark)).toEqual(['work', 'leave', 'work', 'none']);
+  });
+
+  it('cộng nhiều tháng lương; % doanh thu chỉ khi mọi tháng đủ số bán', () => {
+    const months = buildStaffMonths({
+      months: ['2026-05', '2026-06', '2026-07'],
+      payroll: [payroll('a', '2026-05', 5_000_000, 0), payroll('a', '2026-06', 5_000_000, 0)],
+      sales: [sale('a', '2026-05-10', 50_000_000), sale('a', '2026-06-10', 50_000_000)],
+      dailyRevenue: new Map([['2026-05-10', 100_000_000], ['2026-06-10', 150_000_000]]),
+      latestDay: '2026-07-10',
+    });
+    const sum = sumStaffMonths(months);
+    expect(sum.months).toEqual(['2026-05', '2026-06']);
+    expect(sum.payroll).toBe(10_000_000);
+    expect(sum.payrollPct).toBe(4);
+    expect(sum.salesPerSalary).toBe(10);
+    expect(monthsBetween('2025-12-15', '2026-02-01')).toEqual(['2025-12', '2026-01', '2026-02']);
   });
 });

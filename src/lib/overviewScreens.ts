@@ -170,6 +170,29 @@ export const buildSupplierMonthRows = (
   }));
 };
 
+/**
+ * Tiền nhập (− trả hàng NCC) của các phiếu có ngày trong [fromKey, toKey] — dùng cho kỳ mà app đã tải đủ phiếu.
+ * `covered` = false khi phiếu cũ nhất app đang có còn mới hơn đầu kỳ (phải đọc bảng tháng thay thế).
+ */
+export const sumPurchasesInRange = (transactions: InventoryTransaction[], fromKey: string, toKey: string) => {
+  let oldest = '';
+  let total = 0;
+  let receipts = 0;
+  for (const txn of transactions) {
+    if (!txn.date) continue;
+    const day = dayOf(txn.date);
+    if (!oldest || day < oldest) oldest = day;
+    if (txn.type !== 'Import' && txn.type !== 'PurchaseReturn') continue;
+    if (txn.status === 'cancelled' || txn.status === 'draft') continue;
+    if (day < fromKey || day > toKey) continue;
+    if (txn.type === 'Import') {
+      total += txnValue(txn);
+      receipts += 1;
+    } else total -= txnValue(txn);
+  }
+  return { total: round(total), receipts, covered: Boolean(oldest) && oldest <= fromKey };
+};
+
 /* ============================================================
    NHÀ CUNG CẤP — nợ (tính trên màn hình từ sổ nợ)
    ============================================================ */
@@ -650,23 +673,55 @@ export const defaultStaffMonth = (payroll: PayrollRecord[], latestDay: string, f
 
 export type AttendanceMark = 'work' | 'leave' | 'absent' | 'none';
 
+const markOfStatus = (status: AttendanceRecord['status']): AttendanceMark =>
+  status === 'Present' || status === 'Holiday' ? 'work' : status === 'AuthorizedLeave' ? 'leave' : 'absent';
+
+/** Ngày → trạng thái chấm công của 1 nhân viên (1 ngày có nhiều dòng: "đi làm" thắng). */
+const attendanceMarks = (attendance: AttendanceRecord[], employeeId: string, fromKey: string, toKey: string) => {
+  const marks = new Map<string, AttendanceMark>();
+  for (const a of attendance) {
+    if (a.employeeId !== employeeId) continue;
+    const day = String(a.date || '').slice(0, 10);
+    if (day < fromKey || day > toKey) continue;
+    const mark = markOfStatus(a.status);
+    if (marks.get(day) !== 'work') marks.set(day, mark);
+  }
+  return marks;
+};
+
+/** Lịch chấm công 1 tháng của 1 nhân viên. */
+export const buildAttendanceDays = (attendance: AttendanceRecord[], employeeId: string, month: string) => {
+  const marks = attendanceMarks(attendance, employeeId, `${month}-01`, monthEnd(month));
+  const lastDay = Number(monthEnd(month).slice(8, 10));
+  return Array.from({ length: lastDay }, (_, i) => {
+    const key = `${month}-${String(i + 1).padStart(2, '0')}`;
+    return { day: i + 1, mark: marks.get(key) ?? ('none' as AttendanceMark) };
+  });
+};
+
 export interface StaffRow {
   employeeId: string;
   name: string;
+  /** Trong kỳ [fromKey, toKey]. */
   workDays: number;
   sales: number;
-  salaryCost: number | null;
-  netPay: number | null;
   advance: number;
   shortage: number;
   advanceCount: number;
   shortageCount: number;
-  days: { day: number; mark: AttendanceMark }[];
+  /** Cộng các THÁNG lương của kỳ (lương tính theo tháng); null = chưa có bảng lương. */
+  salaryCost: number | null;
+  netPay: number | null;
 }
 
-/** Từng nhân viên trong tháng: ngày công, doanh số, lương, tạm ứng, thiếu hụt, chấm công từng ngày. */
+/**
+ * Từng nhân viên trong kỳ: ngày công, doanh số, tạm ứng, thiếu hụt tính đúng khoảng ngày;
+ * lương cộng các tháng `payrollMonths` (các tháng kỳ chạm tới).
+ */
 export const buildStaffRows = (input: {
-  month: string;
+  fromKey: string;
+  toKey: string;
+  payrollMonths: string[];
   employees: Employee[];
   payroll: PayrollRecord[];
   attendance: AttendanceRecord[];
@@ -674,50 +729,71 @@ export const buildStaffRows = (input: {
   advances: AdvanceRecord[];
   shortages: ShortageRecord[];
 }): StaffRow[] => {
-  const { month } = input;
-  const inMonth = (d?: string) => String(d || '').startsWith(month);
-  const lastDay = Number(monthEnd(month).slice(8, 10));
+  const { fromKey, toKey } = input;
+  const inRange = (d?: string) => {
+    const day = String(d || '').slice(0, 10);
+    return day >= fromKey && day <= toKey;
+  };
+  const months = new Set(input.payrollMonths);
+  const pays = input.payroll.filter(p => months.has(p.month));
   const ids = new Set<string>();
-  input.payroll.filter(p => p.month === month).forEach(p => ids.add(p.employeeId));
-  input.attendance.filter(a => inMonth(a.date)).forEach(a => ids.add(a.employeeId));
-  input.sales.filter(s => inMonth(s.date)).forEach(s => ids.add(s.employeeId));
-  input.employees.filter(e => !e.resignedDate || String(e.resignedDate) >= `${month}-01`).forEach(e => {
-    if (!e.joinDate || String(e.joinDate).slice(0, 7) <= month) ids.add(e.id);
-  });
+  pays.forEach(p => ids.add(p.employeeId));
+  input.attendance.filter(a => inRange(a.date)).forEach(a => ids.add(a.employeeId));
+  input.sales.filter(s => inRange(s.date)).forEach(s => ids.add(s.employeeId));
+  input.employees
+    .filter(e => (!e.resignedDate || String(e.resignedDate).slice(0, 10) >= fromKey) && (!e.joinDate || String(e.joinDate).slice(0, 10) <= toKey))
+    .forEach(e => ids.add(e.id));
   const empById = new Map(input.employees.map(e => [e.id, e]));
   const rows: StaffRow[] = [];
   ids.forEach(id => {
     if (!id) return;
-    const pay = input.payroll.find(p => p.month === month && p.employeeId === id);
-    const att = input.attendance.filter(a => a.employeeId === id && inMonth(a.date));
-    const markOf = new Map<number, AttendanceMark>();
-    for (const a of att) {
-      const day = Number(String(a.date).slice(8, 10));
-      const mark: AttendanceMark =
-        a.status === 'Present' || a.status === 'Holiday' ? 'work' : a.status === 'AuthorizedLeave' ? 'leave' : 'absent';
-      if (markOf.get(day) !== 'work') markOf.set(day, mark);
-    }
-    const adv = input.advances.filter(a => a.employeeId === id && inMonth(a.date));
-    const sho = input.shortages.filter(s => s.employeeId === id && inMonth(s.date));
-    const name = empById.get(id)?.name || pay?.employeeName || att[0]?.employeeName || 'Nhân viên';
+    const own = pays.filter(p => p.employeeId === id);
+    const marks = attendanceMarks(input.attendance, id, fromKey, toKey);
+    const adv = input.advances.filter(a => a.employeeId === id && inRange(a.date));
+    const sho = input.shortages.filter(s => s.employeeId === id && inRange(s.date));
+    const name =
+      empById.get(id)?.name || own[0]?.employeeName || input.attendance.find(a => a.employeeId === id)?.employeeName || 'Nhân viên';
     rows.push({
       employeeId: id,
       name,
-      workDays: Array.from(markOf.values()).filter(m => m === 'work').length,
-      sales: round(input.sales.filter(s => s.employeeId === id && inMonth(s.date)).reduce((s, r) => s + (Number(r.salesAmount) || 0), 0)),
-      salaryCost: pay ? getPayrollSalaryCost(pay) : null,
-      netPay: pay ? round(Number(pay.netPay) || 0) : null,
+      workDays: Array.from(marks.values()).filter(m => m === 'work').length,
+      sales: round(input.sales.filter(s => s.employeeId === id && inRange(s.date)).reduce((s, r) => s + (Number(r.salesAmount) || 0), 0)),
       advance: round(adv.reduce((s, a) => s + (Number(a.amount) || 0), 0)),
       shortage: round(sho.reduce((s, a) => s + (Number(a.amount) || 0), 0)),
       advanceCount: adv.length,
       shortageCount: sho.length,
-      days: Array.from({ length: lastDay }, (_, i) => ({ day: i + 1, mark: markOf.get(i + 1) ?? 'none' })),
+      salaryCost: own.length ? own.reduce((s, p) => s + getPayrollSalaryCost(p), 0) : null,
+      netPay: own.length ? round(own.reduce((s, p) => s + (Number(p.netPay) || 0), 0)) : null,
     });
   });
-  // Nhân viên không có gì trong tháng (vd đã nghỉ trước đó nhưng chưa ghi ngày nghỉ) → bỏ.
+  // Nhân viên không có gì trong kỳ (vd đã nghỉ nhưng chưa ghi ngày nghỉ) → bỏ.
   return rows
     .filter(r => r.workDays > 0 || r.sales > 0 || r.salaryCost !== null || r.advanceCount > 0 || r.shortageCount > 0)
     .sort((a, b) => b.sales - a.sales || a.name.localeCompare(b.name, 'vi'));
+};
+
+/** Cộng nhiều tháng lương thành 1 bộ số cho kỳ (chỉ tính % khi mọi tháng đã đủ số bán). */
+export const sumStaffMonths = (months: StaffMonth[]) => {
+  const withPay = months.filter(x => x.hasPayroll);
+  const payroll = withPay.reduce((s, x) => s + x.payroll, 0);
+  const staffSales = withPay.reduce((s, x) => s + x.staffSales, 0);
+  const revenue = withPay.reduce((s, x) => s + x.storeRevenue, 0);
+  const complete = withPay.length > 0 && withPay.every(x => x.revenueComplete);
+  return {
+    months: withPay.map(x => x.month),
+    hasPayroll: withPay.length > 0,
+    payroll,
+    payrollPct: complete && revenue > 0 ? (payroll / revenue) * 100 : null,
+    salesPerSalary: payroll > 0 ? staffSales / payroll : null,
+    revenueComplete: complete,
+  };
+};
+
+/** Các tháng YYYY-MM mà khoảng [fromKey, toKey] chạm tới. */
+export const monthsBetween = (fromKey: string, toKey: string) => {
+  const out: string[] = [];
+  for (let m = fromKey.slice(0, 7); m <= toKey.slice(0, 7) && out.length < 60; m = shiftMonth(m, 1)) out.push(m);
+  return out;
 };
 
 /** Danh sách tháng YYYY-MM kết thúc ở `toMonth`, dài `count`. */

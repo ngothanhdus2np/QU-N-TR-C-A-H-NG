@@ -1,28 +1,34 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Info } from 'lucide-react';
 import type { AppData } from '../../types';
 import { dateKey } from '../../src/lib/overviewMetrics';
+import { monthPeriod } from '../../src/lib/periods';
 import {
   OVERVIEW_RULES,
+  buildAttendanceDays,
   buildStaffMonths,
   buildStaffRows,
   defaultStaffMonth,
   monthLabel,
+  monthsBetween,
   monthsEndingAt,
-  shiftMonth,
+  sumOrderStats,
+  sumStaffMonths,
   type AttendanceMark,
   type OrderStats,
 } from '../../src/lib/overviewScreens';
 import { C, SCREEN_BG, dmy, m, pct, round1, tr } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Tile } from '../dashboard-ui/components';
 import { BarColumns, Legend } from '../dashboard-ui/BarColumns';
+import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
  * Màn Nhân viên (BUSINESS-SCREEN-01 màn 4) — theo bản xem trước "NhanvienV1" đã duyệt 19/10/2026.
  * Công thức: src/lib/overviewScreens.ts (có test), FORMULAS.md mục 17. File này chỉ vẽ.
- * Xem theo THÁNG (lương tính theo tháng): mặc định tháng gần nhất có bảng lương và đủ số bán hàng.
+ * Theo KỲ DÙNG CHUNG của Tổng quan: doanh số, ngày công, tạm ứng, thiếu hụt đúng khoảng ngày;
+ * lương tính theo tháng → cộng các tháng mà kỳ chạm tới.
  */
 
 interface Props {
@@ -38,28 +44,41 @@ const MARK_STYLE: Record<AttendanceMark, { bg: string; fg: string; label: string
   none: { bg: C.track, fg: C.muted, label: 'Chưa chấm' },
 };
 const WEEK_HEAD = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+const short = (month: string) => `T${Number(month.slice(5, 7))}`;
 
 const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const todayKey = useMemo(() => dateKey(new Date()), [data.payroll, data.attendance]);
   const { dailyRevenue, latestDay, stale } = useSalesAnchor(data.revenue, data.posOrders, todayKey);
+  const { period, pick } = useSharedPeriod(todayKey);
   const payroll = useMemo(() => data.payroll || [], [data.payroll]);
   const sales = useMemo(() => data.sales || [], [data.sales]);
 
-  const defaultMonth = useMemo(() => defaultStaffMonth(payroll, latestDay, todayKey.slice(0, 7)), [payroll, latestDay, todayKey]);
-  const [picked, setPicked] = useState<string | null>(null);
-  const month = picked ?? defaultMonth;
+  const fromKey = period.start;
+  const toKey = period.end < todayKey ? period.end : todayKey;
+  const months = useMemo(() => monthsBetween(fromKey, toKey < fromKey ? fromKey : toKey), [fromKey, toKey]);
+  const lastMonth = months[months.length - 1];
+  const singleMonth = months.length === 1;
 
-  const months = useMemo(
-    () => buildStaffMonths({ months: monthsEndingAt(month, 6), payroll, sales, dailyRevenue, latestDay }),
-    [month, payroll, sales, dailyRevenue, latestDay]
+  /* ---- Lương: cộng các tháng kỳ chạm tới ---- */
+  const payMonths = useMemo(
+    () => buildStaffMonths({ months, payroll, sales, dailyRevenue, latestDay }),
+    [months, payroll, sales, dailyRevenue, latestDay]
   );
-  const cur = months[months.length - 1];
-  const prev = months[months.length - 2];
+  const pay = useMemo(() => sumStaffMonths(payMonths), [payMonths]);
+  const prevPay = useMemo(
+    () => (singleMonth ? buildStaffMonths({ months: monthsEndingAt(lastMonth, 2).slice(0, 1), payroll, sales, dailyRevenue, latestDay })[0] : null),
+    [singleMonth, lastMonth, payroll, sales, dailyRevenue, latestDay]
+  );
+  const latestPayMonth = useMemo(() => defaultStaffMonth(payroll, latestDay, ''), [payroll, latestDay]);
+
+  /* ---- Doanh số, ngày công, tạm ứng, thiếu hụt: đúng khoảng ngày ---- */
   const rows = useMemo(
     () =>
       buildStaffRows({
-        month,
+        fromKey,
+        toKey,
+        payrollMonths: months,
         employees: data.employees || [],
         payroll,
         attendance: data.attendance || [],
@@ -67,21 +86,50 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
         advances: data.advances || [],
         shortages: data.shortages || [],
       }),
-    [month, data.employees, payroll, data.attendance, sales, data.advances, data.shortages]
+    [fromKey, toKey, months, data.employees, payroll, data.attendance, sales, data.advances, data.shortages]
   );
+  const staffSales = rows.reduce((s, r) => s + r.sales, 0);
+  const storeRevenue = useMemo(() => {
+    let total = 0;
+    dailyRevenue.forEach((v, day) => {
+      if (day >= fromKey && day <= toKey) total += v;
+    });
+    return total;
+  }, [dailyRevenue, fromKey, toKey]);
+  const revenueCovers = Boolean(latestDay) && latestDay >= toKey;
+  const staffSalesPct = revenueCovers && storeRevenue > 0 ? (staffSales / storeRevenue) * 100 : null;
 
-  const ordersRes = useAuthedJson<{ rows: (Partial<OrderStats> & { month: string })[] }>('/api/overview/orders?months=13');
-  const orderMonth = ordersRes.data?.rows.find(r => r.month === month);
-  const taggedPct = orderMonth && Number(orderMonth.orders) > 0 ? (Number(orderMonth.with_staff) / Number(orderMonth.orders)) * 100 : null;
+  /* ---- % đơn có ghi người bán (bảng tính sẵn theo tháng) ---- */
+  const ordersRes = useAuthedJson<{ rows: (Partial<OrderStats> & { month: string })[] }>('/api/overview/orders?months=36');
+  const orderStats = useMemo(() => sumOrderStats((ordersRes.data?.rows ?? []).filter(r => months.includes(r.month))), [ordersRes.data, months]);
+  const taggedPct = orderStats.orders > 0 ? (orderStats.with_staff / orderStats.orders) * 100 : null;
 
+  const inRange = (d?: string) => {
+    const day = String(d || '').slice(0, 10);
+    return day >= fromKey && day <= toKey;
+  };
   const advances = useMemo(
-    () => (data.advances || []).filter(a => String(a.date || '').startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)),
-    [data.advances, month]
+    () => (data.advances || []).filter(a => inRange(a.date)).sort((a, b) => b.date.localeCompare(a.date)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.advances, fromKey, toKey]
   );
   const shortages = useMemo(
-    () => (data.shortages || []).filter(s => String(s.date || '').startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)),
-    [data.shortages, month]
+    () => (data.shortages || []).filter(x => inRange(x.date)).sort((a, b) => b.date.localeCompare(a.date)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data.shortages, fromKey, toKey]
   );
+
+  /* ---- Biểu đồ: các tháng của kỳ (≥ 3 tháng), không thì 6 tháng tới tháng cuối của kỳ ---- */
+  const chartMonths = useMemo(() => {
+    const list = months.length >= 3 ? months.slice(-12) : monthsEndingAt(lastMonth, 6);
+    return buildStaffMonths({ months: list, payroll, sales, dailyRevenue, latestDay }).filter(x => x.hasPayroll || x.staffSales > 0);
+  }, [months, lastMonth, payroll, sales, dailyRevenue, latestDay]);
+
+  /* ---- Lịch chấm công: tháng cuối của kỳ có chấm công ---- */
+  const calendarMonth = useMemo(() => {
+    const att = data.attendance || [];
+    return [...months].reverse().find(mo => att.some(a => String(a.date || '').startsWith(mo))) ?? lastMonth;
+  }, [months, lastMonth, data.attendance]);
 
   if (isLoading) {
     return (
@@ -97,27 +145,36 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
   const shortageTotal = shortages.reduce((s, a) => s + (Number(a.amount) || 0), 0);
   const nameOf = (employeeId: string, fallback?: string) =>
     rows.find(r => r.employeeId === employeeId)?.name || (data.employees || []).find(e => e.id === employeeId)?.name || fallback || 'Nhân viên';
-  const firstWeekday = (() => {
-    const d = new Date(`${month}-01T12:00:00`).getDay();
-    return (d + 6) % 7; // T2 = 0
-  })();
-  const canNext = month < todayKey.slice(0, 7);
-  const chartMonths = months.filter(x => x.hasPayroll || x.staffSales > 0);
+  const firstWeekday = (new Date(`${calendarMonth}-01T12:00:00`).getDay() + 6) % 7; // T2 = 0
   const incomplete = chartMonths.filter(x => !x.revenueComplete && x.storeRevenue > 0);
+  const payLabel = pay.months.length === 0
+    ? ''
+    : pay.months.length === 1
+      ? monthLabel(pay.months[0])
+      : `${short(pay.months[0])}–${short(pay.months[pay.months.length - 1])}/${pay.months[pay.months.length - 1].slice(0, 4)}`;
+  const isPartialMonth = singleMonth && (period.kind === 'day' || period.kind === 'week' || period.kind === 'custom');
+  const goLatestPay = latestPayMonth
+    ? () => {
+        const mp = monthPeriod(Number(latestPayMonth.slice(0, 4)), Number(latestPayMonth.slice(5, 7)));
+        pick(mp.start, mp.end);
+      }
+    : undefined;
 
   const anon = new Map(rows.map((r, i) => [r.employeeId, `Nhân viên ${String.fromCharCode(65 + i)}`]));
   const aiContext = {
-    thang: month,
+    ky: period.label,
+    tuNgay: fromKey,
+    denNgay: toKey,
     soNhanVien: rows.length,
-    luongTrieu: m(cur.payroll),
-    luongThangTruocTrieu: m(prev.payroll),
-    doanhThuCuaHangTrieu: cur.revenueComplete ? m(cur.storeRevenue) : null,
-    luongSoVoiDoanhThuPct: round1(cur.payrollPct),
-    nhanVienBanDuocTrieu: m(cur.staffSales),
-    nhanVienBanDuocPctDoanhThu: round1(cur.staffSalesPct),
-    motDongLuongMangVe: round1(cur.salesPerSalary),
+    cacThangLuong: pay.months,
+    luongTrieu: pay.hasPayroll ? m(pay.payroll) : null,
+    luongSoVoiDoanhThuPct: round1(pay.payrollPct),
+    motDongLuongMangVe: round1(pay.salesPerSalary),
+    nhanVienBanDuocTrieu: m(staffSales),
+    doanhThuCuaHangTrieu: revenueCovers ? m(storeRevenue) : null,
+    nhanVienBanDuocPctDoanhThu: round1(staffSalesPct),
     phanTramDonCoGhiNguoiBan: round1(taggedPct),
-    theoThang: months.map(x => ({
+    theoThang: chartMonths.map(x => ({
       thang: x.month,
       luongTrieu: m(x.payroll),
       nhanVienBanTrieu: m(x.staffSales),
@@ -134,63 +191,29 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
       soLanThieuHut: r.shortageCount,
     })),
     canhBao: [
-      !cur.revenueComplete ? `Số bán hàng của cửa hàng chỉ đến ${latestDay}` : null,
+      !revenueCovers ? `Số bán hàng của cửa hàng chỉ đến ${latestDay}` : null,
       taggedPct !== null && taggedPct < OVERVIEW_RULES.staffTaggedMinPct ? 'Nhiều đơn chưa ghi người bán' : null,
-      !cur.hasPayroll ? 'Tháng này chưa có bảng lương' : null,
+      !pay.hasPayroll ? 'Kỳ này chưa có bảng lương' : null,
+      isPartialMonth ? 'Lương là của cả tháng, kỳ đang xem ngắn hơn 1 tháng' : null,
     ].filter(Boolean),
   };
 
   return (
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
-        {/* ---------- Tiêu đề + chọn tháng ---------- */}
+        {/* ---------- Tiêu đề + kỳ dùng chung ---------- */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
             <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Nhân viên</h1>
             <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
               <strong className="font-semibold" style={{ color: C.navy }}>
-                {rows.length} người trong {monthLabel(month)}
+                {period.label}
               </strong>
-              {month === defaultMonth ? ' · tháng đủ số gần nhất' : ''}
+              {` · ${rows.length} người`}
+              {payLabel && period.kind !== 'month' ? ` · lương tính theo tháng: ${payLabel}` : ''}
             </p>
           </div>
-          <div
-            role="group"
-            aria-label="Chọn tháng"
-            className="flex items-center gap-1 rounded-full bg-white p-1"
-            style={{ boxShadow: '0 1px 2px rgba(20,27,52,.05)' }}
-          >
-            <button
-              type="button"
-              onClick={() => setPicked(shiftMonth(month, -1))}
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100"
-              aria-label="Tháng trước"
-            >
-              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <span className="min-w-[124px] px-2 text-center text-sm font-semibold" aria-live="polite">
-              {monthLabel(month).replace('tháng', 'Tháng')}
-            </span>
-            <button
-              type="button"
-              onClick={() => canNext && setPicked(shiftMonth(month, 1))}
-              disabled={!canNext}
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-slate-100 disabled:opacity-30"
-              aria-label="Tháng sau"
-            >
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-            {month !== defaultMonth && (
-              <button
-                type="button"
-                onClick={() => setPicked(null)}
-                className="h-10 rounded-full px-3 text-[13px] font-semibold hover:bg-slate-100"
-                style={{ color: C.text2 }}
-              >
-                Tháng đủ số
-              </button>
-            )}
-          </div>
+          <PeriodBar todayKey={todayKey} />
         </div>
 
         {taggedPct !== null && taggedPct < OVERVIEW_RULES.staffTaggedMinPct && (
@@ -206,7 +229,7 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
             </span>
           </div>
         )}
-        {stale && !cur.revenueComplete && (
+        {stale && (!revenueCovers || !pay.hasPayroll) && (
           <div
             className="flex flex-wrap items-center gap-3 rounded-[20px] px-4 py-3 text-sm"
             style={{ background: C.amberSoft, color: C.amberText }}
@@ -214,56 +237,72 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
           >
             <Info className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             <span className="min-w-[200px] flex-1">
-              Số liệu bán hàng mới nhất đến ngày <strong>{dmy(latestDay)}</strong> — chưa so được lương với doanh thu của tháng này.
+              Số liệu bán hàng mới nhất đến ngày <strong>{dmy(latestDay)}</strong>
+              {pay.hasPayroll ? ' — chưa so được lương với doanh thu của kỳ này.' : ' — kỳ này chưa có bảng lương.'}
             </span>
+            {!pay.hasPayroll && goLatestPay && (
+              <button
+                type="button"
+                onClick={goLatestPay}
+                className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white"
+                style={{ background: C.amberText }}
+              >
+                Xem {monthLabel(latestPayMonth)}
+              </button>
+            )}
           </div>
         )}
 
         {/* ---------- 5 ô số liệu ---------- */}
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-          <Tile twoLineTitleOnMobile title="Tổng lương tháng">
-            {cur.hasPayroll ? (
+          <Tile twoLineTitleOnMobile title="Tổng lương">
+            {pay.hasPayroll ? (
               <>
-                <BigNumber value={tr(cur.payroll, 2)} unit="triệu" />
+                <BigNumber value={tr(pay.payroll, 2)} unit="triệu" />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Thực nhận + tạm ứng · tháng trước {prev.hasPayroll ? `${tr(prev.payroll, 2)} tr` : 'chưa có'}
+                  {isPartialMonth ? `Lương cả ${payLabel}` : `Thực nhận + tạm ứng · ${payLabel}`}
+                  {prevPay && !isPartialMonth ? ` · tháng trước ${prevPay.hasPayroll ? `${tr(prevPay.payroll, 2)} tr` : 'chưa có'}` : ''}
                 </div>
               </>
             ) : (
               <NotEnough
-                text="Tháng này chưa có bảng lương."
-                action={{ label: 'Mở bảng lương', onClick: () => onNavigate('payroll-summary') }}
+                text="Kỳ này chưa có bảng lương."
+                action={
+                  goLatestPay
+                    ? { label: `Xem ${monthLabel(latestPayMonth)}`, onClick: goLatestPay }
+                    : { label: 'Mở bảng lương', onClick: () => onNavigate('payroll-summary') }
+                }
               />
             )}
           </Tile>
           <Tile twoLineTitleOnMobile title="Lương so với doanh thu">
-            {cur.payrollPct !== null ? (
+            {pay.payrollPct !== null ? (
               <>
-                <BigNumber value={pct(cur.payrollPct, 1)} unit="" />
+                <BigNumber value={pct(pay.payrollPct, 1)} unit="" />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Doanh thu cửa hàng {tr(cur.storeRevenue)} tr
+                  Doanh thu cửa hàng {payLabel}
                 </div>
               </>
             ) : (
-              <NotEnough text={cur.revenueComplete ? 'Chưa có bảng lương tháng này.' : 'Tháng chưa đủ số bán hàng.'} />
+              <NotEnough text={!pay.hasPayroll ? 'Chưa có bảng lương.' : 'Tháng chưa đủ số bán hàng.'} />
             )}
           </Tile>
           <Tile twoLineTitleOnMobile title="Nhân viên bán được">
-            <BigNumber value={tr(cur.staffSales)} unit="triệu" />
+            <BigNumber value={tr(staffSales)} unit="triệu" />
             <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-              {cur.staffSalesPct !== null ? `≈ ${pct(cur.staffSalesPct, 0)} doanh thu cửa hàng` : 'Theo bảng doanh số nhân viên'}
+              {staffSalesPct !== null ? `≈ ${pct(staffSalesPct, 0)} doanh thu cửa hàng` : 'Theo bảng doanh số nhân viên'}
             </div>
           </Tile>
           <Tile twoLineTitleOnMobile title="1 đồng lương mang về">
-            {cur.salesPerSalary !== null ? (
+            {pay.salesPerSalary !== null ? (
               <>
-                <BigNumber value={cur.salesPerSalary.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} unit="đồng bán" />
+                <BigNumber value={pay.salesPerSalary.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} unit="đồng bán" />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Doanh số nhân viên ÷ lương
+                  Doanh số nhân viên ÷ lương · {payLabel}
                 </div>
               </>
             ) : (
-              <NotEnough text="Chưa có bảng lương tháng này." />
+              <NotEnough text="Chưa có bảng lương." />
             )}
           </Tile>
           <Tile twoLineTitleOnMobile title="Tạm ứng · thiếu hụt" className="col-span-2 xl:col-span-1">
@@ -320,22 +359,24 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
           <Panel as="section" labelledBy="nv-cc" className="flex min-w-0 flex-col gap-3 px-5 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="nv-cc" className="m-0 text-base font-semibold">
-                Chấm công {monthLabel(month)}
+                Chấm công {monthLabel(calendarMonth)}
               </h2>
               <button type="button" onClick={() => onNavigate('payroll-attendance')} className="text-[13px] font-semibold underline">
                 Mở chấm công
               </button>
             </div>
             {rows.length === 0 ? (
-              <NotEnough text="Chưa có nhân viên nào chấm công tháng này." />
+              <NotEnough text="Chưa có nhân viên nào chấm công trong kỳ này." />
             ) : (
-              rows.slice(0, 3).map(r => (
+              rows.slice(0, 3).map(r => {
+                const days = buildAttendanceDays(data.attendance || [], r.employeeId, calendarMonth);
+                return (
                 <div key={r.employeeId} className="flex flex-col gap-1.5">
                   <div className="text-[13px]" style={{ color: C.muted }}>
                     <strong className="font-semibold" style={{ color: C.navy }}>
                       {r.name}
                     </strong>{' '}
-                    · {r.workDays} ngày công
+                    · {days.filter(d => d.mark === 'work').length} ngày công
                   </div>
                   <div className="grid grid-cols-7 gap-1 text-center text-[11px]" style={{ color: C.muted }} aria-hidden="true">
                     {WEEK_HEAD.map(d => (
@@ -346,14 +387,14 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
                     {Array.from({ length: firstWeekday }).map((_, i) => (
                       <span key={`pad${i}`} />
                     ))}
-                    {r.days.map(d => {
+                    {days.map(d => {
                       const s = MARK_STYLE[d.mark];
                       return (
                         <div
                           key={d.day}
                           className="flex h-8 items-center justify-center rounded-lg text-xs tabular-nums"
                           style={{ background: s.bg, color: s.fg }}
-                          title={`${d.day}/${Number(month.slice(5, 7))}: ${s.label}`}
+                          title={`${d.day}/${Number(calendarMonth.slice(5, 7))}: ${s.label}`}
                           aria-label={`Ngày ${d.day}: ${s.label}`}
                         >
                           {d.day}
@@ -362,7 +403,8 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
                     })}
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
             <Legend
               items={(['work', 'leave', 'absent', 'none'] as AttendanceMark[]).map(k => ({ name: MARK_STYLE[k].label, color: MARK_STYLE[k].bg }))}
@@ -374,7 +416,7 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
         <Panel as="section" labelledBy="nv-bang" className="min-w-0 px-2.5 pb-2.5 pt-5">
           <div className="flex flex-wrap items-baseline justify-between gap-2 px-3 pb-2">
             <h2 id="nv-bang" className="m-0 text-base font-semibold">
-              Từng nhân viên · {monthLabel(month)}
+              Từng nhân viên · {period.label}
             </h2>
             <button type="button" onClick={() => onNavigate('payroll-summary')} className="text-[13px] font-semibold underline">
               Mở bảng lương
@@ -426,7 +468,7 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
         {/* ---------- Tạm ứng & thiếu hụt ---------- */}
         <Panel as="section" labelledBy="nv-ut" className="flex min-w-0 flex-col gap-2.5 px-5 py-5">
           <h2 id="nv-ut" className="m-0 text-base font-semibold">
-            Tạm ứng và thiếu hụt · {monthLabel(month)}
+            Tạm ứng và thiếu hụt · {period.label}
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[

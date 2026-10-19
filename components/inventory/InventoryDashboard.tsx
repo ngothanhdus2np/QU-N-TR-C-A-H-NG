@@ -220,7 +220,7 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
                 {snap.displayedModels.toLocaleString('vi-VN')} mã đang bày
                 {snap.shelfMode === 'shelf' && snap.shelfCount > 0 ? ` trên ${snap.shelfCount} kệ` : ''}
               </strong>{' '}
-              · tồn kho hiện tại · bán hàng tính đến {dmy(anchorDay)}
+              · tồn kho hiện tại (không theo kỳ đang chọn) · bán hàng tính đến {dmy(anchorDay)}
             </p>
           </div>
           <button

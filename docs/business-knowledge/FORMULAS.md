@@ -1369,20 +1369,24 @@ Bán hết trong (nhóm)               = tiền tồn nhóm ÷ (giá vốn bán 
 > **Nguồn dữ liệu**: sổ nợ NCC `supplier_debts` (tải đủ khi mở app), danh sách `suppliers`; bảng tính sẵn `supplier_month` (từ `inventory_transactions` loại `Import` / `PurchaseReturn` + `pos_orders`), giá vốn bán ra từ `inventory_month_group` (mục 15.5).
 > **Mốc tính** = ngày cuối có số liệu bán hàng khi số liệu cũ hơn 2 ngày (như mục 15).
 
+**Kỳ xem**: dùng chung của Tổng quan (mục 19). Nợ là số **hiện tại**, không theo kỳ.
+
 ```
 Còn nợ NCC          = Σ nhập + Σ điều chỉnh − Σ trả − Σ chiết khấu      (nợ < 1.000đ coi như hết)
 Lâu chưa trả        = còn nợ VÀ (mốc tính − lần trả gần nhất) > 90 ngày
                       (chưa trả lần nào → tính từ phiếu nợ cũ nhất)
-Tiền nhập 12 tháng  = Σ tiền phiếu nhập − Σ tiền trả hàng NCC, 12 tháng tới tháng của mốc tính
-Nhập so với bán ra  = tiền nhập 3 tháng trước tháng mốc − giá vốn hàng bán ra 3 tháng đó
-                      (> 0 = tiền dồn thêm vào hàng)
+Tiền nhập trong kỳ  = Σ tiền phiếu nhập − Σ tiền trả hàng NCC có ngày trong kỳ
+                      (app chưa tải đủ phiếu của kỳ → cộng bảng supplier_month các tháng kỳ chạm tới)
+Nhập so với bán ra  = tiền nhập các tháng kỳ chạm tới − giá vốn hàng bán ra các tháng đó (tháng trọn)
+                      (> 0 = tiền dồn thêm vào hàng; thiếu giá vốn tháng nào → không tính)
 Lô bán hết 30 ngày  = Σ min(bán trong 30 ngày kể từ ngày nhập, số nhập) ÷ Σ số nhập
-                      (lô của 6 tháng gần nhất đã đủ 30 ngày; toàn cửa hàng cần ≥ 5 phiếu)
+                      (lô nhập trong các tháng của kỳ, đã đủ 30 ngày; toàn cửa hàng cần ≥ 5 phiếu)
 ```
 - Tiền 1 phiếu = `total_amount`; trống thì Σ (số lượng × giá − giảm giá) của các dòng. Phiếu nháp / hủy không tính.
 - Phiếu nhập khớp NCC theo `supplier_id`; không có id thì theo tên / mã NCC (viết thường) — giống trang Nhà cung cấp.
-- **Bán chạy / bị ế**: 3 NCC % lô bán hết cao nhất / thấp nhất, chỉ xét NCC có ≥ 3 phiếu đã đủ 30 ngày trong 6 tháng.
-- Biểu đồ tháng: tháng chưa có giá vốn đã tính → không vẽ cột bán ra.
+- **Bán chạy / bị ế**: 3 NCC % lô bán hết cao nhất / thấp nhất, chỉ xét NCC có ≥ 3 phiếu đã đủ 30 ngày trong kỳ.
+- Cột "Nhập trong kỳ" của bảng nợ = tiền nhập của NCC trong các tháng kỳ chạm tới.
+- Biểu đồ tháng: các tháng của kỳ (≥ 3 tháng, tối đa 12), kỳ ngắn hơn → 7 tháng tới tháng cuối của kỳ; tháng chưa có giá vốn → không vẽ cột bán ra.
 
 ## 17. MÀN NHÂN VIÊN (BUSINESS-SCREEN-01 màn 4) — thêm 2026-10-19
 
@@ -1396,8 +1400,10 @@ Nhân viên bán được   = Σ doanh số nhân viên trong tháng;  % = ÷ do
 1 đồng lương mang về = doanh số nhân viên ÷ lương tháng
 Ngày công            = số ngày chấm "Đi làm" hoặc "Lễ"
 ```
-- Xem **theo tháng** (lương tính theo tháng). Mặc định = tháng gần nhất có bảng lương **và** có số bán hàng tới cuối tháng.
-- Tháng chưa có số bán hàng tới cuối tháng → không tính "% doanh thu", biểu đồ không vẽ cột doanh thu cửa hàng tháng đó.
+- Theo **kỳ dùng chung** (mục 19): doanh số nhân viên, ngày công, tạm ứng, thiếu hụt tính **đúng khoảng ngày**; **lương** tính theo tháng nên cộng **các tháng kỳ chạm tới** (kỳ Hôm nay / Tuần này → lương cả tháng đó, có ghi chú).
+- Lương so doanh thu, 1 đồng lương mang về = theo các tháng có bảng lương của kỳ; tháng nào chưa đủ số bán hàng tới cuối tháng → không tính "% doanh thu".
+- Kỳ chưa có bảng lương → nút "Xem tháng gần nhất có bảng lương" (tháng có lương và đủ số bán).
+- Lịch chấm công = tháng cuối của kỳ có chấm công. Biểu đồ: các tháng của kỳ (≥ 3) hoặc 6 tháng tới tháng cuối của kỳ.
 - Lịch chấm công: Đi làm / Lễ = xanh; Nghỉ có phép = vàng; Nghỉ không phép / Vắng = đỏ; không có dòng = "Chưa chấm".
 - Dải nhắc hiện khi **% đơn có ghi người bán < 80%** (đơn có `staff_id` hoặc dòng hàng có người bán, kể cả chủ cửa hàng).
 - Gửi AI: nhân viên đổi tên thành "Nhân viên A, B…".
@@ -1420,3 +1426,12 @@ Khung cao điểm    = 5 giờ liền nhau có nhiều đơn nhất; % = đơn t
 - **Hàng bị đổi trả nhiều**: 3 nhóm hàng có % đôi trả cao nhất, chỉ xét nhóm bán ≥ 30 đôi trong kỳ.
 - **Khách quen**: hiện số khách đã lưu + % đơn có số điện thoại. Phần "khách quay lại / lâu không đến" chỉ làm khi ≥ 20% đơn có khách (đợt sau).
 - Bảng `order_month_stats` tính trong cùng vòng chạy nền với mục 15.5 (`SUMMARY_SCHEMA_VERSION = 2`: bản đã chạy trước đó tự tính lại 13 tháng một lần).
+
+## 19. TỔNG QUAN = THANH CHỌN TRANG + KỲ XEM DÙNG CHUNG — thêm 2026-10-19
+
+> **Source**: `components/overview/OverviewTabs.tsx`, `components/dashboard-ui/PeriodBar.tsx` (`useSharedPeriod`, `PeriodBar`), `constants/navigation.ts` (`OVERVIEW_TABS`, `navActiveId`).
+
+- Menu trái chỉ còn **Tổng quan**; trên cùng trang có thanh chọn: Tổng quan · Kinh doanh · Tồn kho · Mua hàng & NCC · Nhân viên · Khách hàng. Bấm Tổng quan luôn mở trang Tổng quan; link cũ (`/business`, `/stock-overview`…) vẫn mở đúng ô.
+- **Kỳ xem dùng chung** (Hôm nay / Tuần này / Tháng này / Năm nay / Tùy chỉnh): chọn ở trang nào thì sang trang khác giữ nguyên; mặc định Tháng này; giữ trong phiên (sessionStorage `cfo:overview-period`).
+- Trang **theo kỳ**: Kinh doanh, Khách hàng, Nhân viên (lương theo tháng — mục 17), Mua hàng & NCC (trừ nợ — mục 16).
+- Trang **không theo kỳ**: Tồn kho (ảnh chụp hiện tại), Tổng quan (giữ nội dung cũ, sẽ thiết kế lại thành nơi gom số quan trọng + việc cần làm của mọi trang con).

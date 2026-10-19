@@ -1,5 +1,4 @@
 import {
-  Boxes,
   LayoutDashboard,
   ReceiptText,
   Landmark,
@@ -38,23 +37,33 @@ import {
   Globe,
   Settings,
   Link2,
-  UserCog,
-  HeartHandshake,
 } from 'lucide-react';
+
+/**
+ * Thanh chọn trên cùng trang Tổng quan (user chốt 19/10/2026): menu trái chỉ còn "Tổng quan",
+ * các trang con chuyển qua lại bằng thanh này và dùng chung kỳ xem. Id giữ nguyên để link cũ vẫn mở được.
+ */
+export const OVERVIEW_TABS = [
+  { id: 'overview', label: 'Tổng quan' },
+  // BUSINESS-SCREEN-01: doanh thu so mục tiêu & cùng kỳ, lãi, hòa vốn.
+  { id: 'business', label: 'Kinh doanh' },
+  // Màn 2: tiền trong hàng, size trên kệ, cần nhập lại, hàng chậm (số hiện tại, không theo kỳ).
+  { id: 'stock-overview', label: 'Tồn kho' },
+  // Màn 3–5: nợ & nhập hàng theo NCC, lương & doanh số nhân viên, hành vi mua của khách.
+  { id: 'purchase-overview', label: 'Mua hàng & NCC' },
+  { id: 'staff-overview', label: 'Nhân viên' },
+  { id: 'customer-overview', label: 'Khách hàng' },
+] as const;
+export const OVERVIEW_TAB_IDS: string[] = OVERVIEW_TABS.map(t => t.id);
+/** Trang con của Tổng quan → menu trái tô sáng mục "Tổng quan". */
+export const navActiveId = (tab: string) => (OVERVIEW_TAB_IDS.includes(tab) ? 'overview' : tab);
 
 export const SIDEBAR_SECTIONS = [
   {
     title: 'Tổng quan',
     items: [
+      // Một mục duy nhất; các trang con (Kinh doanh, Tồn kho…) là thanh chọn trên cùng trang — OVERVIEW_TABS.
       { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
-      // Màn Kinh doanh (BUSINESS-SCREEN-01): doanh thu so mục tiêu & cùng kỳ, lãi, hòa vốn.
-      { id: 'business', label: 'Kinh doanh', icon: TrendingUp },
-      // Màn Tồn kho (BUSINESS-SCREEN-01 màn 2): tiền trong hàng, size trên kệ, cần nhập lại, hàng chậm.
-      { id: 'stock-overview', label: 'Tồn kho', icon: Boxes },
-      // Màn 3–5: nợ & nhập hàng theo NCC, lương & doanh số nhân viên, hành vi mua của khách.
-      { id: 'purchase-overview', label: 'Mua hàng & NCC', icon: Truck },
-      { id: 'staff-overview', label: 'Nhân viên', icon: UserCog },
-      { id: 'customer-overview', label: 'Khách hàng', icon: HeartHandshake },
     ],
   },
   {

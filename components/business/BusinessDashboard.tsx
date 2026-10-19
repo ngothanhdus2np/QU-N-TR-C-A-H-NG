@@ -9,7 +9,7 @@ import {
   LayoutGrid,
   Sparkles,
 } from 'lucide-react';
-import type { AppAlert, AppData, DiagnosisRange, MonthlyTargets, POSOrder } from '../../types';
+import type { AppAlert, AppData, MonthlyTargets, POSOrder } from '../../types';
 import {
   addDays,
   buildActionItems,
@@ -28,8 +28,8 @@ import {
   latestRevenueDayKey,
   parseMonthKey,
 } from '../../src/lib/businessMetrics';
-import { addDaysKey, classifyPeriod, dayPeriod, monthPeriod, weekPeriod, yearPeriod } from '../../src/lib/periods';
-import TimeFilter from '../TimeFilter';
+import { addDaysKey, monthPeriod } from '../../src/lib/periods';
+import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
 import { C, SCREEN_BG, SERIES_COLORS, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, ChangeText, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
@@ -80,29 +80,8 @@ const BusinessDashboard: React.FC<Props> = ({
     () => latestRevenueDayKey(buildDailyRevenueIndex(revenueRecords), loadedOrders),
     [revenueRecords, loadedOrders]
   );
-  const quick = useMemo(() => {
-    const y = Number(todayKey.slice(0, 4));
-    return {
-      today: dayPeriod(todayKey, todayKey),
-      week: weekPeriod(todayKey),
-      month: monthPeriod(y, Number(todayKey.slice(5, 7))),
-      year: yearPeriod(y),
-    };
-  }, [todayKey]);
-
-  /* ---- Kỳ đang xem: dải nút Hôm nay / Tuần này / Tháng này / Năm nay + Tùy chỉnh (popup chọn ngày cũ) ---- */
-  const [range, setRange] = useState<DiagnosisRange>('custom');
-  const [rangeStart, setRangeStart] = useState('');
-  const [rangeEnd, setRangeEnd] = useState('');
-  const pickRange = (start: string, end: string) => {
-    setRange('custom');
-    setRangeStart(start);
-    setRangeEnd(end);
-  };
-  const period = useMemo(
-    () => (rangeStart && rangeEnd ? classifyPeriod(rangeStart, rangeEnd, todayKey) : quick.month),
-    [rangeStart, rangeEnd, todayKey, quick]
-  );
+  /* ---- Kỳ đang xem: dùng chung với các trang khác trong Tổng quan (đổi trang vẫn giữ kỳ) ---- */
+  const { period, pick: pickRange } = useSharedPeriod(todayKey);
 
   /* ---- Đơn của kỳ: có sẵn (60 ngày gần nhất) hoặc tải riêng. Kỳ 1 ngày lấy thêm 7 ngày trước để so theo giờ. ---- */
   const ordersFrom = period.kind === 'day' ? addDaysKey(period.start, -7) : period.start;
@@ -265,17 +244,6 @@ const BusinessDashboard: React.FC<Props> = ({
       : summary.cutoff < period.end
         ? `số liệu đến ${dmy(summary.cutoff)}`
         : '';
-  const quickKey = (Object.keys(quick) as (keyof typeof quick)[]).find(
-    k => quick[k].start === period.start && quick[k].end === period.end
-  );
-  const QUICK_BUTTONS: { key: keyof typeof quick; label: string }[] = [
-    { key: 'today', label: 'Hôm nay' },
-    { key: 'week', label: 'Tuần này' },
-    { key: 'month', label: 'Tháng này' },
-    { key: 'year', label: 'Năm nay' },
-  ];
-  const segBtn =
-    'flex h-10 min-w-0 items-center justify-center gap-1 whitespace-nowrap rounded-full px-0.5 text-[11px] font-semibold tracking-tight transition min-[380px]:text-[12px] min-[400px]:text-[13px] sm:px-4 sm:text-sm sm:tracking-normal';
   const latestMonth = latestDay ? monthPeriod(Number(latestDay.slice(0, 4)), Number(latestDay.slice(5, 7))) : null;
 
   return (
@@ -292,44 +260,7 @@ const BusinessDashboard: React.FC<Props> = ({
               {[rangeText, statusText].filter(Boolean).map(t => ` · ${t}`).join('')}
             </p>
           </div>
-          <div
-            role="group"
-            aria-label="Chọn kỳ xem"
-            className="grid w-full grid-cols-5 gap-0.5 rounded-full bg-white p-1 sm:w-auto sm:gap-1"
-            style={{ boxShadow: '0 1px 2px rgba(20,27,52,.05)' }}
-          >
-            {QUICK_BUTTONS.map(b => {
-              const active = quickKey === b.key;
-              return (
-                <button
-                  key={b.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => pickRange(quick[b.key].start, quick[b.key].end)}
-                  className={`${segBtn} ${active ? '' : 'hover:bg-slate-100'}`}
-                  style={active ? { background: C.navy, color: '#FFFFFF' } : { color: C.text2 }}
-                >
-                  <span className="truncate">{b.label}</span>
-                </button>
-              );
-            })}
-            <TimeFilter
-              variant="range"
-              diagnosisRange={range}
-              setDiagnosisRange={setRange}
-              diagStartDate={rangeStart || period.start}
-              setDiagStartDate={setRangeStart}
-              diagEndDate={rangeEnd || period.end}
-              setDiagEndDate={setRangeEnd}
-              confirmLabel="Xem"
-              customTrigger={{
-                label: 'Tùy chỉnh',
-                active: !quickKey,
-                className: `${segBtn} w-full ${quickKey ? 'hover:bg-slate-100' : ''}`,
-                style: quickKey ? { color: C.text2 } : { background: C.navy, color: '#FFFFFF' },
-              }}
-            />
-          </div>
+          <PeriodBar todayKey={todayKey} />
         </div>
 
         {/* ---------- Dữ liệu cũ ---------- */}

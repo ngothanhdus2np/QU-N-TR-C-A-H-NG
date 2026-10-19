@@ -13,7 +13,7 @@ import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
-import { SIDEBAR_SECTIONS } from './constants/navigation';
+import { SIDEBAR_SECTIONS, navActiveId } from './constants/navigation';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';
@@ -217,7 +217,7 @@ const App: React.FC = () => {
       {useSidebarLayout && (
         <AppSidebar
           sections={navSections}
-          activeId={activeTab}
+          activeId={navActiveId(activeTab)}
           onSelect={handleSetActiveTab}
           brandName={brandProfile?.name}
           logoUrl={brandProfile?.logo || '/logo.png'}
@@ -247,7 +247,7 @@ const App: React.FC = () => {
           >
             <TopNav
               sections={navSections}
-              activeId={activeTab}
+              activeId={navActiveId(activeTab)}
               onSelect={(id: string) => handleSetActiveTab(id)}
               isCloudConnected={isCloudConnected}
               isSyncing={isSyncing || isDraining}

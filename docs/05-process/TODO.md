@@ -51,7 +51,9 @@
 > 9. **Màn Mua hàng & NCC, Nhân viên, Khách hàng — code xong 19/10** (kế hoạch `docs/02-development/KE-HOACH-3-MAN-TONG-QUAN.md`). Chờ user xem bản xem thử → chuyển code về MacBook → deploy. Sau deploy: máy chủ tự tính 13 tháng cho 2 bảng mới (mỗi 10 phút 1 tháng, ~2 giờ); kiểm tra `supplier_month` / `order_month_stats` có đủ dòng.
 >    - Khác kế hoạch: màn Nhân viên chọn **theo tháng** (‹ ›) thay dải Hôm nay/Tuần/Tháng/Năm vì lương tính theo tháng; lịch chấm công không có ô "nửa ngày" (chỉ Đi làm / Nghỉ có phép / Nghỉ không phép); phiếu nhập gần đây chưa có cột "đã bán sau 30 ngày".
 >    - Đợt sau: phần "khách quay lại / lâu không đến" khi ≥ 20% đơn có SĐT khách; màn Nhân viên so "giờ có người" với "giờ đông khách" khi chấm công ghi giờ vào ca.
-> 10. Còn lại: menu "Toàn cảnh cửa hàng" thay mục Tổng quan; ẩn "Bán online".
+> 10. **Tổng quan = thanh chọn trang + kỳ dùng chung — code xong 19/10** (gộp chung đợt deploy với mục 9). User đã chốt giữ tên "Tổng quan" (bỏ ý đổi thành "Toàn cảnh cửa hàng").
+> 11. **Thiết kế lại trang Tổng quan** thành nơi gom số quan trọng + việc cần làm của tất cả trang con — **chờ user rà các trang con và chọn nội dung** (user hẹn 19/10), rồi vẽ bản xem trước để duyệt.
+> 12. Còn lại: ẩn "Bán online".
 
 ### [~] 🔴 STORAGE-XATTR-0918 — Supabase Storage hỏng hoàn toàn trên CẢ dev lẫn prod *(logo đã gỡ sang R2 19/09; VAT + tri thức còn treo)*
 

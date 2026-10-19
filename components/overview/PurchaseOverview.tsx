@@ -8,21 +8,24 @@ import {
   aggregateSuppliers,
   buildPurchaseMonths,
   buildSupplierDebts,
+  monthsBetween,
   monthsEndingAt,
   rankSuppliers,
-  shiftMonth,
+  sumPurchasesInRange,
   type SupplierMonthInput,
 } from '../../src/lib/overviewScreens';
 import { C, SCREEN_BG, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
 import { BarColumns, Legend } from '../dashboard-ui/BarColumns';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
+import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
  * Màn Mua hàng & Nhà cung cấp (BUSINESS-SCREEN-01 màn 3) — theo bản xem trước "MuahangV1" đã duyệt 19/10/2026.
  * Công thức: src/lib/overviewScreens.ts (có test), FORMULAS.md mục 16. File này chỉ vẽ.
- * Nợ tính trực tiếp từ sổ nợ NCC; tiền nhập & lô bán hết theo NCC đọc bảng máy chủ tính sẵn (supplier_month).
+ * Nợ là số HIỆN TẠI (không theo kỳ); tiền nhập, nhập so với bán ra, lô bán hết theo NCC theo KỲ DÙNG CHUNG của Tổng quan
+ * (đọc bảng máy chủ tính sẵn supplier_month theo tháng).
  */
 
 interface Props {
@@ -30,9 +33,6 @@ interface Props {
   isLoading?: boolean;
   onNavigate: (tabId: string) => void;
 }
-
-const LOT_MONTHS = 6;
-const COMPARE_MONTHS = 3;
 
 const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,50 +46,59 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
     [suppliers, data.supplierDebts, anchorDay]
   );
 
-  const supplierRes = useAuthedJson<{ rows: SupplierMonthInput[] }>('/api/overview/suppliers?months=13');
-  const invRes = useAuthedJson<{ monthGroups?: { month: string; cogs: number; source?: string }[] }>('/api/inventory/summary?months=13');
+  /* ---- Kỳ dùng chung: các tháng kỳ chạm tới (bảng tính sẵn theo tháng) ---- */
+  const { period } = useSharedPeriod(todayKey);
+  const fromKey = period.start;
+  const toKey = period.end < todayKey ? period.end : todayKey;
+  const months = useMemo(() => monthsBetween(fromKey, toKey < fromKey ? fromKey : toKey), [fromKey, toKey]);
+  const firstMonth = months[0];
+  const lastMonth = months[months.length - 1];
+
+  const supplierRes = useAuthedJson<{ rows: SupplierMonthInput[] }>('/api/overview/suppliers?months=36');
+  const invRes = useAuthedJson<{ monthGroups?: { month: string; cogs: number; source?: string }[] }>('/api/inventory/summary?months=36');
   const rows = useMemo(() => supplierRes.data?.rows ?? [], [supplierRes.data]);
   const hasRows = rows.length > 0;
 
-  const months12 = monthsEndingAt(anchorMonth, 12);
-  const lotFrom = shiftMonth(anchorMonth, -(LOT_MONTHS - 1));
   const stats = useMemo(
-    () => aggregateSuppliers(rows, suppliers, { fromMonth: months12[0], toMonth: anchorMonth, lotFromMonth: lotFrom }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, suppliers, anchorMonth]
+    () => aggregateSuppliers(rows, suppliers, { fromMonth: firstMonth, toMonth: lastMonth, lotFromMonth: firstMonth }),
+    [rows, suppliers, firstMonth, lastMonth]
   );
   const statByKey = useMemo(() => new Map(stats.map(s => [s.key, s])), [stats]);
   const ranking = useMemo(() => rankSuppliers(stats), [stats]);
 
+  // Biểu đồ: các tháng của kỳ (≥ 3 tháng, tối đa 12), không thì 7 tháng tới tháng cuối của kỳ.
   const chartMonths = useMemo(
-    () => buildPurchaseMonths(rows, invRes.data?.monthGroups ?? [], monthsEndingAt(anchorMonth, 7)),
-    [rows, invRes.data, anchorMonth]
+    () => buildPurchaseMonths(rows, invRes.data?.monthGroups ?? [], months.length >= 3 ? months.slice(-12) : monthsEndingAt(lastMonth, 7)),
+    [rows, invRes.data, months, lastMonth]
   );
-  const purchase12 = useMemo(
-    () => buildPurchaseMonths(rows, [], months12).reduce((s, x) => s + x.purchase, 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rows, anchorMonth]
-  );
+  // Tiền nhập trong kỳ: tính thẳng từ phiếu nếu app đã tải đủ phiếu của kỳ; không thì cộng bảng tháng (tháng trọn).
+  const purchase = useMemo(() => {
+    const direct = sumPurchasesInRange(data.inventoryTransactions || [], fromKey, toKey);
+    if (direct.covered) return { total: direct.total, wholeMonths: false, ok: true };
+    const total = buildPurchaseMonths(rows, [], months).reduce((s, x) => s + x.purchase, 0);
+    return { total, wholeMonths: true, ok: hasRows };
+  }, [data.inventoryTransactions, fromKey, toKey, rows, months, hasRows]);
+  // Nhập so với bán ra: theo tháng trọn của kỳ (giá vốn bán ra chỉ có theo tháng).
   const compare = useMemo(() => {
-    const list = buildPurchaseMonths(rows, invRes.data?.monthGroups ?? [], monthsEndingAt(shiftMonth(anchorMonth, -1), COMPARE_MONTHS));
+    const list = buildPurchaseMonths(rows, invRes.data?.monthGroups ?? [], months);
     if (!hasRows || list.some(x => x.cogs === null)) return null;
-    const purchase = list.reduce((s, x) => s + x.purchase, 0);
+    const total = list.reduce((s, x) => s + x.purchase, 0);
     const cogs = list.reduce((s, x) => s + (x.cogs ?? 0), 0);
-    return { purchase, cogs, diff: purchase - cogs, from: list[0].month, to: list[list.length - 1].month };
-  }, [rows, invRes.data, anchorMonth, hasRows]);
+    return { purchase: total, cogs, diff: total - cogs, from: list[0].month, to: list[list.length - 1].month };
+  }, [rows, invRes.data, months, hasRows]);
   const lot = useMemo(() => {
     let qty = 0;
     let sold = 0;
     let receipts = 0;
     for (const r of rows) {
       const month = String(r.month || '');
-      if (month < lotFrom || month > anchorMonth || r.lot_complete !== true) continue;
+      if (month < firstMonth || month > lastMonth || r.lot_complete !== true) continue;
       qty += Number(r.lot_qty) || 0;
       sold += Number(r.lot_sold_30d) || 0;
       receipts += Number(r.receipts) || 0;
     }
     return receipts >= 5 && qty > 0 ? { pct: (sold / qty) * 100, receipts } : null;
-  }, [rows, lotFrom, anchorMonth]);
+  }, [rows, firstMonth, lastMonth]);
 
   const recent = useMemo(
     () =>
@@ -136,8 +145,9 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
         banHet30NgayPct: round1(statOf(l.key, l.supplierId)?.sellThroughPct ?? null),
       })),
     },
-    tienNhap12ThangTrieu: hasRows ? m(purchase12) : null,
-    nhapSoVoiBanRa3Thang: compare
+    ky: period.label,
+    tienNhapTrongKyTrieu: purchase.ok ? m(purchase.total) : null,
+    nhapSoVoiBanRaTrongKy: compare
       ? { tienNhapTrieu: m(compare.purchase), giaVonBanRaTrieu: m(compare.cogs), chenhLechTrieu: m(compare.diff) }
       : null,
     theoThang: chartMonths.map(x => ({ thang: x.month, nhapTrieu: m(x.purchase), giaVonBanRaTrieu: x.cogs === null ? null : m(x.cogs) })),
@@ -158,30 +168,12 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
             <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Mua hàng &amp; Nhà cung cấp</h1>
             <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
               <strong className="font-semibold" style={{ color: C.navy }}>
-                {activeSuppliers} nhà cung cấp · {debts.count} nhà đang còn nợ
-              </strong>{' '}
-              · số liệu đến {dmy(anchorDay)}
+                {period.label}
+              </strong>
+              {` · ${activeSuppliers} nhà cung cấp · ${debts.count} nhà đang còn nợ`}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={() => onNavigate('suppliers')}
-              className="flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium"
-            >
-              <Wallet className="h-4 w-4" aria-hidden="true" />
-              Ghi trả nợ
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('goods-purchase')}
-              className="flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white"
-              style={{ background: C.navy }}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Tạo phiếu nhập
-            </button>
-          </div>
+          <PeriodBar todayKey={todayKey} />
         </div>
 
         {stale && (
@@ -192,7 +184,7 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
           >
             <Info className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             <span className="min-w-[200px] flex-1">
-              Số liệu bán hàng mới nhất đến ngày <strong>{dmy(latestDay)}</strong> — "lâu chưa trả" và các tháng đang tính tới ngày này.
+              Số liệu bán hàng mới nhất đến ngày <strong>{dmy(latestDay)}</strong> — "lâu chưa trả" tính tới ngày này.
             </span>
           </div>
         )}
@@ -213,15 +205,17 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                 : `Không có nhà nào quá ${OVERVIEW_RULES.overdueDays} ngày`}
             </div>
           </Tile>
-          <Tile twoLineTitleOnMobile title="Tiền nhập 12 tháng">
-            {hasRows ? (
+          <Tile twoLineTitleOnMobile title="Tiền nhập trong kỳ">
+            {purchase.ok ? (
               <>
                 <BigNumber
-                  value={purchase12 >= 1e9 ? (purchase12 / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : tr(purchase12)}
-                  unit={purchase12 >= 1e9 ? 'tỷ' : 'triệu'}
+                  value={purchase.total >= 1e9 ? (purchase.total / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : tr(purchase.total)}
+                  unit={purchase.total >= 1e9 ? 'tỷ' : 'triệu'}
                 />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Trung bình {trUnit(purchase12 / 12)}/tháng · đã trừ trả hàng NCC
+                  Đã trừ trả hàng NCC
+                  {purchase.wholeMonths && months.length > 1 ? ` · trung bình ${trUnit(purchase.total / months.length)}/tháng` : ''}
+                  {purchase.wholeMonths && period.kind === 'custom' ? ' · tính theo tháng trọn' : ''}
                 </div>
               </>
             ) : (
@@ -237,12 +231,15 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                   color={compare.diff > 0 ? C.redText : C.limeText}
                 />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  {monthShort(compare.from)}–{monthShort(compare.to)}: nhập {trUnit(compare.purchase)} · bán ra theo giá vốn {trUnit(compare.cogs)}
+                  {compare.from === compare.to ? monthShort(compare.from) : `${monthShort(compare.from)}–${monthShort(compare.to)}`}: nhập {trUnit(compare.purchase)} · bán ra theo giá vốn {trUnit(compare.cogs)}
                   {compare.diff > 0 ? ' → tiền dồn thêm vào hàng' : ' → đang bớt hàng tồn'}
                 </div>
               </>
             ) : (
-              <NotEnough loading={summaryLoading || invRes.loading} text={notComputed} />
+              <NotEnough
+                loading={summaryLoading || invRes.loading}
+                text={hasRows ? 'Chưa có số bán ra của các tháng trong kỳ.' : notComputed}
+              />
             )}
           </Tile>
           <Tile twoLineTitleOnMobile title="Lô nhập bán hết" className="col-span-2 xl:col-span-1">
@@ -250,11 +247,11 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
               <>
                 <BigNumber value={pct(lot.pct, 0)} unit="số đôi" />
                 <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Bán được trong 30 ngày đầu · lô {LOT_MONTHS} tháng gần nhất · {lot.receipts} phiếu
+                  Bán được trong 30 ngày đầu · lô nhập trong kỳ · {lot.receipts} phiếu
                 </div>
               </>
             ) : (
-              <NotEnough loading={summaryLoading} text={hasRows ? 'Chưa đủ phiếu nhập đã đủ 30 ngày.' : notComputed} />
+              <NotEnough loading={summaryLoading} text={hasRows ? 'Kỳ này chưa có đủ phiếu nhập đã qua 30 ngày.' : notComputed} />
             )}
           </Tile>
         </div>
@@ -265,9 +262,20 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
             <h2 id="mh-no" className="m-0 text-base font-semibold">
               Nợ theo nhà cung cấp
             </h2>
-            <span className="text-[12.5px]" style={{ color: C.muted }}>
-              Xếp theo số nợ · đỏ = hơn {OVERVIEW_RULES.overdueDays} ngày chưa trả đồng nào
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-[12.5px]" style={{ color: C.muted }}>
+                Nợ hiện tại · đỏ = hơn {OVERVIEW_RULES.overdueDays} ngày chưa trả đồng nào
+              </span>
+              <button
+                type="button"
+                onClick={() => onNavigate('suppliers')}
+                className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold"
+                style={{ background: C.track }}
+              >
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+                Ghi trả nợ
+              </button>
+            </div>
           </div>
           {debts.lines.length === 0 ? (
             <p className="m-0 px-3 pb-3 text-sm" style={{ color: C.muted }}>
@@ -281,7 +289,7 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                     <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 font-semibold" style={{ borderColor: '#E3E6EE' }}>Nhà cung cấp</th>
                     <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 font-semibold" style={{ borderColor: '#E3E6EE' }}>Còn nợ</th>
                     <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 font-semibold" style={{ borderColor: '#E3E6EE' }}>Trả lần cuối</th>
-                    <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 text-right font-semibold" style={{ borderColor: '#E3E6EE' }}>Nhập 12 tháng</th>
+                    <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 text-right font-semibold" style={{ borderColor: '#E3E6EE' }}>Nhập trong kỳ</th>
                     <th scope="col" className="whitespace-nowrap border-b px-3 py-2.5 font-semibold" style={{ borderColor: '#E3E6EE' }}>Hàng bán hết 30 ngày</th>
                     <th scope="col" className="border-b px-3 py-2.5" style={{ borderColor: '#E3E6EE' }}>
                       <span className="sr-only">Trạng thái</span>
@@ -350,7 +358,12 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
           <Panel as="section" labelledBy="mh-thang" className="flex min-w-0 flex-col gap-3 px-5 py-5">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="mh-thang" className="m-0 text-base font-semibold">
-                Tiền nhập và bán ra theo tháng · {chartMonths[0]?.month.slice(0, 4) === anchorMonth.slice(0, 4) ? anchorMonth.slice(0, 4) : `${chartMonths[0]?.month.slice(0, 4)}–${anchorMonth.slice(0, 4)}`}
+                Tiền nhập và bán ra theo tháng ·{' '}
+                {(() => {
+                  const y1 = chartMonths[0]?.month.slice(0, 4) ?? '';
+                  const y2 = chartMonths[chartMonths.length - 1]?.month.slice(0, 4) ?? '';
+                  return y1 === y2 ? y2 : `${y1}–${y2}`;
+                })()}
               </h2>
               <Legend
                 items={[
@@ -374,8 +387,8 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                 />
                 <p className="m-0 text-[13px]" style={{ color: C.muted }}>
                   Cột đen cao hơn cột tím = tháng đó nhập nhiều hơn bán ra, tiền dồn vào hàng.
-                  {anchorDay.slice(0, 7) === chartMonths[chartMonths.length - 1]?.month && anchorDay < `${anchorMonth}-28`
-                    ? ` Tháng ${Number(anchorMonth.slice(5, 7))} mới có số đến ${dmy(anchorDay)}.`
+                  {chartMonths.some(x => x.month >= anchorMonth) && latestDay
+                    ? ` Số liệu bán hàng mới có đến ${dmy(latestDay)}.`
                     : ''}
                 </p>
               </>
@@ -390,7 +403,7 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                 Hàng của ai bán chạy, của ai bị ế
               </h2>
               <p className="m-0 mt-0.5 text-[13px]" style={{ color: C.muted }}>
-                Lô nhập {LOT_MONTHS} tháng gần nhất bán được bao nhiêu % trong 30 ngày đầu · cần ít nhất{' '}
+                Lô nhập trong kỳ bán được bao nhiêu % trong 30 ngày đầu · cần ít nhất{' '}
                 {OVERVIEW_RULES.supplierMinReceipts} phiếu
               </p>
             </div>
@@ -435,9 +448,20 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
             <h2 id="mh-pn" className="m-0 text-base font-semibold">
               Phiếu nhập gần đây
             </h2>
-            <button type="button" onClick={() => onNavigate('goods-purchase')} className="text-[13px] font-semibold underline">
-              Xem tất cả phiếu nhập
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" onClick={() => onNavigate('goods-purchase')} className="text-[13px] font-semibold underline">
+                Xem tất cả phiếu nhập
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('goods-purchase')}
+                className="flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold text-white"
+                style={{ background: C.navy }}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Tạo phiếu nhập
+              </button>
+            </div>
           </div>
           {recent.length === 0 ? (
             <p className="m-0 px-3 pb-3 text-sm" style={{ color: C.muted }}>

@@ -35,6 +35,8 @@ import {
 } from '../services/posOrderService';
 import { supabase } from '../services/supabase';
 
+import OverviewTabs from './overview/OverviewTabs';
+import { OVERVIEW_TAB_IDS } from '../constants/navigation';
 const HelpCenter = React.lazy(() => import('./help/HelpCenter'));
 const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
 const OverviewDashboard = React.lazy(() => import('./overview/OverviewDashboard'));
@@ -376,42 +378,58 @@ const MainContent: React.FC<MainContentProps> = ({
       />
     );
 
+    function renderOverviewTab() {
+      switch (activeTab) {
+        case 'overview':
+          // Bố cục mới dùng màn Tổng quan mới; bố cục cũ giữ nguyên màn cũ (LAYOUT-SIDEBAR-01).
+          return layoutMode === 'sidebar' ? (
+            <OverviewDashboard
+              data={activeData}
+              isLoading={!isDataReady}
+              alerts={alerts}
+              offlinePendingCount={offlinePendingCount}
+              onDrainOfflineQueue={onDrainOfflineQueue}
+              onNavigate={setActiveTab}
+            />
+          ) : (
+            <OverviewPage data={activeData} isLoading={!isDataReady} />
+          );
+        case 'business':
+          return (
+            <BusinessDashboard
+              data={activeData}
+              isLoading={!isDataReady}
+              alerts={alerts}
+              offlinePendingCount={offlinePendingCount}
+              onNavigate={setActiveTab}
+              onUpdateTargets={next => updateData('monthlyTargets', next)}
+            />
+          );
+        case 'stock-overview':
+          return <InventoryDashboard data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+        case 'purchase-overview':
+          return <PurchaseOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+        case 'staff-overview':
+          return <StaffOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+        case 'customer-overview':
+          return <CustomerOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
+        default:
+          return null;
+      }
+    }
+
+    // Tổng quan + các trang con (Kinh doanh, Tồn kho, …) nằm chung một trang có thanh chọn trên cùng.
+    if (OVERVIEW_TAB_IDS.includes(activeTab)) {
+      return (
+        <OverviewTabs activeId={activeTab} onSelect={setActiveTab}>
+          {renderOverviewTab()}
+        </OverviewTabs>
+      );
+    }
+
     switch (activeTab) {
       case 'help':
         return <HelpCenter />;
-      case 'overview':
-        // Bố cục mới dùng màn Tổng quan mới; bố cục cũ giữ nguyên màn cũ (LAYOUT-SIDEBAR-01).
-        return layoutMode === 'sidebar' ? (
-          <OverviewDashboard
-            data={activeData}
-            isLoading={!isDataReady}
-            alerts={alerts}
-            offlinePendingCount={offlinePendingCount}
-            onDrainOfflineQueue={onDrainOfflineQueue}
-            onNavigate={setActiveTab}
-          />
-        ) : (
-          <OverviewPage data={activeData} isLoading={!isDataReady} />
-        );
-      case 'business':
-        return (
-          <BusinessDashboard
-            data={activeData}
-            isLoading={!isDataReady}
-            alerts={alerts}
-            offlinePendingCount={offlinePendingCount}
-            onNavigate={setActiveTab}
-            onUpdateTargets={next => updateData('monthlyTargets', next)}
-          />
-        );
-      case 'stock-overview':
-        return <InventoryDashboard data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
-      case 'purchase-overview':
-        return <PurchaseOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
-      case 'staff-overview':
-        return <StaffOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
-      case 'customer-overview':
-        return <CustomerOverview data={activeData} isLoading={!isDataReady} onNavigate={setActiveTab} />;
       case 'orders':
         return <PendingOrdersPage orders={activePosOrders} />;
       case 'customers':
