@@ -73,6 +73,12 @@ interface TopNavProps {
   leftSlot?: React.ReactNode;
 }
 
+/** Hai bộ màu của nút đổi nhanh trên thanh trên cùng (bố cục mới). */
+const QUICK_THEMES: { id: AppThemeId; label: string }[] = [
+  { id: 'phuc-sang', label: 'Đỏ Cam' },
+  { id: 'hien-dai', label: 'Hiện đại' },
+];
+
 const ALERT_ICONS: Record<string, React.ElementType> = {
   low_stock: PackageX,
   overdue_debt: AlertTriangle,
@@ -109,7 +115,7 @@ const TopNav: React.FC<TopNavProps> = ({
   leftSlot,
 }) => {
   /**
-   * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): trạng thái đồng bộ thành chấm màu trên nút tải lại;
+   * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): nút đồng bộ chỉ còn ở menu trái, nút cạnh chuông là đổi nhanh bộ màu;
    * Bộ màu · Trợ giúp · Cài đặt gom vào menu ảnh đại diện. Bố cục cũ giữ nguyên.
    */
   const compact = hideSectionNav;
@@ -117,6 +123,7 @@ const TopNav: React.FC<TopNavProps> = ({
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
+  const [showQuickTheme, setShowQuickTheme] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justNavigated = useRef(false);
@@ -258,30 +265,71 @@ const TopNav: React.FC<TopNavProps> = ({
             </button>
           )}
 
-          {/* Refresh */}
-          <button
-            onClick={onRefresh}
-            disabled={isSyncing}
-            title="Tải lại từ database và đẩy dữ liệu local còn thiếu lên cloud"
-            aria-label="Tải lại dữ liệu và đồng bộ database"
-            className="relative p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-indigo-500' : ''}`} />
-            {compact && !isSyncing && (
-              <span
-                aria-hidden="true"
-                className={`absolute right-1.5 top-1.5 h-2 w-2 rounded-full ring-2 ring-white ${
-                  !isCloudConnected ? 'bg-rose-500' : pendingCount > 0 ? 'bg-amber-500' : 'bg-emerald-500'
-                }`}
-              />
-            )}
-            {compact && (
-              <span className="sr-only">
-                {syncStatusLabel}
-                {pendingCount > 0 ? ` · ${pendingCount} chờ đồng bộ` : ''}
-              </span>
-            )}
-          </button>
+          {/* Refresh (bố cục cũ) — bố cục mới: nút đồng bộ nằm ở menu trái (AppSidebar), bỏ ở đây cho khỏi trùng. */}
+          {!compact && (
+            <button
+              onClick={onRefresh}
+              disabled={isSyncing}
+              title="Tải lại từ database và đẩy dữ liệu local còn thiếu lên cloud"
+              aria-label="Tải lại dữ liệu và đồng bộ database"
+              className="relative p-2.5 text-slate-400 hover:bg-slate-50 hover:text-slate-700 rounded-xl transition-all disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-indigo-500' : ''}`} />
+            </button>
+          )}
+
+          {/* Đổi nhanh bộ màu (bố cục mới): 1 nút, 2 lựa chọn Đỏ Cam / Hiện đại. Kiểu chữ, bố cục: menu ảnh đại diện. */}
+          {compact && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowQuickTheme(v => !v)}
+                aria-label="Đổi bộ màu"
+                aria-expanded={showQuickTheme}
+                title="Đổi bộ màu: Đỏ Cam · Hiện đại"
+                className={`p-2.5 rounded-xl transition-all ${showQuickTheme ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}
+              >
+                <Palette className="w-4 h-4" />
+              </button>
+              {showQuickTheme && (
+                <>
+                  <div className="fixed inset-0 z-modal" onClick={() => setShowQuickTheme(false)} />
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-100 p-1.5 z-modal animate-in fade-in slide-in-from-top-2 duration-150"
+                  >
+                    {QUICK_THEMES.map(q => {
+                      const theme = APP_THEMES.find(t => t.id === q.id);
+                      const active = activeThemeId === q.id;
+                      return (
+                        <button
+                          key={q.id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={active}
+                          onClick={() => {
+                            onThemeChange(q.id);
+                            setShowQuickTheme(false);
+                          }}
+                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all ${active ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
+                        >
+                          <span
+                            className="h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-slate-200"
+                            style={{ background: theme?.previewBg }}
+                            aria-hidden="true"
+                          >
+                            <span className="block h-2 w-full" style={{ background: theme?.previewAccent }} />
+                          </span>
+                          <span className={`flex-1 text-sm font-semibold ${active ? 'text-indigo-700' : 'text-slate-800'}`}>{q.label}</span>
+                          {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
 
           {/* Theme Picker — bố cục mới: mở từ menu ảnh đại diện */}
           <div className="relative">
