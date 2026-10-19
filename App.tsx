@@ -13,6 +13,7 @@ import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
+import { SIDEBAR_STYLE_IDS, SOFT_UI_THEME_ID } from './constants/themes';
 import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/navigation';
 import { OverviewTabBar } from './components/overview/OverviewTabs';
 // Áp kiểu chữ đã chọn (data-font) ngay khi app nạp.
@@ -110,6 +111,10 @@ const App: React.FC = () => {
     useTheme();
   const { layoutMode, setLayoutMode, sidebarCollapsed, toggleSidebarCollapsed } = useLayoutMode();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // Bố cục mới chỉ có các phong cách trong SIDEBAR_STYLE_IDS (hiện: Soft UI) — máy đang ở theme khác tự chuyển sang.
+  useEffect(() => {
+    if (layoutMode === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(themeId)) setThemeId(SOFT_UI_THEME_ID);
+  }, [layoutMode, themeId, setThemeId]);
   const [alerts, setAlerts] = useState<AppAlert[]>([]);
   const [userRole, setUserRole] = useState<string>('owner');
   const [userDisplayName, setUserDisplayName] = useState<string>('');

@@ -1300,7 +1300,7 @@ html[data-font][data-theme]:not([data-custom="1"]) body {
    KHUNG NỔI — phong cách "Soft UI" áp lên giao diện cũ (user chốt 19/10/2026)
    Giữ nguyên bố cục, menu, nội dung; chỉ đổi lớp trang trí cho các khung nổi rõ:
    nền app chuyển màu nhạt · menu trái thành tấm mờ bo góc · thanh trên trong suốt ·
-   thẻ trắng bỏ viền, thêm bóng loang nhẹ. Áp cho "Phúc Sang Hiện đại" và "Phúc Sang".
+   thẻ trắng bỏ viền, thêm bóng loang nhẹ. Áp cho phong cách Soft UI (theme phuc-sang); selector hien-dai là phần còn lại của bộ màu đã bỏ (20/10/2026).
    Móc vào class đặt sẵn: .app-root (App.tsx), .app-sidebar / .app-sidebar-panel (AppSidebar),
    .app-topbar (TopNav).
    ============================================================ */

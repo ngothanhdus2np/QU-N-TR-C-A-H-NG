@@ -4,6 +4,8 @@ import { Check, Copy, Monitor, PanelLeft, PanelTop, RotateCcw, Smartphone } from
 import { LayoutMode, useLayoutMode } from '../../../hooks/useLayoutMode';
 import {
   APP_THEMES,
+  SIDEBAR_STYLE_IDS,
+  SOFT_UI_THEME_ID,
   AppTheme,
   AppThemeId,
   AppThemeTokens,
@@ -354,11 +356,15 @@ const BaseStylesTab: React.FC<{
   onPreview: (id: AppThemeId) => void;
   onApplyPreview: () => void;
   onChange: (patch: Partial<ThemeCustomization>) => void;
-}> = ({ previewTheme, activeThemeId, values, editable, onPreview, onApplyPreview, onChange }) => (
+}> = ({ previewTheme, activeThemeId, values, editable, onPreview, onApplyPreview, onChange }) => {
+  const { layoutMode } = useLayoutMode();
+  // Bố cục mới chỉ có các phong cách trong SIDEBAR_STYLE_IDS; bố cục cũ vẫn thấy đủ bộ màu như trước.
+  const visibleThemes = layoutMode === 'sidebar' ? APP_THEMES.filter(t => SIDEBAR_STYLE_IDS.includes(t.id)) : APP_THEMES;
+  return (
   <>
-    <PanelSection title="Theme">
+    <PanelSection title={layoutMode === 'sidebar' ? 'Phong cách' : 'Theme'}>
       <div className="space-y-2">
-        {APP_THEMES.map(theme => {
+        {visibleThemes.map(theme => {
           const isPreviewing = theme.id === previewTheme.id;
           return (
             <button
@@ -490,7 +496,8 @@ const BaseStylesTab: React.FC<{
       </p>
     </PanelSection>
   </>
-);
+  );
+};
 
 const ComponentsTab: React.FC = () => (
   <>
@@ -666,8 +673,8 @@ const LayoutModePicker: React.FC<{
               aria-checked={selected}
               onClick={() => {
                 setLayoutMode(option.id);
-                // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu"; ai đã tự chọn theme khác thì giữ nguyên.
-                if (option.id === 'sidebar' && activeThemeId === 'classic') onThemeChange('hien-dai');
+                // Bố cục mới chỉ có phong cách Soft UI.
+                if (option.id === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(activeThemeId)) onThemeChange(SOFT_UI_THEME_ID);
               }}
               className={`flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                 selected

@@ -2,8 +2,8 @@ import { useCallback, useSyncExternalStore } from 'react';
 import { FONT_CHOICES, type FontChoice } from '../constants/themes';
 
 /**
- * Kiểu chữ người dùng chọn (Theo bộ màu / Gọn / Thoáng) — lưu theo từng máy như bộ màu.
- * Gắn lên <html data-font="gon|thoang">; "Theo bộ màu" thì bỏ thuộc tính để theme tự quyết.
+ * Kiểu chữ người dùng chọn (Mặc định / Gọn / Thoáng) — lưu theo từng máy như bộ màu.
+ * Gắn lên <html data-font="gon|thoang">; "Mặc định" thì bỏ thuộc tính để theme tự quyết.
  * Dùng chung một kho nhỏ để Cài đặt › Giao diện và menu ảnh đại diện luôn khớp nhau.
  */
 const STORAGE_KEY = 'cfo-brain-font';

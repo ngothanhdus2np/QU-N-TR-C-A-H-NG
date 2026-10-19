@@ -6,7 +6,7 @@ import { useFontChoice } from '../../hooks/useFontChoice';
 const SAMPLE = 'Doanh thu tháng 10 · 18.450.000 đ';
 
 /**
- * Chọn kiểu chữ (Theo bộ màu / Gọn / Thoáng) — dùng ở Cài đặt › Giao diện và menu "Bộ màu & bố cục".
+ * Chọn kiểu chữ (Mặc định / Gọn / Thoáng) — dùng ở Cài đặt › Giao diện và menu "Phong cách & bố cục".
  * Đổi là áp dụng ngay, lưu theo từng máy.
  */
 const FontChoicePicker: React.FC<{ compact?: boolean }> = ({ compact = false }) => {

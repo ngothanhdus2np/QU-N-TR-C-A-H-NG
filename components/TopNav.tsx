@@ -23,7 +23,7 @@ import {
   PanelLeft,
 } from 'lucide-react';
 import type { AppThemeId } from '../constants/themes';
-import { APP_THEMES } from '../constants/themes';
+import { APP_THEMES, SIDEBAR_STYLE_IDS, SOFT_UI_THEME_ID } from '../constants/themes';
 import type { AppAlert } from '../types';
 import { useLayoutMode } from '../hooks/useLayoutMode';
 
@@ -73,12 +73,6 @@ interface TopNavProps {
   leftSlot?: React.ReactNode;
 }
 
-/** Hai bộ màu của nút đổi nhanh trên thanh trên cùng (bố cục mới). */
-const QUICK_THEMES: { id: AppThemeId; label: string }[] = [
-  { id: 'phuc-sang', label: 'Đỏ Cam' },
-  { id: 'hien-dai', label: 'Hiện đại' },
-];
-
 const ALERT_ICONS: Record<string, React.ElementType> = {
   low_stock: PackageX,
   overdue_debt: AlertTriangle,
@@ -115,15 +109,14 @@ const TopNav: React.FC<TopNavProps> = ({
   leftSlot,
 }) => {
   /**
-   * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): nút đồng bộ chỉ còn ở menu trái, nút cạnh chuông là đổi nhanh bộ màu;
-   * Bộ màu · Trợ giúp · Cài đặt gom vào menu ảnh đại diện. Bố cục cũ giữ nguyên.
+   * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): nút đồng bộ chỉ còn ở menu trái;
+   * Phong cách · Trợ giúp · Cài đặt gom vào menu ảnh đại diện. Bố cục cũ giữ nguyên.
    */
   const compact = hideSectionNav;
   const { layoutMode, setLayoutMode } = useLayoutMode();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [showThemePicker, setShowThemePicker] = useState(false);
-  const [showQuickTheme, setShowQuickTheme] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justNavigated = useRef(false);
@@ -278,59 +271,6 @@ const TopNav: React.FC<TopNavProps> = ({
             </button>
           )}
 
-          {/* Đổi nhanh bộ màu (bố cục mới): 1 nút, 2 lựa chọn Đỏ Cam / Hiện đại. Kiểu chữ, bố cục: menu ảnh đại diện. */}
-          {compact && (
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowQuickTheme(v => !v)}
-                aria-label="Đổi bộ màu"
-                aria-expanded={showQuickTheme}
-                title="Đổi bộ màu: Đỏ Cam · Hiện đại"
-                className={`p-2.5 rounded-xl transition-all ${showQuickTheme ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:bg-slate-50 hover:text-slate-700'}`}
-              >
-                <Palette className="w-4 h-4" />
-              </button>
-              {showQuickTheme && (
-                <>
-                  <div className="fixed inset-0 z-modal" onClick={() => setShowQuickTheme(false)} />
-                  <div
-                    role="menu"
-                    className="absolute right-0 top-full mt-2 w-56 bg-white rounded-2xl shadow-2xl border border-slate-100 p-1.5 z-modal animate-in fade-in slide-in-from-top-2 duration-150"
-                  >
-                    {QUICK_THEMES.map(q => {
-                      const theme = APP_THEMES.find(t => t.id === q.id);
-                      const active = activeThemeId === q.id;
-                      return (
-                        <button
-                          key={q.id}
-                          type="button"
-                          role="menuitemradio"
-                          aria-checked={active}
-                          onClick={() => {
-                            onThemeChange(q.id);
-                            setShowQuickTheme(false);
-                          }}
-                          className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all ${active ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
-                        >
-                          <span
-                            className="h-7 w-7 shrink-0 overflow-hidden rounded-lg border border-slate-200"
-                            style={{ background: theme?.previewBg }}
-                            aria-hidden="true"
-                          >
-                            <span className="block h-2 w-full" style={{ background: theme?.previewAccent }} />
-                          </span>
-                          <span className={`flex-1 text-sm font-semibold ${active ? 'text-indigo-700' : 'text-slate-800'}`}>{q.label}</span>
-                          {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-indigo-500" aria-hidden="true" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-
           {/* Theme Picker — bố cục mới: mở từ menu ảnh đại diện */}
           <div className="relative">
             {!compact && (
@@ -357,9 +297,9 @@ const TopNav: React.FC<TopNavProps> = ({
                     </p>
                     <FontChoicePicker compact />
                   </div>
-                  <p className="px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">Bộ màu</p>
+                  <p className="px-5 pb-1 pt-3 text-xs font-bold uppercase tracking-widest text-slate-500">{compact ? 'Phong cách' : 'Bộ màu'}</p>
                   <div className="p-2">
-                    {APP_THEMES.map(theme => (
+                    {APP_THEMES.filter(theme => !compact || SIDEBAR_STYLE_IDS.includes(theme.id)).map(theme => (
                       <button
                         key={theme.id}
                         onClick={() => {
@@ -400,8 +340,8 @@ const TopNav: React.FC<TopNavProps> = ({
                       onClick={() => {
                         const next = layoutMode === 'sidebar' ? 'classic' : 'sidebar';
                         setLayoutMode(next);
-                        // Bố cục mới được thiết kế cùng bộ màu "Phúc Sang Dịu".
-                        if (next === 'sidebar' && activeThemeId === 'classic') onThemeChange('hien-dai');
+                        // Bố cục mới chỉ có phong cách Soft UI.
+                        if (next === 'sidebar' && !SIDEBAR_STYLE_IDS.includes(activeThemeId)) onThemeChange(SOFT_UI_THEME_ID);
                         setShowThemePicker(false);
                       }}
                       className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left transition-all hover:bg-slate-50"
@@ -581,7 +521,7 @@ const TopNav: React.FC<TopNavProps> = ({
                           className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
                         >
                           <Palette className="h-4 w-4 text-slate-400" />
-                          Bộ màu &amp; bố cục
+                          Phong cách &amp; bố cục
                         </button>
                         <button
                           onClick={() => { setShowUserMenu(false); onSelect('help'); }}

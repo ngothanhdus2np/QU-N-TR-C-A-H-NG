@@ -1,4 +1,4 @@
-export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu' | 'hien-dai';
+export type AppThemeId = 'classic' | 'codex' | 'phuc-sang' | 'traework' | 'astryx' | 'diu';
 
 /**
  * Token hiển thị của một theme.
@@ -74,8 +74,8 @@ export const APP_THEMES: AppTheme[] = [
   },
   {
     id: 'phuc-sang',
-    name: 'Đỏ Cam',
-    description: 'Giao diện đỏ chủ đạo, trắng sạch, chuẩn cảm ứng.',
+    name: 'Soft UI',
+    description: 'Nền mờ nhẹ, ô nổi bo tròn không viền, nút đỏ cam. Phong cách của bố cục mới (menu trái).',
     previewBg: '#E63329',
     previewAccent: '#F8C21C',
     tokens: {
@@ -149,27 +149,18 @@ export const APP_THEMES: AppTheme[] = [
       font: 'Be Vietnam Pro',
     },
   },
-  {
-    id: 'hien-dai',
-    name: 'Phúc Sang Hiện đại',
-    description:
-      'Nền xám xanh, thẻ trắng không viền, nút chính xanh đen; nút Bán hàng màu thương hiệu (đỏ rượu vang). Font Be Vietnam Pro.',
-    previewBg: '#141B34',
-    previewAccent: '#8E1D2C',
-    // Lấy từ bản thiết kế đã chốt 2026-10-18 ("Màu mới · nút Bán hàng màu thương hiệu").
-    tokens: {
-      accent: '#141B34',
-      body: '#EEF1F6',
-      card: '#FFFFFF',
-      muted: '#F3F5F9',
-      text: '#141B34',
-      textMuted: '#5E6378',
-      border: '#E3E6EE',
-      radius: '1.375rem',
-      font: 'Be Vietnam Pro',
-    },
-  },
 ];
+
+/**
+ * Phong cách của bố cục mới (menu trái). Hiện chỉ có "Soft UI" (theme `phuc-sang`).
+ * Sau này thêm phong cách khác (vd kính mờ kiểu Apple): thêm theme mới vào APP_THEMES + id của nó vào đây
+ * thì bảng chọn ở menu avatar và Cài đặt › Giao diện tự hiện thêm.
+ */
+export const SOFT_UI_THEME_ID: AppThemeId = 'phuc-sang';
+export const SIDEBAR_STYLE_IDS: AppThemeId[] = [SOFT_UI_THEME_ID];
+
+/** Id cũ đã bỏ → id đang dùng (máy nào đã lưu "Hiện đại" thì tự chuyển sang Soft UI). */
+export const LEGACY_THEME_IDS: Record<string, AppThemeId> = { 'hien-dai': SOFT_UI_THEME_ID };
 
 export const DEFAULT_THEME: AppThemeId = 'classic';
 
@@ -225,11 +216,11 @@ export const FONT_OPTIONS: { label: string; value: string; stack: string }[] = [
 
 /**
  * Kiểu chữ chọn RIÊNG, không phụ thuộc bộ màu (user duyệt 19/10/2026).
- * 'theme' = theo bộ màu (Đỏ Cam → Inter, Hiện đại → Be Vietnam Pro…). CSS: html[data-font] trong index.css.
+ * 'theme' = mặc định của phong cách đang dùng (Soft UI → Inter). CSS: html[data-font] trong index.css.
  */
 export type FontChoice = 'theme' | 'gon' | 'thoang';
 export const FONT_CHOICES: { id: FontChoice; label: string; description: string; sample?: string }[] = [
-  { id: 'theme', label: 'Theo bộ màu', description: 'Mỗi bộ màu dùng kiểu chữ đã thiết kế sẵn.' },
+  { id: 'theme', label: 'Mặc định', description: 'Kiểu chữ đã thiết kế sẵn cho phong cách (Soft UI: Inter).' },
   { id: 'gon', label: 'Gọn', description: 'Chữ Inter — hẹp, gọn, xem được nhiều số trên một màn.', sample: "'Inter', ui-sans-serif, system-ui, sans-serif" },
   {
     id: 'thoang',

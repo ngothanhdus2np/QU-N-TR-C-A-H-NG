@@ -5,6 +5,7 @@ import {
   AppThemeId,
   FONT_OPTIONS,
   ThemeCustomization,
+  LEGACY_THEME_IDS,
   createCustomization,
 } from '../constants/themes';
 
@@ -83,6 +84,7 @@ export const useTheme = () => {
   const [themeId, setThemeId] = useState<AppThemeId>(() => {
     if (typeof window === 'undefined') return DEFAULT_THEME;
     const savedTheme = window.localStorage.getItem(STORAGE_KEY);
+    if (savedTheme && LEGACY_THEME_IDS[savedTheme]) return LEGACY_THEME_IDS[savedTheme];
     return isAppThemeId(savedTheme) ? savedTheme : DEFAULT_THEME;
   });
 
