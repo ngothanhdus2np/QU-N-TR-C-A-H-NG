@@ -1463,7 +1463,7 @@ vạch đỏ đứt  = mục tiêu kỳ (13.2) ÷ số cột — chỉ kỳ thá
 
 **Hàng 3 — Sơ đồ kệ** (số hiện tại): thanh đủ / thiếu vài / gãy size = `snap.size` (15.2); ô kệ = `buildShelfMapTiles` (dùng chung màn Tồn kho, quy tắc màu 15.3); trong ô = mã gãy / mã đang bày.
 
-**Hàng 2 — Cần anh quyết định**: xếp đỏ → vàng → xanh; cùng mức thì số tiền ảnh hưởng lớn trước; hiện 4 việc, còn lại "Xem thêm".
+**Hàng 2 — Cần anh quyết định**: xếp đỏ → vàng → xanh; cùng mức thì số tiền ảnh hưởng lớn trước; hiện tất cả trong khung cố định chiều cao (bằng biểu đồ doanh thu bên cạnh), kéo thanh trượt để xem hết; không có nút "Xem thêm".
 | Việc | Khi nào hiện | Mức |
 |---|---|---|
 | Thao tác chưa gửi lên máy chủ | có thao tác chờ gửi | đỏ |

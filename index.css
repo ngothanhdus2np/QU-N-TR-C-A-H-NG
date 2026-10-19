@@ -1659,3 +1659,10 @@ html[data-custom="1"][data-theme] .transition-colors,
 html[data-custom="1"][data-theme] .transition-transform {
   transition-duration: calc(150ms * var(--ux-duration)) !important;
 }
+
+/* Thanh trượt mảnh kiểu Soft UI — dùng cho khung "Cần anh quyết định" (danh sách cuộn trong khung cố định). */
+.soft-scroll { scrollbar-width: thin; scrollbar-color: rgba(20,27,52,.22) transparent; }
+.soft-scroll::-webkit-scrollbar { width: 6px; }
+.soft-scroll::-webkit-scrollbar-track { background: transparent; }
+.soft-scroll::-webkit-scrollbar-thumb { background: rgba(20,27,52,.22); border-radius: 999px; }
+.soft-scroll::-webkit-scrollbar-thumb:hover { background: rgba(20,27,52,.38); }

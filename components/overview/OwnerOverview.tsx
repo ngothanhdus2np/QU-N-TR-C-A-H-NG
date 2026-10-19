@@ -105,8 +105,6 @@ const KpiTile: React.FC<{ title: string; onOpen: () => void; children: React.Rea
   </button>
 );
 
-/** Số việc hiện sẵn trong khung "Cần anh quyết định" (khung hẹp 1/3) — còn lại sau "Xem thêm". */
-const SHOWN_DECISIONS = 4;
 
 /**
  * Cột doanh thu: cột đậm = kỳ đang xem, cột nhạt phía sau = cùng kỳ năm trước, vạch đỏ đứt = mức cần mỗi cột
@@ -342,7 +340,6 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   );
   const shelfTiles = useMemo(() => (snap ? buildShelfMapTiles(snap) : []), [snap]);
   const areas = useMemo(() => buildAreas(input).filter(a => a.id !== 'business'), [input]);
-  const [showAll, setShowAll] = useState(false);
 
   if (isLoading) {
     return (
@@ -381,7 +378,6 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
   const revenue = big(summary.revenue);
   const okCount = areas.filter(a => a.status === 'ok').length;
-  const shown = showAll ? decisions : decisions.slice(0, SHOWN_DECISIONS);
 
   return (
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
@@ -562,8 +558,11 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             )}
           </Panel>
 
-          <Panel as="section" labelledBy="tq-viec" className="flex min-w-0 flex-col px-5 py-5">
-            <div className="mb-1 flex items-baseline justify-between gap-3">
+          <Panel as="section" labelledBy="tq-viec" className="relative min-w-0">
+            {/* Khung giữ chiều cao cố định: máy tính = đúng bằng biểu đồ doanh thu bên cạnh (không góp vào chiều cao hàng),
+                nhỏ hơn = tối đa 480px. Danh sách bên trong cuộn dọc, không bao giờ làm khung dài ra. */}
+            <div className="flex max-h-[480px] min-h-0 flex-col px-5 py-5 xl:absolute xl:inset-0 xl:max-h-none">
+            <div className="mb-1 flex shrink-0 items-baseline justify-between gap-3">
               <h2 id="tq-viec" className="m-0 text-base font-semibold">
                 Cần anh quyết định{decisions.length ? ` · ${decisions.length}` : ''}
               </h2>
@@ -576,8 +575,8 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                 Không có việc gấp. Các mảng đang ổn.
               </p>
             ) : (
-              <ul className="m-0 list-none p-0">
-                {shown.map((d, i) => {
+              <ul className="soft-scroll m-0 -mr-2 min-h-0 flex-1 list-none overflow-y-auto p-0 pr-2">
+                {decisions.map((d, i) => {
                   const Icon = ICONS[d.icon];
                   const tone = TONE_COLORS[d.tone];
                   return (
@@ -615,16 +614,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                 })}
               </ul>
             )}
-            {decisions.length > SHOWN_DECISIONS && (
-              <button
-                type="button"
-                onClick={() => setShowAll(v => !v)}
-                className="mt-auto self-start pt-1 text-[13px] font-semibold underline underline-offset-2"
-                style={{ color: C.periText }}
-              >
-                {showAll ? 'Thu gọn' : `Xem thêm ${decisions.length - SHOWN_DECISIONS} việc`}
-              </button>
-            )}
+            </div>
           </Panel>
         </div>
 
