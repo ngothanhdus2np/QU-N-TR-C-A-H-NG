@@ -1441,16 +1441,17 @@ Khung cao điểm    = 5 giờ liền nhau có nhiều đơn nhất; % = đơn t
 > **Source**: `src/lib/homeOverview.ts` — `buildDecisions`, `buildAreas`, `HOME_RULES` (test `tests/unit/homeOverview.test.ts`); màn `components/overview/OwnerOverview.tsx` (thay `OverviewDashboard` ở bố cục mới; file cũ giữ lại).
 > **Không tự tính lại**: mỗi số lấy đúng hàm của trang con để khớp nhau — Kinh doanh `buildBusinessSummary` (mục 13–14), Tồn kho `buildInventorySnapshot` (mục 15), nợ `buildSupplierDebts` (mục 16), nhập so bán ra `buildPurchaseMonths` (mục 16), lương `buildStaffMonths` (mục 17), khách `buildOrderStats` / `sumOrderStats` (mục 18).
 
-**Hàng 1 — 5 số chính** (bấm ô → mở trang con):
+**Hàng 1 — 6 số chính** (bấm ô → mở trang con):
 | Ô | Số | Dòng phụ | Theo |
 |---|---|---|---|
 | Doanh thu | doanh thu kỳ (13.1) | thanh tiến độ + "Đạt X% mục tiêu · cần Y/ngày" (13.2); kỳ chưa có số liệu → "Số liệu bán hàng đang dừng ở dd/mm" | kỳ dùng chung |
 | Lãi gộp | lãi gộp (13.4) | biên lãi gộp; chưa đủ đơn → không hiện số | kỳ dùng chung |
 | Lãi ròng | lãi ròng tạm tính (13.4) | "Qua hòa vốn ngày dd/mm" / "Hòa vốn khi doanh thu đạt X"; chưa ghi chi phí → nút Ghi chi phí; kỳ không tròn tháng → không tính | kỳ dùng chung |
-| Tiền trong hàng | Σ tồn × giá vốn (15.2) | "Bán hết trong ~N ngày" | hiện tại |
+| Số hóa đơn | số đơn bán hoàn tất trong kỳ (không tính đơn trả) = `OrderStats.orders` (giống mảng Khách hàng) | "Trung bình {doanh thu ÷ số đơn}/hóa đơn · N đơn trả"; dưới 1 triệu ghi "xxx nghìn"; kỳ chưa đủ đơn → "Chưa đủ đơn để tính" (không hiện số thiếu). Bấm → trang Hóa đơn (`order-invoices`). Source: `buildOrderStats` (src/lib/overviewScreens.ts), `OwnerOverview.tsx` | kỳ dùng chung |
+| Giá trị tồn kho (trước đây "Tiền trong hàng") | Σ tồn × giá vốn (15.2) | "Bán hết trong ~N ngày" | hiện tại |
 | Nợ nhà cung cấp | còn nợ NCC (16) | số nhà + tiền lâu chưa trả (> 90 ngày) | hiện tại |
 
-**Bố cục** (user chốt 19/10/2026): hàng 1 = 5 ô; hàng 2 = biểu đồ doanh thu (2/3) + Cần anh quyết định (1/3); hàng 3 = sơ đồ kệ (2/3) + Từng mảng (1/3).
+**Bố cục** (user chốt 19/10/2026): hàng 1 = 6 ô (thêm Số hóa đơn giữa Lãi ròng và Giá trị tồn kho — 20/10/2026); hàng 2 = biểu đồ doanh thu (2/3) + Cần anh quyết định (1/3); hàng 3 = sơ đồ kệ (2/3) + Từng mảng (1/3).
 
 **Hàng 2 — Biểu đồ doanh thu** (`buildRevenueBars`, theo kỳ dùng chung; số = doanh thu ngày mục 13.1):
 ```

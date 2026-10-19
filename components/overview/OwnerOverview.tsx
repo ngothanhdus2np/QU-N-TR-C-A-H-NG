@@ -49,7 +49,7 @@ import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
  * Trang Tổng quan = nơi gom SỐ QUAN TRỌNG + VIỆC CẦN LÀM của mọi trang con (user chốt danh sách 19/10/2026).
- * Hàng 1: 5 số chính (doanh thu + tiến độ, lãi gộp, lãi ròng / hòa vốn, tiền trong hàng, nợ NCC).
+ * Hàng 1: 6 số chính (doanh thu + tiến độ, lãi gộp, lãi ròng / hòa vốn, tiền trong hàng, nợ NCC).
  * Hàng 2: việc cần anh quyết định (xếp gấp → số tiền) + sức khỏe 4 mảng.
  * Đổi chiều cao phần tiêu đề → đo lại phần căn thẳng menu trái (index.css, "Căn thẳng hàng trên máy tính").
  * Không tự tính lại: dùng đúng hàm của từng trang con (Kinh doanh, Tồn kho, Mua hàng, Nhân viên, Khách hàng)
@@ -90,15 +90,19 @@ const big = (v: number) =>
     ? { value: (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }), unit: 'tỷ' }
     : { value: tr(v), unit: 'triệu' };
 
+/** Giá trị 1 hóa đơn: dưới 1 triệu ghi "164 nghìn", từ 1 triệu ghi "1,2 tr" (giống mảng Khách hàng). */
+const avgText = (v: number) => (v >= 1e6 ? trUnit(v) : `${Math.round(v / 1000).toLocaleString('vi-VN')} nghìn`);
+
 /** Ô số chính: cả ô bấm được, mở trang con. */
 const KpiTile: React.FC<{ title: string; onOpen: () => void; children: React.ReactNode }> = ({ title, onOpen, children }) => (
   <button type="button" onClick={onOpen} className="group min-w-0 rounded-none p-0 text-left" style={{ all: 'unset', cursor: 'pointer', display: 'flex', minWidth: 0 }}>
-    <Panel className="flex w-full min-w-0 flex-col gap-1.5 px-5 py-[18px] transition group-hover:-translate-y-0.5">
-      <div className="flex items-center justify-between gap-2 text-sm" style={{ color: C.muted }}>
-        <span className="truncate" title={title}>
+    <Panel className="relative flex w-full min-w-0 flex-col gap-1.5 px-5 xl:px-4 py-[18px] transition group-hover:-translate-y-0.5">
+      {/* Mũi tên nằm đè góc phải (không chiếm chỗ) để 6 ô hẹp vẫn đủ chỗ cho tên ô. */}
+      <div className="text-sm" style={{ color: C.muted }}>
+        <span className="block truncate" title={title}>
           {title}
         </span>
-        <ChevronRight className="h-4 w-4 shrink-0 opacity-0 transition group-hover:opacity-60" aria-hidden="true" />
+        <ChevronRight className="absolute right-3 top-[18px] h-4 w-4 opacity-0 transition group-hover:opacity-60" aria-hidden="true" />
       </div>
       {children}
     </Panel>
@@ -223,6 +227,15 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   const invRes = useAuthedJson<{ monthGroups?: { month: string; cogs: number; source?: string }[] }>('/api/inventory/summary?months=13');
   const ordersRes = useAuthedJson<{ rows: (Partial<OrderStats> & { month: string })[] }>('/api/overview/orders?months=36');
 
+  // Số hóa đơn / đơn trả của kỳ — dùng chung cho ô "Số hóa đơn" và mảng Khách hàng (giống trang Khách hàng).
+  const orderStats: OrderStats = useMemo(
+    () =>
+      periodOrders.complete
+        ? buildOrderStats(periodOrders.orders, products, period.start, periodTo)
+        : sumOrderStats((ordersRes.data?.rows ?? []).filter(r => r.month >= period.start.slice(0, 7) && r.month <= periodTo.slice(0, 7))),
+    [periodOrders.complete, periodOrders.orders, products, period.start, periodTo, ordersRes.data]
+  );
+
   const input: HomeInput = useMemo(() => {
     const debts = buildSupplierDebts(data.suppliers || [], data.supplierDebts || [], anchorDay);
 
@@ -249,9 +262,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
     const topShortage = [...shortageBy.entries()].sort((a, b) => b[1] - a[1])[0];
 
     // Khách hàng: theo kỳ đang xem — đơn trực tiếp khi đủ, không thì cộng bảng tháng (giống trang Khách hàng).
-    const stats: OrderStats = periodOrders.complete
-      ? buildOrderStats(periodOrders.orders, products, period.start, periodTo)
-      : sumOrderStats((ordersRes.data?.rows ?? []).filter(r => r.month >= period.start.slice(0, 7) && r.month <= periodTo.slice(0, 7)));
+    const stats = orderStats;
     const customers =
       stats.orders > 0
         ? {
@@ -311,7 +322,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
     anchorDay,
     supplierRes.data,
     invRes.data,
-    ordersRes.data,
+    orderStats,
     latestDay,
     dailyRevenue,
     periodOrders.complete,
@@ -343,7 +354,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-6">
         {Array.from({ length: 10 }).map((_, i) => (
           <CardSkeleton key={i} />
         ))}
@@ -409,8 +420,8 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           <PeriodBar todayKey={todayKey} />
         </div>
 
-        {/* ---------- Hàng 1: 5 số chính ---------- */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        {/* ---------- Hàng 1: 6 số chính ---------- */}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {/* 1. Doanh thu + tiến độ */}
           <KpiTile title="Doanh thu" onOpen={() => onNavigate('business')}>
             <BigNumber value={revenue.value} unit={revenue.unit} />
@@ -481,8 +492,23 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             )}
           </KpiTile>
 
-          {/* 4. Tiền nằm trong hàng */}
-          <KpiTile title="Tiền trong hàng" onOpen={() => onNavigate('stock-overview')}>
+          {/* 4. Số hóa đơn */}
+          <KpiTile title="Số hóa đơn" onOpen={() => onNavigate('order-invoices')}>
+            {orderStats.orders > 0 ? (
+              <>
+                <BigNumber value={orderStats.orders.toLocaleString('vi-VN')} unit="đơn" />
+                <Sub>
+                  Trung bình {avgText(orderStats.revenue / orderStats.orders)}/hóa đơn
+                  {orderStats.return_orders > 0 ? ` · ${orderStats.return_orders.toLocaleString('vi-VN')} đơn trả` : ''}
+                </Sub>
+              </>
+            ) : (
+              <Sub>{periodOrders.loading ? 'Đang tải đơn của kỳ…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}</Sub>
+            )}
+          </KpiTile>
+
+          {/* 5. Giá trị tồn kho */}
+          <KpiTile title="Giá trị tồn kho" onOpen={() => onNavigate('stock-overview')}>
             {snap ? (
               <>
                 <BigNumber {...big(snap.stockCost)} />
@@ -496,7 +522,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             )}
           </KpiTile>
 
-          {/* 5. Nợ nhà cung cấp */}
+          {/* 6. Nợ nhà cung cấp */}
           <KpiTile title="Nợ nhà cung cấp" onOpen={() => onNavigate('purchase-overview')}>
             <BigNumber {...big(input.debts.total)} />
             <Sub color={input.debts.overdueCount > 0 ? C.redText : undefined}>
