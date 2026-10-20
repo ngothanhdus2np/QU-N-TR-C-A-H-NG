@@ -132,35 +132,53 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
       sun.position.set(4, 9, 8);
       scene.add(sun);
 
-      const W = 4.2, D = 2.1, tierH = 1.05, gap = 0.16;
-      const total = TIERS * tierH + (TIERS - 1) * gap;
-      const mat = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
-      const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => {
+      // Kệ siêu thị: cột đứng + lưng lưới thép + khay trắng, mép trước khay có thanh nghiêng (chia màu theo tỷ lệ)
+      const W = 4.2, D = 1.5, pitch = 1.3;
+      const total = pitch * (TIERS - 1) + 0.9;
+      const mat = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.05 });
+      const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: string, rx = 0) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
         m.position.set(x, y, z);
+        m.rotation.x = rx;
         scene.add(m);
       };
-      // Chân + nóc + đáy
-      add(0.18, total + 0.5, D, -W / 2 - 0.09, total / 2, 0, '#aab2bd');
-      add(0.18, total + 0.5, D, W / 2 + 0.09, total / 2, 0, '#aab2bd');
-      add(W + 0.36, 0.14, D, 0, total + 0.3, 0, '#98a1ad');
-      add(W + 0.36, 0.14, D, 0, -0.14, 0, '#98a1ad');
-      add(W, total + 0.3, 0.06, 0, total / 2 + 0.05, -D / 2 + 0.03, '#eceff3'); // lưng kệ (lưới)
-      const widths = widthsOf(segs, W);
-      const bandH = 0.34;
+      const FRAME = '#eef0f3', TRAY = '#fafbfc', WIRE = '#cfd5dd';
+      const backZ = -D / 2 + 0.05;
+      // Hai cột đứng phía sau (có rãnh) + thanh nóc
+      [-1, 1].forEach(sg => {
+        add(0.16, total + 0.5, 0.12, sg * (W / 2 + 0.02), (total + 0.5) / 2 - 0.1, backZ, FRAME);
+        for (let k = 0; k < 18; k++) add(0.06, 0.07, 0.02, sg * (W / 2 + 0.02), 0.25 + k * ((total + 0.1) / 18), backZ + 0.07, '#b9c0ca');
+      });
+      add(W + 0.34, 0.1, 0.14, 0, total + 0.3, backZ, FRAME);
+      // Lưng lưới thép
+      const gridH = total + 0.2;
+      for (let x = -W / 2 + 0.2; x < W / 2; x += 0.28) add(0.018, gridH, 0.018, x, gridH / 2 - 0.05, backZ + 0.01, WIRE);
+      for (let y = 0.15; y < gridH; y += 0.28) add(W, 0.018, 0.018, 0, y, backZ + 0.01, WIRE);
+      // Đế
+      add(W + 0.34, 0.14, D + 0.3, 0, -0.07, 0.1, FRAME);
+      add(0.16, 0.12, 0.2, -W / 2, -0.2, D / 2, '#9aa3ae');
+      add(0.16, 0.12, 0.2, W / 2, -0.2, D / 2, '#9aa3ae');
+      const widths = widthsOf(segs, W - 0.2);
+      const lipH = 0.36;
       for (let i = 0; i < TIERS; i++) {
-        const base = i * (tierH + gap);
-        add(W, 0.1, D, 0, base - 0.05, 0, '#d3d8df'); // ván tầng (nhìn từ trên xuống thấy mặt ván)
-        let x = -W / 2;
+        const y = 0.12 + i * pitch;
+        const depth = i === 0 ? D + 0.2 : D - 0.1;
+        const zc = i === 0 ? 0.1 : -0.02;
+        add(W - 0.1, 0.05, depth, 0, y, zc, TRAY); // khay
+        add(W - 0.1, 0.1, 0.03, 0, y + 0.06, zc - depth / 2 + 0.03, TRAY); // gờ sau
+        if (i > 0) [-1, 1].forEach(sg => add(0.05, 0.05, depth - 0.2, sg * (W / 2 - 0.3), y - 0.09, zc - 0.1, '#c4cad3')); // tay đỡ
+        // Thanh nghiêng ở mép trước khay, tô xanh / vàng / đỏ / xám theo tỷ lệ
+        let x = -(W - 0.2) / 2;
+        const zf = zc + depth / 2 + 0.01;
         segs.forEach((g, k) => {
           const w = widths[k];
-          add(w - (k < segs.length - 1 ? 0.04 : 0), bandH, 0.08, x + w / 2, base + 0.02 + bandH / 2, D / 2 - 0.01, g.color); // dải màu ở mép trước ván
+          add(w - (k < segs.length - 1 ? 0.03 : 0), lipH, 0.045, x + w / 2, y + lipH / 2 - 0.02, zf, g.color, -0.32);
           x += w;
         });
       }
 
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-      const look = new THREE.Vector3(0, total / 2 - 0.2, 0);
+      const look = new THREE.Vector3(0, total / 2 + 0.1, 0);
       const draw = () => {
         const w = host.clientWidth || 1;
         const h = host.clientHeight || 1;
@@ -169,8 +187,8 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
         // Lùi camera cho vừa cả chiều cao lẫn chiều rộng khung, nhìn hơi chéo từ phía trước-trên
         const vf = (camera.fov * Math.PI) / 180;
         const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-        const dist = Math.max((total + 2.6) / 2 / Math.tan(vf / 2), (W + 1.6) / 2 / Math.tan(hf / 2)) + 1.6;
-        camera.position.set(dist * 0.12, total / 2 + dist * 0.5, dist * 0.8);
+        const dist = Math.max((total + 1.6) / 2 / Math.tan(vf / 2), (W + 1.8) / 2 / Math.tan(hf / 2)) + 1.2;
+        camera.position.set(dist * 0.42, total / 2 + dist * 0.22, dist * 0.88);
         camera.lookAt(look);
         camera.updateProjectionMatrix();
         renderer.render(scene, camera);
