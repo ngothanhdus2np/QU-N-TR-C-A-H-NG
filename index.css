@@ -1307,7 +1307,9 @@ html[data-font][data-theme]:not([data-custom="1"]) body {
    .app-topbar (TopNav).
    ============================================================ */
 html[data-theme="soft-ui"] {
-  --soft-app-bg: linear-gradient(160deg, #e9ebfa 0%, #e1e5f7 38%, #dce4f6 70%, #e0ebf8 100%);
+  /* Nền êm (user chốt 20/10/2026, kiểu 3): một màu nền + hai vệt sáng mờ ở góc trên trái (tím) và góc dưới phải (xanh). */
+  --soft-app-bg: radial-gradient(900px 600px at 0% 0%, rgba(226, 222, 248, 0.8), transparent 70%),
+    radial-gradient(900px 600px at 100% 100%, rgba(218, 234, 248, 0.8), transparent 70%), #e6e9f7;
   --soft-card-shadow: 0 0 0 5px rgba(255, 255, 255, 0.5), 0 1px 2px rgba(20, 27, 52, 0.05),
     0 14px 36px -16px rgba(20, 27, 52, 0.26);
   --soft-field-bg: #f2f4f9;
