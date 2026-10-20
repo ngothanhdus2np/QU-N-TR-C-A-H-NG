@@ -5,7 +5,7 @@ import { calcOrderRevenue, getOrderStatus, getSalesProfitRowsByDate } from './re
 
 /**
  * Các ô số của trang Tổng quan chính (OVERVIEW-TODAY-01): Doanh thu, Giá vốn, Trả hàng, Lợi nhuận, Số hóa đơn,
- * mỗi ô so với kỳ liền trước (hôm qua…) và cùng kỳ 1–2 năm trước. Cùng cách tính với màn Kinh doanh:
+ * mỗi ô so với kỳ liền trước (hôm qua…) và cùng kỳ 1–3 năm trước. Cùng cách tính với màn Kinh doanh:
  *   Doanh thu thuần = Doanh thu − Trả hàng; Lợi nhuận tạm tính = Doanh thu thuần − Giá vốn = Lãi gộp của màn Kinh doanh.
  * Công thức ghi ở docs/business-knowledge/FORMULAS.md mục 24.
  */
@@ -120,7 +120,7 @@ export const figuresFromRecords = (records: RevenueRecord[], start: string, end:
    Kỳ so sánh
    ============================================================ */
 
-export type CompareKey = 'prev' | 'ly' | 'ly2';
+export type CompareKey = 'prev' | 'ly' | 'ly2' | 'ly3';
 export interface CompareRange {
   key: CompareKey;
   label: string;
@@ -139,7 +139,7 @@ const PREV_LABEL: Record<string, string> = {
 };
 
 /**
- * Kỳ liền trước + cùng kỳ 1 và 2 năm trước, cắt "đến cùng ngày" với `cutoff` (ngày cuối được tính của kỳ đang xem).
+ * Kỳ liền trước + cùng kỳ 1, 2 và 3 năm trước, cắt "đến cùng ngày" với `cutoff` (ngày cuối được tính của kỳ đang xem).
  * Cùng kỳ năm trước = cùng ngày dương lịch (không theo thứ). Kỳ năm: không có "kỳ liền trước" vì trùng cùng kỳ năm trước.
  */
 export const buildCompareRanges = (period: Period, cutoff: string, todayKey: string): CompareRange[] => {
@@ -160,9 +160,9 @@ export const buildCompareRanges = (period: Period, cutoff: string, todayKey: str
     }
   }
   const year = Number(period.start.slice(0, 4));
-  ([1, 2] as const).forEach(back => {
+  ([1, 2, 3] as const).forEach(back => {
     out.push({
-      key: back === 1 ? 'ly' : 'ly2',
+      key: back === 1 ? 'ly' : back === 2 ? 'ly2' : 'ly3',
       label: `Cùng kỳ ${year - back}`,
       start: shiftYearsKey(period.start, -back),
       end: shiftYearsKey(cutoff, -back),

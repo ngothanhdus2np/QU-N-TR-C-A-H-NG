@@ -114,12 +114,13 @@ describe('figuresFromRecords', () => {
 });
 
 describe('buildCompareRanges', () => {
-  it('ngày: hôm qua + cùng ngày 2 năm trước', () => {
+  it('ngày: hôm qua + cùng ngày 3 năm trước', () => {
     const r = buildCompareRanges(dayPeriod(TODAY, TODAY), TODAY, TODAY);
     expect(r.map(x => [x.key, x.start, x.end])).toEqual([
       ['prev', '2026-10-19', '2026-10-19'],
       ['ly', '2025-10-20', '2025-10-20'],
       ['ly2', '2024-10-20', '2024-10-20'],
+      ['ly3', '2023-10-20', '2023-10-20'],
     ]);
     expect(r[0].label).toBe('Hôm qua');
     expect(r[1].label).toBe('Cùng kỳ 2025');
@@ -131,7 +132,7 @@ describe('buildCompareRanges', () => {
   });
   it('năm: không có kỳ liền trước', () => {
     const r = buildCompareRanges(yearPeriod(2026), TODAY, TODAY);
-    expect(r.map(x => x.key)).toEqual(['ly', 'ly2']);
+    expect(r.map(x => x.key)).toEqual(['ly', 'ly2', 'ly3']);
   });
   it('chưa có ngày cuối → không so', () => {
     expect(buildCompareRanges(dayPeriod(TODAY, TODAY), '', TODAY)).toEqual([]);

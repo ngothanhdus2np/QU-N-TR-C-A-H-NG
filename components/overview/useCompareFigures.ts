@@ -16,7 +16,7 @@ const NONE: [string, string] = ['9999-12-31', '9999-12-30']; // từ > đến �
 const MAX_FETCH_DAYS = 62;
 
 /**
- * Số liệu các kỳ so sánh (kỳ liền trước, cùng kỳ năm trước, năm kia).
+ * Số liệu các kỳ so sánh (kỳ liền trước, cùng kỳ 1–3 năm trước).
  * Kỳ nằm trong số đơn app đã tải → tính từ đơn (cùng hàm với ô chính). Kỳ cũ hơn → lấy từ bảng doanh thu KiotViet
  * (doanh thu, trả hàng, giá vốn), số hóa đơn đếm từ đơn tải riêng khi kỳ ngắn.
  */
@@ -35,13 +35,16 @@ export function useCompareFigures(args: {
   const prev = slot('prev');
   const ly = slot('ly');
   const ly2 = slot('ly2');
+  const ly3 = slot('ly3');
   const f1 = useOrdersRange(...fetchSpan(prev), loadedOrders, bootstrapStart);
   const f2 = useOrdersRange(...fetchSpan(ly), loadedOrders, bootstrapStart);
   const f3 = useOrdersRange(...fetchSpan(ly2), loadedOrders, bootstrapStart);
+  const f4 = useOrdersRange(...fetchSpan(ly3), loadedOrders, bootstrapStart);
   const fetched: Record<string, { orders: POSOrder[]; complete: boolean }> = {
     prev: { orders: f1.orders, complete: f1.complete },
     ly: { orders: f2.orders, complete: f2.complete },
     ly2: { orders: f3.orders, complete: f3.complete },
+    ly3: { orders: f4.orders, complete: f4.complete },
   };
 
   return useMemo(
@@ -61,6 +64,6 @@ export function useCompareFigures(args: {
         return { range, figures };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [ranges, loadedOrders, products, inventoryTransactions, records, bootstrapStart, f1.orders, f1.complete, f2.orders, f2.complete, f3.orders, f3.complete]
+    [ranges, loadedOrders, products, inventoryTransactions, records, bootstrapStart, f1.orders, f1.complete, f2.orders, f2.complete, f3.orders, f3.complete, f4.orders, f4.complete]
   );
 }

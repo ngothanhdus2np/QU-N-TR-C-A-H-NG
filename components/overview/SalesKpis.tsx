@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { deltaPct, type CompareRange, type SalesFigures } from '../../src/lib/todayMetrics';
 import { C, pct } from '../dashboard-ui/theme';
@@ -43,35 +43,70 @@ const formatPoint = (key: TileKey, v: number) => {
   return `${m.value} ${m.unit}`;
 };
 
-/** Biểu đồ đường nhỏ: mỗi năm 1 điểm, năm nay tô đậm. Năm thiếu số thì bỏ điểm, đường nối các điểm còn lại. */
+/**
+ * Biểu đồ đường nhỏ: mỗi năm 1 điểm, năm nay tô đậm. Năm thiếu số thì bỏ điểm, đường nối các điểm còn lại.
+ * Rê chuột (hoặc chạm trên điện thoại) gần một năm → điểm đó to lên và hiện khung "năm: giá trị".
+ */
 const YearLine: React.FC<{ tileKey: TileKey; years: number[]; values: (number | null)[] }> = ({ tileKey, years, values }) => {
+  const [active, setActive] = useState<number | null>(null);
   const W = 120;
   const H = 40;
-  const xs = [20, 60, 100];
+  const n = years.length;
+  const xs = years.map((_, i) => ((i + 0.5) / n) * W);
   const present = values.filter((v): v is number => v !== null);
   const lo = Math.min(...present);
   const hi = Math.max(...present);
   const yOf = (v: number) => (hi === lo ? H / 2 : H - 6 - ((v - lo) / (hi - lo)) * (H - 12));
   const pts = values.map((v, i) => (v === null ? null : { x: xs[i], y: yOf(v), v, year: years[i] }));
   const drawn = pts.filter((p): p is NonNullable<typeof p> => p !== null);
+  const last = n - 1;
+  const pick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (box.width <= 0) return;
+    setActive(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
+  };
+  const tip = active === null ? null : { year: years[active], v: values[active], x: (xs[active] / W) * 100 };
   return (
-    <div className="mt-1">
+    <div
+      className="relative mt-1"
+      onMouseMove={pick}
+      onMouseLeave={() => setActive(null)}
+      onClick={e => {
+        // Chạm vào biểu đồ chỉ để xem số, không mở trang khác.
+        e.stopPropagation();
+        pick(e);
+      }}
+    >
+      {tip && (
+        <div
+          className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums shadow-md"
+          style={{
+            left: `${Math.min(80, Math.max(20, tip.x))}%`,
+            bottom: 'calc(100% - 2px)',
+            background: C.navy,
+            color: '#fff',
+          }}
+          role="status"
+        >
+          {tip.year}: {tip.v === null ? 'chưa có số' : formatPoint(tileKey, tip.v)}
+        </div>
+      )}
       <svg viewBox={`0 0 ${W} ${H}`} className="block h-10 w-full" role="img" aria-label={`Qua các năm: ${pts.map((p, i) => `${years[i]} ${p ? formatPoint(tileKey, p.v) : 'chưa có số'}`).join(', ')}`}>
+        {active !== null && <line x1={xs[active]} x2={xs[active]} y1={2} y2={H - 2} stroke={C.periLight} strokeWidth="1" />}
         {drawn.length > 1 && (
           <polyline points={drawn.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={C.peri} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
         )}
         {drawn.map(p => {
-          const isNow = p.year === years[2];
+          const isNow = p.year === years[last];
+          const hot = active !== null && years[active] === p.year;
           return (
-            <circle key={p.year} cx={p.x} cy={p.y} r={isNow ? 3.4 : 2.6} fill={isNow ? C.navy : '#fff'} stroke={isNow ? C.navy : C.peri} strokeWidth="1.4">
-              <title>{`${p.year}: ${formatPoint(tileKey, p.v)}`}</title>
-            </circle>
+            <circle key={p.year} cx={p.x} cy={p.y} r={hot ? 4 : isNow ? 3.4 : 2.6} fill={isNow ? C.navy : '#fff'} stroke={isNow ? C.navy : C.peri} strokeWidth="1.4" />
           );
         })}
       </svg>
-      <div className="grid grid-cols-3 text-center text-[11px]" style={{ color: C.muted }} aria-hidden="true">
+      <div className="grid text-center text-[11px]" style={{ color: C.muted, gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-hidden="true">
         {years.map((y, i) => (
-          <span key={y} style={i === 2 ? { color: C.navy, fontWeight: 600 } : undefined}>
+          <span key={y} style={i === last ? { color: C.navy, fontWeight: 600 } : active === i ? { color: C.periText, fontWeight: 600 } : undefined}>
             {y}
           </span>
         ))}
@@ -100,7 +135,7 @@ const CompareLine: React.FC<{ delta: number | null; tone: 'good' | 'bad' | 'neut
 
 const SalesKpis: React.FC<{
   current: SalesFigures | null;
-  /** Cùng kỳ năm ngoái (key 'ly') và năm kia (key 'ly2'). */
+  /** Cùng kỳ 1, 2, 3 năm trước (key 'ly', 'ly2', 'ly3'). */
   compares: CompareFigures[];
   /** Năm của kỳ đang xem. */
   year: number;
@@ -110,14 +145,15 @@ const SalesKpis: React.FC<{
 }> = ({ current, compares, year, emptyText, onNavigate }) => {
   const ly = compares.find(c => c.range.key === 'ly')?.figures ?? null;
   const ly2 = compares.find(c => c.range.key === 'ly2')?.figures ?? null;
-  const years = [year - 2, year - 1, year];
+  const ly3 = compares.find(c => c.range.key === 'ly3')?.figures ?? null;
+  const years = [year - 3, year - 2, year - 1, year];
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {TILES.map((tile, index) => {
         const value = valueOf(current, tile.key);
         const lyValue = valueOf(ly, tile.key);
         const money = value !== null && tile.key !== 'orders' ? bigMoney(value) : null;
-        const line = [valueOf(ly2, tile.key), lyValue, value];
+        const line = [valueOf(ly3, tile.key), valueOf(ly2, tile.key), lyValue, value];
         return (
           <button
             key={tile.key}
