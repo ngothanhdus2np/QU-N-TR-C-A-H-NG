@@ -21,6 +21,13 @@
 ### [ ] 🟢 MOTION-01 — Mở rộng chuyển động sang trang khác *(phiên 2026-10-20 mới làm trang Toàn cảnh; đã lên app thật)*
 - Chờ user cho ý kiến: mở rộng phương án A (Tồn kho, các popup) hoặc B (khung chi tiết phóng ra từ dòng bảng)
 
+### [ ] 🟡 MERGE-ANALYSIS-01 — Gộp trang Phân tích vào Tổng quan *(bước 1 xong bản xem thử 2026-10-20, chờ duyệt)*
+- [x] Bước 1: Kinh doanh › "Tiền vào, tiền ra" (cơ cấu chi phí, bảng 10 dòng)
+- [ ] Bước 2: Kinh doanh › khung "Hiệu quả" + "Dự báo"
+- [ ] Bước 3: Khách hàng (phân loại), Tồn kho (ABC), Nhân viên (đối soát tư vấn)
+- [ ] Bước 4: bỏ "Phân tích" khỏi menu trái, link cũ chuyển sang tab mới; chuyển quản lý nhóm/khoản chi sang Cài đặt, chẩn đoán Shopee sang Bán online
+- Mỗi bước chỉ lên app thật khi user nói "đưa lên app thật"
+
 ### [ ] 🟢 SEARCH-01 — Ô tìm kiếm chung: tìm đơn cũ ngoài số đã tải *(bản đầu lên app thật 2026-10-20)*
 - Hiện chỉ tìm đơn hàng đã tải sẵn (gần đây); tìm cả lịch sử cần gọi máy chủ
 
