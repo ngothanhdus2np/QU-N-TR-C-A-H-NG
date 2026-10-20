@@ -37,6 +37,7 @@ import {
   Globe,
   Settings,
   Link2,
+  Map as MapIcon,
 } from 'lucide-react';
 
 /**
@@ -70,12 +71,13 @@ export const SIDEBAR_SECTIONS = [
     title: 'Hàng hóa',
     groups: [
       { header: 'Hàng hóa', itemIds: ['goods', 'goods-pricing', 'goods-warranty'] },
-      { header: 'Kho hàng', itemIds: ['goods-audit', 'goods-disposal', 'goods-internal-use'] },
+      { header: 'Kho hàng', itemIds: ['shelf-map', 'goods-audit', 'goods-disposal', 'goods-internal-use'] },
     ],
     items: [
       { id: 'goods', label: 'Danh sách hàng hóa', icon: Package },
       { id: 'goods-pricing', label: 'Thiết lập giá', icon: Tag },
       { id: 'goods-warranty', label: 'Bảo hành, bảo trì', icon: Shield },
+      { id: 'shelf-map', label: 'Sơ đồ kệ', icon: MapIcon, badge: 'Mới' },
       { id: 'goods-audit', label: 'Kiểm kho', icon: ClipboardList },
       { id: 'goods-disposal', label: 'Trừ hàng lỗi/hư', icon: Trash2 },
       { id: 'goods-internal-use', label: 'Xuất dùng nội bộ', icon: PackageOpen, badge: 'Mới' },

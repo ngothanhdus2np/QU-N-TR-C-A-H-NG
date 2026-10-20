@@ -685,6 +685,14 @@
 > **✅ ĐÃ XONG + VERIFY (dev)**: migration `030` thêm `p_actor_id/p_actor_name` vào 4 RPC + ghi `audit_logs.snapshot` (thân hàm giữ nguyên); `routes/data.ts` có `resolveActor()` (lấy từ JWT, không tin client) truyền vào 4 RPC + mọi `auditLog()`, endpoint `GET /api/data/audit-logs` **owner-only**; `apiService.fetchAuditLogs()`; trang `ActivityLogPage.tsx` (lọc/tìm/phân trang/JSON); tab trong Settings **ẩn với non-owner** (gating `userRole` ở SettingsCenter + App.tsx). Verify live: owner 200 + actor ghi đúng ("Chủ cửa hàng") cho place/delete, non-owner 403, UI render sạch. tsc + 981 test pass. Chi tiết HISTORY R30.
 >
 > **✅ ĐÃ DEPLOY production 2026-07-04**: `deploy-imac.sh` áp migration `030` (đổi chữ ký 4 RPC, code cũ không còn dùng) + build + restart — health check 200 OK. Set `role='owner'` cho tài khoản chủ thật `admin@cfobrain.local` trên `auth.users` **prod** (trước đó là `manager`) — đã xác nhận qua SELECT sau UPDATE.
+### [ ] 🟡 SHELF-MAP-01 — Sơ đồ kệ: hoàn thiện với dữ liệu thật *(trang đã có từ 2026-10-14)*
+
+> Trang `/shelf-map` đã chạy bằng `pos_products.location`. Còn chờ chủ cửa hàng:
+> 1. **Ghi cột Vị trí** cho hàng hoá theo dạng `K5-A`, `KT5`, `T1`, `K30`, `DD1-A`, `DD1-B`, `TU3` (trên KiotViet rồi nhập lại, hoặc sửa trong CFO Brain) — trước khi ghi, sơ đồ trống.
+> 2. ~~Kệ 28 bị trùng số~~ ✅ *(xong 2026-10-15)*: kệ dãy trên cạnh Khu đổ đống 1 = **Kệ 30** (mặt trong, giày đi làm nam, `K30`) + mặt ngoài là đổ đống dép nam gộp với nửa ngoài Khu đổ đống 1 (`DD1-A`); nửa trong Khu đổ đống 1 = đổ đống dép nữ (`DD1-B`). Kệ 28 góc dưới giữ nguyên.
+> - ✅ *(2026-10-15)* Thêm bản 2D + nút chuyển 2D ⇄ 3D (mặc định 2D, 3D tải khi cần).
+> 3. **Xác nhận ngưỡng**: mã còn 3 đôi đang xếp "Cảnh báo" (vàng); vớ/phụ kiện/đổ đống đang chỉ đếm số lượng.
+> 4. **Đối chiếu quy tắc mã**: logic gom mẫu giả định mã dạng `PS123-DEN` hoặc hàng cùng loại KiotViet. Nếu mã thật là dạng `SP0xxxxx` không có hàng cha, mỗi mã sẽ thành 1 mẫu riêng — cần xem file KiotViet thật để chỉnh `splitSku()`.
 
 ### [x] 🟡 ORDERS-EDIT-01 — Sửa hóa đơn trong POS (mở đơn cũ để đổi sản phẩm/số lượng/giá) *(xong 2026-07-03)*
 

@@ -1124,6 +1124,31 @@
 - **Verify** trên dev (sync prod→dev, migration 030 đã áp): tsc sạch, 981/981 test pass. Backend qua API thật: owner `GET /api/data/audit-logs` → 200 (738 dòng); tạo đơn qua `place-tx` + hủy qua `delete-tx` → audit_logs ghi đúng `actorName="Chủ cửa hàng"` + `actorId` cho cả insert lẫn delete; tạm hạ admin→manager → endpoint **403** đúng (khôi phục owner sau). UI: tab hiện cho owner, trang render sạch (không lỗi runtime), bảng hiển thị "Chủ cửa hàng" cho thao tác mới + "Không rõ" cho log cũ. Dọn sạch dữ liệu test.
 - **⚠️ Lưu ý deploy** (CHƯA deploy — chờ user): migration `030` **đổi chữ ký 4 RPC** → phải deploy `030` + `routes/data.ts` **CÙNG LÚC** (RPC prod hiện là chữ ký cũ, backend mới gọi chữ ký mới — lệch là lỗi). Đồng thời set role `owner` cho tài khoản chủ trên **auth.users prod**. `deploy-imac.sh` tự chạy migration 030 lên prod.
 - Files: `supabase_migrations/030_audit_actor_tracking.sql` (mới), `routes/data.ts`, `services/apiService.ts`, `components/audit/ActivityLogPage.tsx` (mới), `components/settings/SettingsCenter.tsx`, `App.tsx`, `docs/05-process/TODO.md`, `docs/05-process/HISTORY.md`
+### 2026-10-15 — Sơ đồ kệ: thêm bản 2D + nút chuyển 2D ⇄ 3D
+
+- **Bản 2D** (`ShelfMap2D.tsx`, SVG theo đúng toạ độ bản vẽ): ô kệ tô màu theo tình trạng từng mặt (kệ đôi chia nửa A/B, Khu đổ đống 1 chia dép nam/nữ + dải mặt ngoài Kệ 30), đồ trang trí (bàn tính tiền, tủ, Ông Địa, ghế, gương, loa). Chạm nửa kệ → mở đúng mặt đó, sơ đồ phóng mượt tới kệ, viền đỏ nhấp nháy, các kệ khác mờ đi. Kéo để di chuyển, chụm 2 ngón / lăn chuột để phóng to. Bấm phím Enter trên kệ cũng chọn được.
+- **Nút 2D | 3D** góc trên sơ đồ. Mặc định 2D (theo chủ cửa hàng chọn), nhớ lựa chọn theo từng máy (`localStorage` key `cfo_shelf_map_mode`, có try/catch). Đang chọn kệ nào thì chuyển chế độ vẫn giữ kệ đó.
+- **Bản 3D tải lười**: tách `ShelfMap3DView.tsx` + `React.lazy` → three.js chỉ tải khi bấm 3D (đã kiểm tra: mở trang ở 2D không tải three). Máy không có WebGL tự về 2D, nút 3D bị khoá kèm thông báo.
+- Tách `LEVEL_HEX`/`capLevels` sang `shelfMapColors.ts` để bảng thông tin và bản 2D không kéo three.js vào bundle chính.
+- Kiểm tra: tsc sạch, 357 test pass (file payrollSyncMapping lỗi sẵn do thiếu SUPABASE_URL, không liên quan), build OK; thử chạm từng nửa kệ, Khu đổ đống 1, chuyển 2D→3D→2D giữ lựa chọn, lăn chuột + kéo, điện thoại 390px.
+- Files: `components/shelf-map/ShelfMap2D.tsx` (mới), `components/shelf-map/ShelfMap3DView.tsx` (mới), `components/shelf-map/shelfMapColors.ts` (mới), `components/shelf-map/ShelfMapPage.tsx`, `components/shelf-map/ShelfMapScene.ts`, `components/shelf-map/ShelfMapPanel.tsx`, `docs/05-process/HISTORY.md`, `docs/05-process/TODO.md`
+
+### 2026-10-15 — Sơ đồ kệ: sửa Kệ 28 trùng số → Kệ 30 + chia Khu đổ đống 1 (SHELF-MAP-01 mục 2)
+
+- Theo mô tả thực tế của chủ cửa hàng: kệ dài cạnh Khu đổ đống 1 (bản vẽ ghi nhầm "Kệ 28") có mặt trong là **Kệ 30 — giày đi làm nam** (`K30`, xét đủ size), mặt ngoài là **đổ đống dép nam**. Khu đổ đống 1 chia đôi dọc chiều dài: nửa ngoài **dép nam**, nửa trong **dép nữ**. Các phần nằm sát nhau, không có lối đi.
+- Đổ đống dép nam (nửa ngoài ĐĐ1 + mặt ngoài Kệ 30) **gộp chung 1 danh sách**, ghi vị trí `DD1-A`; dép nữ ghi `DD1-B`. Chạm vào phần dép nam nào trên sơ đồ 3D thì cả hai phần cùng sáng và hiện chung danh sách.
+- Kỹ thuật: thêm `faces` (mặt ghi vị trí riêng) + `extraParts` (phần trưng bày ở chỗ khác thuộc một mặt) vào `ShelfDef`; `shelfFaces()` thay cho các chỗ kiểm tra `kind === 'gondola'`; parser nhận `DD1-A`/`DD1-B`; cảnh 3D vẽ thùng chia đôi, vùng chạm theo từng nửa, khung chọn nhiều phần; khu đổ đống nhìn từ phía trong cửa hàng để chữ đọc xuôi. Bỏ `K28-TREN` và cảnh báo trùng số.
+- +6 unit test (27 test trong `shelfMap.test.ts`). Kiểm tra bằng dữ liệu mẫu trên desktop + điện thoại, chạm thử từng phần trên sơ đồ.
+- Files: `constants/shelfLayout.ts`, `src/lib/shelfMap.ts`, `components/shelf-map/ShelfMapScene.ts`, `components/shelf-map/ShelfMapPanel.tsx`, `components/shelf-map/ShelfMapPage.tsx`, `tests/unit/shelfMap.test.ts`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/TODO.md`, `docs/05-process/HISTORY.md`
+
+### 2026-10-14 — Trang Sơ đồ kệ 3D (shelf-map)
+
+- **Trang mới "Sơ đồ kệ"** (Hàng hóa › Kho hàng, route `/shelf-map`): sơ đồ 3D cửa hàng dựng theo bản vẽ "Sơ đồ tủ kệ" (Kệ 1–29, Kệ tường 1–9, Kệ treo 1–5, Khu đổ đống 1–2, Tủ 3). Nắp mỗi kệ tô màu theo tình trạng đủ size của từng mặt (A trái / B phải). Chạm kệ → camera bay tới mặt kệ, tự ẩn các kệ đang che; bảng bên phải (điện thoại: bảng dưới) liệt kê mẫu, số đôi theo màu, size. Có ô tìm mẫu để biết nằm kệ nào, danh sách mặt kệ cần nhập nhiều nhất, thống kê mã chưa ghi vị trí / vị trí không khớp.
+- **Không thêm bảng/cột Supabase**: dùng `pos_products.stock` + `pos_products.location` có sẵn (cột "Vị trí" KiotViet đã được import từ trước).
+- Logic thuần + 21 unit test: `src/lib/shelfMap.ts`, `tests/unit/shelfMap.test.ts`. Công thức ghi ở FORMULAS.md mục 12.
+- Thêm dependency `three@0.185.1` (+ `@types/three`), tách chunk `vendor-three` trong `vite.config.ts` để chỉ tải khi mở trang Sơ đồ kệ.
+- Kiểm tra: tsc sạch; vitest 351 test pass (file `payrollSyncMapping.test.ts` lỗi sẵn từ trước vì thiếu `SUPABASE_URL` trong môi trường không có `.env.local`, không liên quan); `vite build` OK; chụp màn hình desktop 1440px + điện thoại 390px bằng dữ liệu mẫu.
+- Files: `components/shelf-map/ShelfMapPage.tsx`, `components/shelf-map/ShelfMapPanel.tsx`, `components/shelf-map/ShelfMapScene.ts`, `constants/shelfLayout.ts`, `src/lib/shelfMap.ts`, `tests/unit/shelfMap.test.ts` (mới); `components/MainContent.tsx`, `constants/navigation.ts`, `App.tsx`, `vite.config.ts`, `package.json`, `package-lock.json`, `docs/business-knowledge/FORMULAS.md`, `docs/05-process/TODO.md`
 
 ### 2026-07-04 (R27) — Sự cố quy trình: deploy security fix không hỏi trước; quyết định SEC-SECRET-01
 
