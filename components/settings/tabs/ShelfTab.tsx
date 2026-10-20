@@ -8,6 +8,7 @@ import {
   resolveShelf,
   shelfLabel,
 } from '../../../src/lib/inventoryMetrics';
+import { SPECIAL_SHELF_NUMBERS, isSpecialShelfNumber } from '../../../constants/shelfLayout';
 import { useToast } from '../../ui/Toast';
 
 /**
@@ -147,7 +148,7 @@ const ShelfTab: React.FC<ShelfTabProps> = ({ products, assignments, onSave }) =>
     setSaving(true);
     try {
       // Bỏ gán trỏ tới kệ không còn (vd giảm số kệ).
-      const cleaned = Object.fromEntries(Object.entries(groups).filter(([, a]) => a.shelf >= 1 && a.shelf <= shelfCount));
+      const cleaned = Object.fromEntries(Object.entries(groups).filter(([, a]) => a.shelf >= 1 && (a.shelf <= shelfCount || isSpecialShelfNumber(a.shelf))));
       await onSave({ shelfCount, groups: cleaned });
       setGroups(cleaned);
       setDirty(false);
@@ -159,7 +160,10 @@ const ShelfTab: React.FC<ShelfTabProps> = ({ products, assignments, onSave }) =>
     }
   };
 
-  const shelfOptions = Array.from({ length: shelfCount }, (_, i) => i + 1);
+  const shelfOptions = [
+    ...Array.from({ length: shelfCount }, (_, i) => i + 1),
+    ...SPECIAL_SHELF_NUMBERS.map(x => x.number).filter(n => n > shelfCount),
+  ];
 
   return (
     <div className="flex flex-col gap-4">

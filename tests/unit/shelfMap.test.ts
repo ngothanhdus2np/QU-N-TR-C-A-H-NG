@@ -193,4 +193,22 @@ describe('buildShelfInventory', () => {
     expect(inv.shelves.K6.sides.B!.models).toHaveLength(1);
     expect(inv.unassigned).toBe(1);
   });
+
+  it('số kệ riêng trong bảng gán: 41 → kệ tường 1, 51 → kệ treo 1, 61 → đổ đống nam, 63 → tủ 3', () => {
+    const products = [
+      product({ sku: 'A-DEN', stock: 3, categoryPath: 'Dép >> Dép mủ nữ' }),
+      product({ sku: 'B-DEN', stock: 3, categoryPath: 'Phụ kiện' }),
+      product({ sku: 'C-DEN', stock: 3, categoryPath: 'Giày >> Giày nam' }),
+      product({ sku: 'D-DEN', stock: 3, categoryPath: 'Vớ' }),
+    ];
+    const inv = buildShelfInventoryByAssignments(products, STORE_SHELVES, {
+      shelfCount: 32,
+      groups: { 'Dép>>Dép mủ nữ': { shelf: 41, face: 'both' }, 'Phụ kiện': { shelf: 51, face: 'both' }, 'Giày>>Giày nam': { shelf: 61, face: 'both' }, 'Vớ': { shelf: 63, face: 'both' } },
+    });
+    expect(inv.shelves.KT1.sides.X!.summary.pairs).toBe(3);
+    expect(inv.shelves.T1.sides.X!.summary.pairs).toBe(3);
+    expect(inv.shelves.DD1.sides.X!.summary.pairs).toBe(3);
+    expect(inv.shelves.TU3.sides.X!.summary.pairs).toBe(3);
+    expect(inv.unrecognized).toEqual({});
+  });
 });

@@ -3,7 +3,7 @@
 // Công thức được ghi lại ở docs/business-knowledge/FORMULAS.md (mục "Sơ đồ kệ").
 
 import type { POSProduct } from '../../types';
-import { shelfFaces, type ShelfDef } from '../../constants/shelfLayout';
+import { shelfFaces, shelfIdOfNumber, type ShelfDef } from '../../constants/shelfLayout';
 import { resolveShelf, type ShelfAssignments } from './inventoryMetrics';
 
 /* ───────────── Quy tắc tình trạng ───────────── */
@@ -412,6 +412,6 @@ export function buildShelfInventoryByAssignments(
     const hit = resolveShelf(path, assignments);
     if (!hit) return null;
     const side: SideKey = hit.face === 'front' ? 'A' : hit.face === 'back' ? 'B' : 'X';
-    return { shelfId: `K${hit.shelf}`, side };
+    return { shelfId: shelfIdOfNumber(hit.shelf), side };
   });
 }

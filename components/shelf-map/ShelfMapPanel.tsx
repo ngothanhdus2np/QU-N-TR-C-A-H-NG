@@ -319,7 +319,7 @@ function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInvento
           )}
           <div className="space-y-2.5">
             {models.map(m => (
-              <ModelCard key={m.key} model={m} qtyOnly={qtyOnly} />
+              <ModelCard key={m.key} model={m} qtyOnly={qtyOnly} soft={byGroup} />
             ))}
             {hidden > 0 && !showSoldOut && <p className="text-xs text-slate-400">Đang ẩn {hidden} mẫu đã hết hẳn.</p>}
           </div>
@@ -329,11 +329,11 @@ function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInvento
   );
 }
 
-function ModelCard({ model, qtyOnly }: { model: ShelfModelEntry; qtyOnly: boolean }) {
+function ModelCard({ model, qtyOnly, soft }: { model: ShelfModelEntry; qtyOnly: boolean; soft?: boolean }) {
   return (
-    <div className="rounded-lg border border-slate-200 px-3 py-2.5">
+    <div className={soft ? 'rounded-[14px] bg-slate-50 px-3.5 py-3' : 'rounded-lg border border-slate-200 px-3 py-2.5'}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-sm font-semibold text-slate-900">{model.code}</span>
+        <span className={`text-sm font-semibold text-slate-900 ${soft ? 'tabular-nums' : 'font-mono'}`}>{model.code}</span>
         <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={model.name}>
           {model.name}
         </span>
@@ -346,7 +346,7 @@ function ModelCard({ model, qtyOnly }: { model: ShelfModelEntry; qtyOnly: boolea
           <span
             key={c.key}
             title={[c.skus.join(', '), c.sizes.length ? `Size: ${c.sizes.map(s => `${s.label} (${s.qty})`).join(', ')}` : ''].filter(Boolean).join('\n')}
-            className={`inline-flex items-center gap-1.5 rounded-md py-0.5 pl-1.5 pr-2 text-xs tabular-nums ${CHIP_CLASS[qtyOnly ? 'qty' : c.status]}`}
+            className={`inline-flex items-center gap-1.5 py-0.5 pl-1.5 pr-2 text-xs tabular-nums ${soft ? 'rounded-full' : 'rounded-md'} ${CHIP_CLASS[qtyOnly ? 'qty' : c.status]}`}
           >
             <i className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15" style={{ background: c.hex }} />
             {c.label === '—' ? 'Tồn' : c.label}

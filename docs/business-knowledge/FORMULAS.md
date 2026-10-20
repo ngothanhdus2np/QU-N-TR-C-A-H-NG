@@ -1541,5 +1541,6 @@ Kệ có `qtyOnly` (kệ treo vớ, kệ 29 lót giày, khu đổ đống, tủ 
 - Quy tắc: nhóm gán vào kệ n (nhóm con thừa hưởng nhóm cha) → hàng nằm ở kệ `K{n}` trên bản vẽ (K1–K30). Gán "mặt trước" → mặt A, "mặt sau" → mặt B, "cả hai" → không chia mặt.
 - Màu mỗi kệ = tỷ lệ mã (màu) đủ size / tổng mã trên kệ, theo ngưỡng mục 22: ≥ 60% xanh, ≥ 35% vàng, thấp hơn đỏ; kệ chưa gán / không có hàng = xám.
 - Popup khi bấm kệ: danh sách đủ mẫu → màu → số đôi theo từng size (cùng cách gom với trang Sơ đồ kệ riêng).
-- Kệ tường, kệ treo, đổ đống, tủ chưa có số trong bảng gán nên để xám trên sơ đồ ở Tổng quan.
+- Số kệ riêng trong bảng gán: 41–49 = kệ tường 1–9, 51–55 = kệ treo 1–5, 61 / 62 = đổ đống nam / nữ, 63 = tủ 3 (Source: `constants/shelfLayout.ts` `SPECIAL_SHELF_NUMBERS`). Kệ chưa gán nhóm nào = xám.
+- Khu chỉ đếm số lượng (kệ treo, đổ đống, tủ, kệ 29) tô màu xanh dương nhạt theo số lượng, không xét đủ size.
 - Source: `src/lib/shelfMap.ts` (`buildShelfInventoryByAssignments`), `components/shelf-map/ShelfMapOverviewCard.tsx`.

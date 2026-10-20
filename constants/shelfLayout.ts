@@ -244,3 +244,28 @@ export const STORE_DECOR: DecorDef[] = [
     [936, 1201].map((y, j): DecorDef => ({ id: `guong-${i}-${j}`, kind: 'mirror', point: [(col[0] + col[1]) / 2, y] }))
   ),
 ];
+
+/**
+ * Số kệ trong Cài đặt › Kệ hàng cho các khu không phải kệ đôi: số 1–30 = kệ cùng số (K1–K30),
+ * 41–49 = kệ tường 1–9, 51–55 = kệ treo 1–5, 61/62 = đổ đống nam/nữ, 63 = tủ 3.
+ */
+export const SPECIAL_SHELF_NUMBERS: { number: number; id: string }[] = [
+  ...Array.from({ length: 9 }, (_, i) => ({ number: 41 + i, id: `KT${i + 1}` })),
+  ...Array.from({ length: 5 }, (_, i) => ({ number: 51 + i, id: `T${i + 1}` })),
+  { number: 61, id: 'DD1' },
+  { number: 62, id: 'DD2' },
+  { number: 63, id: 'TU3' },
+];
+
+export const isSpecialShelfNumber = (n: number) => SPECIAL_SHELF_NUMBERS.some(x => x.number === n);
+
+/** Số kệ trong bảng gán → mã kệ trên bản vẽ (K5, KT1, T2, DD1, TU3…) */
+export const shelfIdOfNumber = (n: number): string => SPECIAL_SHELF_NUMBERS.find(x => x.number === n)?.id ?? `K${n}`;
+
+/** Mã kệ trên bản vẽ → số trong bảng gán (null nếu không có số) */
+export const shelfNumberOfId = (id: string): number | null => {
+  const special = SPECIAL_SHELF_NUMBERS.find(x => x.id === id);
+  if (special) return special.number;
+  const m = /^K(\d+)$/.exec(id);
+  return m ? Number(m[1]) : null;
+};

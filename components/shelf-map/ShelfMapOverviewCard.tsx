@@ -2,7 +2,7 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { POSProduct } from '../../types';
-import { STORE_SHELVES } from '../../constants/shelfLayout';
+import { STORE_SHELVES, shelfIdOfNumber } from '../../constants/shelfLayout';
 import { leafOfPath, type ShelfAssignments } from '../../src/lib/inventoryMetrics';
 import { buildShelfInventoryByAssignments, type SideKey, type SideLevel } from '../../src/lib/shelfMap';
 import { LEVEL_HEX } from './shelfMapColors';
@@ -26,6 +26,8 @@ interface Props {
   assignments: ShelfAssignments | null | undefined;
   onOpenStock: () => void;
 }
+
+const noHover = () => {};
 
 const LEGEND: [SideLevel, string][] = [
   ['ok', 'Phần lớn mã đủ size'],
@@ -59,12 +61,13 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
     return Array.from(groupsByShelf.entries())
       .sort((a, b) => a[0] - b[0])
       .map(([n, groups]) => {
-        const inv = inventory.shelves[`K${n}`];
+        const id = shelfIdOfNumber(n);
+        const inv = inventory.shelves[id];
         const sides = Object.values(inv?.sides || {});
         const ma = sides.reduce((a, s) => a + (s?.summary.ma || 0), 0);
         const ok = sides.reduce((a, s) => a + (s?.summary.ok || 0), 0);
         const level: SideLevel = !ma ? 'empty' : ok / ma >= 0.6 ? 'ok' : ok / ma >= 0.35 ? 'warn' : 'bad';
-        return { n, id: `K${n}`, exists: !!inv, groups, ma, pct: ma ? Math.round((ok / ma) * 100) : 0, level };
+        return { n, id, title: inv ? inv.shelf.name : `Kệ ${n}`, exists: !!inv, groups, ma, pct: ma ? Math.round((ok / ma) * 100) : 0, level };
       });
   }, [assignments, inventory]);
 
@@ -185,7 +188,7 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
                   <span className="mt-1 h-3 w-3 shrink-0 rounded-[4px]" style={{ background: LEVEL_HEX[r.level] }} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-[13.5px] font-semibold">Kệ {r.n}</span>
+                      <span className="text-[13.5px] font-semibold">{r.title}</span>
                       <span className="shrink-0 text-[12px] text-slate-500">{r.ma ? `${r.pct}% đủ size · ${r.ma} mã` : r.exists ? 'trống' : 'chưa có trên sơ đồ'}</span>
                     </span>
                     <span className="mt-0.5 block text-[12.5px] leading-snug text-slate-600">{r.groups.join(' · ')}</span>
@@ -199,12 +202,58 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
 
       {selected &&
         createPortal(
-          <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-6" onMouseDown={e => e.target === e.currentTarget && setSelected(null)}>
-            <div role="dialog" aria-modal="true" aria-label="Thông tin kệ" className="relative flex max-h-[88vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
-              <button type="button" onClick={() => setSelected(null)} aria-label="Đóng" className="absolute right-3 top-3 z-10 rounded-full bg-slate-100 p-1.5 text-slate-600 hover:bg-slate-200">
+          <div
+            className="app-root fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-6"
+            style={{ fontFamily: 'var(--app-font-sans)' }}
+            onMouseDown={e => e.target === e.currentTarget && setSelected(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Thông tin kệ"
+              className="relative flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[22px] bg-white shadow-2xl sm:h-[84vh] sm:rounded-[22px] md:flex-row"
+            >
+              <button type="button" onClick={() => setSelected(null)} aria-label="Đóng" className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-1.5 text-slate-600 shadow hover:bg-white">
                 <X size={16} />
               </button>
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5">
+              <div className="relative h-[34%] shrink-0 md:h-auto md:flex-1" style={{ background: mode === '3d' ? '#e6eaee' : '#eef0f3' }}>
+                {mode === '2d' ? (
+                  <div className="absolute inset-0">
+                    <ShelfMap2D inventory={inventory} shelves={STORE_SHELVES} selected={selected} overviewKey={0} onPick={pick} onHover={noHover} fixed />
+                  </div>
+                ) : (
+                  <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Đang tải sơ đồ 3D…</div>}>
+                    <ShelfMap3DView
+                      inventory={inventory}
+                      shelves={STORE_SHELVES}
+                      selected={selected}
+                      overviewKey={0}
+                      onPick={pick}
+                      onHover={noHover}
+                      fixed
+                      onUnsupported={() => {
+                        setNo3d(true);
+                        setMode('2d');
+                      }}
+                    />
+                  </Suspense>
+                )}
+                <div className="absolute left-3 top-3 flex rounded-full bg-white p-0.5 shadow-sm" role="group" aria-label="Chọn kiểu hình">
+                  {(['2d', '3d'] as const).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      disabled={m === '3d' && no3d}
+                      onClick={() => change(m)}
+                      className={`rounded-full px-3 py-1 text-xs font-bold disabled:opacity-40 ${mode === m ? 'bg-slate-900 text-white' : 'text-slate-600'}`}
+                    >
+                      {m.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-5 md:w-[420px] md:flex-none md:border-l md:border-slate-100">
                 <ShelfMapPanel
                   inventory={inventory}
                   shelves={STORE_SHELVES}

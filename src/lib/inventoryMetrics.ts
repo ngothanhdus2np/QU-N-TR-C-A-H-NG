@@ -10,6 +10,7 @@
  * - Các cửa sổ 14 / 30 / 45 ngày tính lùi từ `anchorDay` (ngày cuối có số liệu bán hàng khi số liệu cũ).
  * - Nhóm hàng lưu theo ĐƯỜNG DẪN đầy đủ ("DÉP NỮ>>DÉP MỦ NỮ") để gán kệ theo nhóm cha được; hiển thị tên lá.
  */
+import { SPECIAL_SHELF_NUMBERS, STORE_SHELVES } from '../../constants/shelfLayout';
 import type { InventoryTransaction, POSOrder, POSProduct, ShelfAssignment, ShelfAssignments, ShelfFace } from '../../types';
 import { addDaysKey, diffDays } from './periods';
 import { buildModels, dateKey, shelfStatusOf, type ModelStock, type ShelfStatus, type StockStatus } from './overviewMetrics';
@@ -83,7 +84,12 @@ export const resolveShelf = (groupPath: string, assignments?: ShelfAssignments |
   return null;
 };
 
-export const shelfLabel = (shelf: number) => `Kệ ${shelf < 10 ? `0${shelf}` : shelf}`;
+export const shelfLabel = (shelf: number) => {
+  const id = SPECIAL_SHELF_NUMBERS.find(x => x.number === shelf)?.id;
+  const def = id ? STORE_SHELVES.find(d => d.id === id) : undefined;
+  if (def) return `${shelf} · ${def.name}`;
+  return `Kệ ${shelf < 10 ? `0${shelf}` : shelf}`;
+};
 
 /* ============================================================
    Mã hàng (gộp biến thể)
@@ -765,9 +771,13 @@ export const monthsTouched = (dates: (string | null | undefined)[]) => {
 export const buildShelfMapTiles = (snap: Pick<InventorySnapshot, 'shelfMode' | 'shelves' | 'shelfCount'>): ShelfTile[] => {
   if (snap.shelfMode === 'group') return snap.shelves.slice(0, 32);
   const byShelf = new Map(snap.shelves.map(s => [s.shelf, s]));
-  const maxShelf = Math.max(snap.shelfCount, ...snap.shelves.map(s => s.shelf));
+  // Kệ 1…shelfCount (kể cả kệ trống), rồi các kệ riêng (kệ tường, kệ treo…) chỉ khi đã có nhóm hàng
+  const numbers = [
+    ...Array.from({ length: snap.shelfCount }, (_, i) => i + 1),
+    ...snap.shelves.map(s => s.shelf).filter(n => n > snap.shelfCount).sort((a, b) => a - b),
+  ];
   const tiles: ShelfTile[] = [];
-  for (let n = 1; n <= maxShelf; n++) {
+  for (const n of numbers) {
     tiles.push(
       byShelf.get(n) ?? {
         key: `shelf:${n}`,
