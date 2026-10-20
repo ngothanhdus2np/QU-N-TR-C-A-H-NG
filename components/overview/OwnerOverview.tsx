@@ -354,51 +354,9 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           onNavigate={onNavigate}
         />
 
-        {/* ---------- Hàng 2: biểu đồ doanh thu thuần kiểu KiotViet ---------- */}
-        <SalesChart todayKey={todayKey} daily={dailyRevenue} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
-
-        {/* ---------- Hàng 3: từng mảng (2/3) + việc cần giải quyết (1/3) ---------- */}
+        {/* ---------- Hàng 2: biểu đồ doanh thu thuần (2/3) + việc cần giải quyết (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <Panel as="section" labelledBy="tq-mang" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 7 }}>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 id="tq-mang" className="m-0 text-base font-semibold">
-                Từng mảng
-              </h2>
-              <span className="text-xs" style={{ color: C.muted }}>
-                {okCount}/{areas.length} mảng ổn
-              </span>
-            </div>
-            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
-              {areas.map(a => (
-                <li key={a.id} className="min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(a.target)}
-                    className="flex h-full w-full flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-left transition hover:-translate-y-0.5"
-                    style={{ background: '#F7F8FB', border: `1px solid ${C.line}` }}
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="flex items-center gap-2 text-[14.5px] font-medium">
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AREA_COLOR[a.status] }} aria-hidden="true" />
-                        {a.label}
-                      </span>
-                      <ChevronRight className="h-4 w-4 shrink-0" style={{ color: C.muted }} aria-hidden="true" />
-                    </span>
-                    <span className="text-xs font-semibold" style={{ color: a.status === 'act' ? C.redText : C.muted }}>
-                      {AREA_LABEL[a.status]}
-                    </span>
-                    <span className="text-[13px] leading-snug" style={{ color: C.muted }}>
-                      {a.line}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="m-0 mt-auto text-xs leading-relaxed" style={{ color: C.muted }}>
-              Tồn kho và nợ là số hiện tại · nhân viên theo tháng có bảng lương gần nhất · khách hàng theo kỳ đang xem.
-            </p>
-          </Panel>
-
+          <SalesChart todayKey={todayKey} daily={dailyRevenue} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
           <Panel as="section" labelledBy="tq-viec" className="ps-rise relative min-w-0" style={{ ['--i' as string]: 7 }}>
             {/* Khung giữ chiều cao cố định: máy tính = đúng bằng biểu đồ doanh thu bên cạnh (không góp vào chiều cao hàng),
                 nhỏ hơn = tối đa 480px. Danh sách bên trong cuộn dọc, không bao giờ làm khung dài ra. */}
@@ -458,6 +416,47 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             </div>
           </Panel>
         </div>
+
+        {/* ---------- Hàng 3: 4 mảng nằm ngang ---------- */}
+          <Panel as="section" labelledBy="tq-mang" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 8 }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="tq-mang" className="m-0 text-base font-semibold">
+                Từng mảng
+              </h2>
+              <span className="text-xs" style={{ color: C.muted }}>
+                {okCount}/{areas.length} mảng ổn
+              </span>
+            </div>
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:grid-cols-4">
+              {areas.map(a => (
+                <li key={a.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(a.target)}
+                    className="flex h-full w-full flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-left transition hover:-translate-y-0.5"
+                    style={{ background: '#F7F8FB', border: `1px solid ${C.line}` }}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-[14.5px] font-medium">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AREA_COLOR[a.status] }} aria-hidden="true" />
+                        {a.label}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0" style={{ color: C.muted }} aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold" style={{ color: a.status === 'act' ? C.redText : C.muted }}>
+                      {AREA_LABEL[a.status]}
+                    </span>
+                    <span className="text-[13px] leading-snug" style={{ color: C.muted }}>
+                      {a.line}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="m-0 mt-auto text-xs leading-relaxed" style={{ color: C.muted }}>
+              Tồn kho và nợ là số hiện tại · nhân viên theo tháng có bảng lương gần nhất · khách hàng theo kỳ đang xem.
+            </p>
+          </Panel>
 
         {/* ---------- Hàng 4: sơ đồ kệ (2/3) + top hàng bán chạy (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">

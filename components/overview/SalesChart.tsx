@@ -151,7 +151,7 @@ const SalesChart: React.FC<{
         </p>
       ) : (
         <div className="flex gap-2 pt-3">
-          <div className="relative w-11 shrink-0 text-right text-[11px]" style={{ height: 260, color: C.muted }} aria-hidden="true">
+          <div className="relative w-11 shrink-0 text-right text-[11px]" style={{ height: 240, color: C.muted }} aria-hidden="true">
             {ticks.map(t => (
               <span key={t} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ bottom: `${(t / max) * 100}%` }}>
                 {axisText(t)}
@@ -159,7 +159,7 @@ const SalesChart: React.FC<{
             ))}
           </div>
           <div className="min-w-0 flex-1">
-            <div className="relative" style={{ height: 260 }}>
+            <div className="relative" style={{ height: 240 }}>
               {ticks.map(t => (
                 <div
                   key={t}
@@ -182,7 +182,7 @@ const SalesChart: React.FC<{
                   >
                     <div
                       className="ps-bar-grow w-[62%] max-w-[34px] rounded-t"
-                      style={{ ['--i' as string]: i, height: `${Math.max(v > 0 ? 0.8 : 0, (v / max) * 100)}%`, background: '#2F6FE8' }}
+                      style={{ ['--i' as string]: i, height: `${Math.max(v > 0 ? 0.8 : 0, (v / max) * 100)}%`, background: C.navy }}
                     />
                   </div>
                 ))}
@@ -196,7 +196,7 @@ const SalesChart: React.FC<{
               {data.labels.map((l, i) => (
                 <span
                   key={i}
-                  className={`whitespace-nowrap ${tab === 'day' && data.labels.length > 10 && i % 3 !== 0 ? 'max-sm:invisible' : ''}`}
+                  className={`whitespace-nowrap ${tab === 'day' && data.labels.length > 10 ? `${i % 3 !== 0 ? 'max-sm:invisible' : ''} ${i % 2 === 1 ? 'max-xl:invisible' : ''}` : ''}`}
                 >
                   {tab === 'hour' && i % 2 === 1 ? '' : l}
                 </span>

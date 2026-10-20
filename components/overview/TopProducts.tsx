@@ -75,7 +75,7 @@ const TopProducts: React.FC<{
                   <strong className="shrink-0 font-semibold tabular-nums">{by === 'revenue' ? trUnit(v) : `${v.toLocaleString('vi-VN')} đôi`}</strong>
                 </div>
                 <div className="ml-6 mt-1 h-2 overflow-hidden rounded-full" style={{ background: C.track }}>
-                  <div className="ps-bar-grow h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: '#2F6FE8', ['--i' as string]: i }} />
+                  <div className="ps-bar-grow h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: C.peri, ['--i' as string]: i }} />
                 </div>
               </li>
             );
