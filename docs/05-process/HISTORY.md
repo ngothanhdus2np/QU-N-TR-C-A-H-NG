@@ -3,6 +3,15 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-20 (phiên 2)
+- **Thanh trên cùng**: tiêu đề trang nằm trên thanh (cùng hàng thương hiệu), tab Tổng quan + chọn kỳ chung một hàng, dòng phụ dưới hàng tab; khung người dùng chuyển xuống đáy menu trái (menu mở lên trên)
+- **Chọn khoảng ngày**: lịch mở trống, chỉ tô đúng khoảng người dùng chọn; nút hiện "từ – đến"; sửa lỗi tô đỏ cả lịch (selector CSS `bg-blue-` dính `hover:bg-blue-50`)
+- Nền mới 2 góc loang nhẹ; trang Bán hàng chiếm đủ chiều ngang máy tính + nút Thanh toán đỏ đồng bộ
+- **Biểu đồ đường giá trị kho từng tháng** ở Tồn kho: bảng `inventory_value_month` (migration 046, số KiotViet đã nhập 43 tháng; file SQL nhập nằm ở thư mục "GIÁ TRỊ KHOI" trên MacBook), nối với tháng đã chốt trong app và tháng đang chạy; API `/api/inventory/summary` trả thêm `valueHistory`
+- **Sơ đồ kệ** (gộp nhánh `claude/shelf-map-3d`: sơ đồ 2D/3D, trang Hàng hóa › Kho hàng): ở Tổng quan, khung "Sơ đồ kệ" có sơ đồ cửa hàng 2D/3D đứng yên (không xoay/zoom) + danh sách nhóm hàng từng kệ; màu theo tỷ lệ mã đủ size; xếp hàng theo **Cài đặt › Kệ hàng** (kệ n → K n; số riêng 41–49 kệ tường, 51–55 kệ treo, 61/62 đổ đống nam/nữ, 63 tủ 3). Bấm kệ → popup chia hai bên: hình kệ 5 tầng (2D/3D, kiểu kệ siêu thị, màu chia dọc từ trên xuống xanh → vàng → xám → đỏ theo tỷ lệ) + bảng thông tin đầy đủ mẫu / màu / size
+- Sơ đồ cửa hàng: gộp "ĐĐ Nam" + "ĐĐ Nữ" → "Đổ đống nam"; Khu đổ đống 2 → "Đổ đống nữ"; Kệ 30 dày bằng Đổ đống nữ (vị trí cũ "DD1-B" tự tính vào Đổ đống nữ)
+- Files: index.css, App.tsx, components/TopNav.tsx, components/layout/AppSidebar.tsx, components/TimeFilter.tsx, components/overview/{PageHeader,overviewChrome,OwnerOverview,OverviewTabs}.ts(x), components/inventory/{InventoryDashboard,StockValueChart}.tsx, components/pos/POSCheckout.tsx, components/shelf-map/*, components/settings/tabs/ShelfTab.tsx, constants/shelfLayout.ts, src/lib/{inventoryMetrics,shelfMap}.ts, routes/inventorySummary.ts, supabase_migrations/046_inventory_value_month.sql, supabase_setup.sql, tests/unit/{inventoryMetrics,shelfMap,shelfPicture}.test.ts, FORMULAS.md §21–22
+
 ### 2026-10-20
 - **Phong cách "Soft UI"** cho Bố cục mới (làm trên bố cục cũ, không dựng lại): nền chuyển màu tím xanh nhạt, menu trái thành tấm mờ bo góc, thẻ trắng bỏ viền + bóng loang, nút/ô nhập bo tròn, tiêu đề bảng mảnh. Chỉ áp cho theme mới `soft-ui`; "Đỏ Cam" (`phuc-sang`) và các giao diện cũ giữ nguyên. Bộ "Phúc Sang Hiện đại" (`hien-dai`) bỏ — máy nào đã lưu tự chuyển sang Soft UI. Kế hoạch `KE-HOACH-SOFT-UI.md` (vỏ cột biểu tượng) đã **thay thế** bằng cách này
 - **Thanh trên cùng gọn**: các tab Tổng quan nằm ngay trên thanh (`leftSlot`), 1 nút chọn kỳ "Tháng này ▾", bỏ nút đồng bộ cạnh chuông (nút đồng bộ chỉ còn ở menu trái), icon bảng màu cạnh chuông (bố cục mới: chỉ có Soft UI; bố cục cũ: các giao diện cũ, không có Soft UI), menu avatar "Phong cách & bố cục"

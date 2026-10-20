@@ -14,6 +14,8 @@
 > - [ ] Làm thêm phong cách thứ 2 (kính mờ kiểu Apple — user sẽ làm khi rảnh): thêm theme mới vào `APP_THEMES` + id vào `SIDEBAR_STYLE_IDS` (constants/themes.ts) + khối CSS riêng theo `html[data-theme="..."]`.
 > - [ ] Dọn CSS: các khối `html[data-theme="hien-dai"]` trong index.css không còn được dùng (bộ màu đã bỏ).
 > - [ ] Ẩn mục menu "Bán online" (user dự định, chưa làm); khung "30 ngày tới" (scheduled tasks); importer KiotViet xuất–nhập–tồn.
+> - [ ] Sau khi lên app thật: chạy file `NHAP-GIA-TRI-KHO-TUNG-THANG.sql` trên Supabase SQL Editor (tạo bảng `inventory_value_month` + 43 tháng) để biểu đồ giá trị kho có số.
+> - [ ] Sơ đồ kệ: user gán nhóm hàng vào kệ ở Cài đặt › Kệ hàng (kệ tường 41–49, kệ treo 51–55, đổ đống 61/62, tủ 63); hình riêng cho kệ treo / đổ đống / tủ (user sẽ gửi mẫu) — hiện dùng chung khung 5 tầng.
 > - [ ] Việc của user: nhập file KiotViet từ 11/07 đến nay; ghi đủ chi phí tháng — để ô Lãi gộp / Lãi ròng có số.
 
 ### [ ] 🖥️ KHI Ở GẦN IMAC — Cài "người nhận lệnh" để deploy từ điện thoại (DEPLOY-PHONE-01) · ~10 phút
