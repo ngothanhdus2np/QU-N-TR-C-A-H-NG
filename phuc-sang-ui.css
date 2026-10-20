@@ -570,3 +570,19 @@ tr:hover .ps-row-action { opacity: 1; }
   .ps-receipt { width: 80mm; }
   @page { margin: 8mm; }
 }
+
+/* ============================================================
+   Chuyển động trang Toàn cảnh (thẻ hiện lần lượt, cột mọc dần, popup mờ dần)
+   Máy bật "giảm chuyển động" → tắt hết.
+   ============================================================ */
+@keyframes ps-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.ps-rise { animation: ps-rise .55s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes ps-bar-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.ps-bar-grow { transform-origin: bottom; animation: ps-bar-grow .7s cubic-bezier(.22, 1, .36, 1) both; animation-delay: calc(var(--i, 0) * 18ms + 300ms); }
+@keyframes ps-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ps-pop-in { from { opacity: 0; transform: translateY(16px) scale(.97); } to { opacity: 1; transform: none; } }
+.ps-modal-backdrop { animation: ps-fade-in .22s ease both; }
+.ps-modal-pop { animation: ps-pop-in .34s cubic-bezier(.22, 1, .36, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .ps-rise, .ps-bar-grow, .ps-modal-backdrop, .ps-modal-pop { animation: none; }
+}

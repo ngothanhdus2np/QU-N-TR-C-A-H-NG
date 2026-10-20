@@ -96,15 +96,15 @@ const big = (v: number) =>
 const avgText = (v: number) => (v >= 1e6 ? trUnit(v) : `${Math.round(v / 1000).toLocaleString('vi-VN')} nghìn`);
 
 /** Ô số chính: cả ô bấm được, mở trang con. */
-const KpiTile: React.FC<{ title: string; onOpen: () => void; children: React.ReactNode }> = ({ title, onOpen, children }) => (
+const KpiTile: React.FC<{ title: string; onOpen: () => void; index?: number; children: React.ReactNode }> = ({ title, onOpen, index = 0, children }) => (
   <button type="button" onClick={onOpen} className="group min-w-0 rounded-none p-0 text-left" style={{ all: 'unset', cursor: 'pointer', display: 'flex', minWidth: 0 }}>
-    <Panel className="relative flex w-full min-w-0 flex-col gap-1.5 px-5 xl:px-4 py-[18px] transition group-hover:-translate-y-0.5">
+    <Panel className="ps-rise relative flex w-full min-w-0 flex-col gap-1.5 px-5 xl:px-4 py-[18px] transition duration-300 ease-out group-hover:-translate-y-1" style={{ ['--i' as string]: index }}>
       {/* Mũi tên nằm đè góc phải (không chiếm chỗ) để 6 ô hẹp vẫn đủ chỗ cho tên ô. */}
       <div className="text-sm" style={{ color: C.muted }}>
         <span className="block truncate" title={title}>
           {title}
         </span>
-        <ChevronRight className="absolute right-3 top-[18px] h-4 w-4 opacity-0 transition group-hover:opacity-60" aria-hidden="true" />
+        <ChevronRight className="absolute right-3 top-[18px] h-4 w-4 -translate-x-1 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-60" aria-hidden="true" />
       </div>
       {children}
     </Panel>
@@ -133,7 +133,7 @@ const RevenueChart: React.FC<{ bars: RevenueBars }> = ({ bars }) => {
             aria-hidden="true"
           />
         )}
-        {bars.bars.map(b => (
+        {bars.bars.map((b, bi) => (
           <div
             key={b.key}
             role="img"
@@ -147,14 +147,14 @@ const RevenueChart: React.FC<{ bars: RevenueBars }> = ({ bars }) => {
           >
             {b.lastYear !== null && (
               <div
-                className="absolute bottom-0 left-[8%] right-[8%] rounded-t"
+                className="ps-bar-grow absolute bottom-0 left-[8%] right-[8%] rounded-t"
                 style={{ height: `${(b.lastYear / max) * 100}%`, background: C.periLight, opacity: 0.75 }}
               />
             )}
             {b.current !== null && (
               <div
-                className="relative w-[52%] rounded-t"
-                style={{ height: `${Math.max(b.current > 0 ? 1 : 0, (b.current / max) * 100)}%`, background: C.navy }}
+                className="ps-bar-grow relative w-[52%] rounded-t"
+                style={{ ['--i' as string]: bi, height: `${Math.max(b.current > 0 ? 1 : 0, (b.current / max) * 100)}%`, background: C.navy }}
               />
             )}
           </div>
@@ -425,8 +425,8 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
         {/* ---------- Hàng 1: 6 số chính ---------- */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {/* 1. Doanh thu + tiến độ */}
-          <KpiTile title="Doanh thu" onOpen={() => onNavigate('business')}>
-            <BigNumber value={revenue.value} unit={revenue.unit} />
+          <KpiTile title="Doanh thu" onOpen={() => onNavigate('business')} index={0}>
+            <BigNumber animate value={revenue.value} unit={revenue.unit} />
             {periodHasNoData ? (
               <Sub>Số liệu bán hàng đang dừng ở {dmy(latestDay).slice(0, 5)}</Sub>
             ) : summary.target && summary.targetProgressPct !== null ? (
@@ -458,10 +458,10 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
 
           {/* 2. Lãi gộp */}
-          <KpiTile title="Lãi gộp" onOpen={() => onNavigate('business')}>
+          <KpiTile title="Lãi gộp" onOpen={() => onNavigate('business')} index={1}>
             {summary.profit.available ? (
               <>
-                <BigNumber {...big(summary.profit.grossProfit)} />
+                <BigNumber animate {...big(summary.profit.grossProfit)} />
                 <Sub>Biên lãi gộp {pct(summary.profit.marginPct, 1)}</Sub>
               </>
             ) : (
@@ -470,7 +470,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
 
           {/* 3. Lãi ròng / hòa vốn */}
-          <KpiTile title="Lãi ròng" onOpen={() => onNavigate(summary.netProfit === null ? 'expenses' : 'business')}>
+          <KpiTile title="Lãi ròng" onOpen={() => onNavigate(summary.netProfit === null ? 'expenses' : 'business')} index={2}>
             {!summary.expensesApplicable ? (
               <Sub>Chỉ tính cho kỳ tròn tháng / quý / năm</Sub>
             ) : summary.netProfit === null ? (
@@ -482,7 +482,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
               </>
             ) : (
               <>
-                <BigNumber {...big(summary.netProfit)} color={summary.netProfit < 0 ? C.redText : undefined} />
+                <BigNumber animate {...big(summary.netProfit)} color={summary.netProfit < 0 ? C.redText : undefined} />
                 <Sub>
                   {summary.breakEven.passedDate
                     ? `Qua hòa vốn ngày ${dmy(summary.breakEven.passedDate).slice(0, 5)}`
@@ -495,10 +495,10 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
 
           {/* 4. Số hóa đơn */}
-          <KpiTile title="Số hóa đơn" onOpen={() => onNavigate('order-invoices')}>
+          <KpiTile title="Số hóa đơn" onOpen={() => onNavigate('order-invoices')} index={3}>
             {orderStats.orders > 0 ? (
               <>
-                <BigNumber value={orderStats.orders.toLocaleString('vi-VN')} unit="đơn" />
+                <BigNumber animate value={orderStats.orders.toLocaleString('vi-VN')} unit="đơn" />
                 <Sub>
                   Trung bình {avgText(orderStats.revenue / orderStats.orders)}/hóa đơn
                   {orderStats.return_orders > 0 ? ` · ${orderStats.return_orders.toLocaleString('vi-VN')} đơn trả` : ''}
@@ -510,10 +510,10 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
 
           {/* 5. Giá trị tồn kho */}
-          <KpiTile title="Giá trị tồn kho" onOpen={() => onNavigate('stock-overview')}>
+          <KpiTile title="Giá trị tồn kho" onOpen={() => onNavigate('stock-overview')} index={4}>
             {snap ? (
               <>
-                <BigNumber {...big(snap.stockCost)} />
+                <BigNumber animate {...big(snap.stockCost)} />
                 <Sub>
                   {snap.daysToSell !== null ? `Bán hết trong ~${Math.round(snap.daysToSell).toLocaleString('vi-VN')} ngày` : 'Chưa đủ số bán để ước tính'}
                   {' · số hiện tại'}
@@ -525,8 +525,8 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </KpiTile>
 
           {/* 6. Nợ nhà cung cấp */}
-          <KpiTile title="Nợ nhà cung cấp" onOpen={() => onNavigate('purchase-overview')}>
-            <BigNumber {...big(input.debts.total)} />
+          <KpiTile title="Nợ nhà cung cấp" onOpen={() => onNavigate('purchase-overview')} index={5}>
+            <BigNumber animate {...big(input.debts.total)} />
             <Sub color={input.debts.overdueCount > 0 ? C.redText : undefined}>
               {input.debts.overdueCount > 0
                 ? `${input.debts.overdueCount} nhà lâu chưa trả · ${trUnit(input.debts.overdueTotal)}`
@@ -537,7 +537,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
         {/* ---------- Hàng 2: biểu đồ doanh thu (2/3) + việc cần quyết định (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <Panel as="section" labelledBy="tq-dt" className="flex min-w-0 flex-col gap-3 px-5 py-5">
+          <Panel as="section" labelledBy="tq-dt" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 6 }}>
             <button
               type="button"
               onClick={() => onNavigate('business')}
@@ -586,7 +586,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             )}
           </Panel>
 
-          <Panel as="section" labelledBy="tq-viec" className="relative min-w-0">
+          <Panel as="section" labelledBy="tq-viec" className="ps-rise relative min-w-0" style={{ ['--i' as string]: 7 }}>
             {/* Khung giữ chiều cao cố định: máy tính = đúng bằng biểu đồ doanh thu bên cạnh (không góp vào chiều cao hàng),
                 nhỏ hơn = tối đa 480px. Danh sách bên trong cuộn dọc, không bao giờ làm khung dài ra. */}
             <div className="flex max-h-[480px] min-h-0 flex-col px-5 py-5 xl:absolute xl:inset-0 xl:max-h-none">
@@ -648,7 +648,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
         {/* ---------- Hàng 3: sơ đồ kệ (2/3) + từng mảng (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <Panel as="section" labelledBy="tq-ke" className="flex min-w-0 flex-col gap-3 px-5 py-5">
+          <Panel as="section" labelledBy="tq-ke" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 8 }}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <h2 id="tq-ke" className="m-0 text-base font-semibold">
@@ -701,7 +701,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             )}
           </Panel>
 
-          <Panel as="section" labelledBy="tq-mang" className="flex min-w-0 flex-col px-5 py-5">
+          <Panel as="section" labelledBy="tq-mang" className="ps-rise flex min-w-0 flex-col px-5 py-5" style={{ ['--i' as string]: 9 }}>
             <div className="mb-3 flex items-baseline justify-between gap-3">
               <h2 id="tq-mang" className="m-0 text-base font-semibold">
                 Từng mảng

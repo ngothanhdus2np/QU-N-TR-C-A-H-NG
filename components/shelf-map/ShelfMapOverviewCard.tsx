@@ -209,7 +209,7 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
       {selected &&
         createPortal(
           <div
-            className="app-root fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-6"
+            className="ps-modal-backdrop app-root fixed inset-0 z-[80] flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-6"
             style={{ fontFamily: 'var(--app-font-sans)' }}
             onMouseDown={e => e.target === e.currentTarget && setSelected(null)}
           >
@@ -217,7 +217,7 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
               role="dialog"
               aria-modal="true"
               aria-label="Thông tin kệ"
-              className="relative flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[22px] bg-white shadow-2xl sm:h-[84vh] sm:rounded-[22px] md:flex-row"
+              className="ps-modal-pop relative flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[22px] bg-white shadow-2xl sm:h-[84vh] sm:rounded-[22px] md:flex-row"
             >
               <button type="button" onClick={() => setSelected(null)} aria-label="Đóng" className="absolute right-3 top-3 z-20 rounded-full bg-white/90 p-1.5 text-slate-600 shadow hover:bg-white">
                 <X size={16} />

@@ -5,6 +5,7 @@ import { marked } from 'marked';
 import { getAuthHeaders } from '../../services/apiService';
 import { getCachedAiResult, hashData, setCachedAiResult } from '../../services/aiCache';
 import { C, pct } from './theme';
+import { useCountUp } from '../shared/useCountUp';
 
 /** Khung trắng 2 lớp (viền mờ) — ô chuẩn của các màn Toàn cảnh. */
 export const Panel: React.FC<{
@@ -83,10 +84,13 @@ export const Tile: React.FC<{
   </Panel>
 );
 
-export const BigNumber: React.FC<{ value: string; unit: string; color?: string }> = ({ value, unit, color }) => (
+const CountedText: React.FC<{ value: string }> = ({ value }) => <>{useCountUp(value)}</>;
+
+/** `animate` = số chạy tăng dần tới số đích (chỉ bật ở trang Toàn cảnh). */
+export const BigNumber: React.FC<{ value: string; unit: string; color?: string; animate?: boolean }> = ({ value, unit, color, animate }) => (
   <div className="flex items-baseline gap-1.5">
     <span className="text-[30px] font-light tracking-tight" style={{ color }}>
-      {value}
+      {animate ? <CountedText value={value} /> : value}
     </span>
     <span style={{ color: C.muted }}>{unit}</span>
   </div>
