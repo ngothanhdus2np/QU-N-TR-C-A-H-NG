@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import FontChoicePicker from './shared/FontChoicePicker';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -79,7 +79,9 @@ const ALERT_ICONS: Record<string, React.ElementType> = {
   revenue_drop: TrendingDown,
 };
 
-const ROLE_LABEL: Record<string, string> = {
+export const OPEN_STYLE_POPUP_EVENT = 'cfo-open-style-popup';
+
+export const ROLE_LABEL: Record<string, string> = {
   cashier: 'Thu ngân',
   manager: 'Quản lý',
   owner: 'Chủ cửa hàng',
@@ -121,6 +123,14 @@ const TopNav: React.FC<TopNavProps> = ({
   const [openSection, setOpenSection] = useState<string | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const justNavigated = useRef(false);
+
+  // Bố cục mới: khung người dùng ở đáy menu trái yêu cầu mở bảng "Phong cách & bố cục" (đặt ở thanh trên).
+  useEffect(() => {
+    if (!compact) return;
+    const open = () => setShowThemePicker(true);
+    window.addEventListener(OPEN_STYLE_POPUP_EVENT, open);
+    return () => window.removeEventListener(OPEN_STYLE_POPUP_EVENT, open);
+  }, [compact]);
 
   // Đóng dropdown khi chuyển tab
   React.useEffect(() => {
@@ -535,7 +545,7 @@ const TopNav: React.FC<TopNavProps> = ({
           </div>
 
           {/* User */}
-          <div className="flex items-center gap-2.5 ml-1 pl-3 border-l border-slate-100">
+          <div className={`flex items-center gap-2.5 ml-1 pl-3 border-l border-slate-100 ${compact ? 'lg:hidden' : ''}`}>
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(v => !v)}

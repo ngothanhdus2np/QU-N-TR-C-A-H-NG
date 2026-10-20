@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
-import TopNav from './components/TopNav';
+import TopNav, { ROLE_LABEL, OPEN_STYLE_POPUP_EVENT } from './components/TopNav';
 import AppSidebar from './components/layout/AppSidebar';
 import MainContent from './components/MainContent';
 import FloatingCFOChat from './components/FloatingCFOChat';
@@ -241,6 +241,10 @@ const App: React.FC = () => {
           lastSyncTime={lastSyncTime}
           onRefresh={() => fetchData(true)}
           onSwitchToClassic={() => setLayoutMode('classic')}
+          userName={userDisplayName}
+          userRoleLabel={ROLE_LABEL[userRole] || userRole}
+          onSignOut={() => signOut()}
+          onOpenStyle={() => window.dispatchEvent(new Event(OPEN_STYLE_POPUP_EVENT))}
         />
       )}
     <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">

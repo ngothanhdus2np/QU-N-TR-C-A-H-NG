@@ -6,6 +6,9 @@ import {
   ChevronsRight,
   Globe,
   HelpCircle,
+  LogOut,
+  Palette,
+  UserCircle,
   Landmark,
   LayoutDashboard,
   Library,
@@ -60,6 +63,11 @@ interface AppSidebarProps {
   lastSyncTime: string | null;
   onRefresh: () => void;
   onSwitchToClassic: () => void;
+  /** Khung người dùng ở đáy menu (máy tính): tên, chức vụ, đăng xuất, mở bảng phong cách. */
+  userName?: string;
+  userRoleLabel?: string;
+  onSignOut?: () => void;
+  onOpenStyle?: () => void;
 }
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
@@ -123,7 +131,29 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   lastSyncTime,
   onRefresh,
   onSwitchToClassic,
+  userName,
+  userRoleLabel,
+  onSignOut,
+  onOpenStyle,
 }) => {
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userBoxRef = React.useRef<HTMLDivElement>(null);
+  // Bấm ra ngoài (hoặc Esc) thì đóng menu người dùng. Không dùng lớp phủ vì khung menu có hiệu ứng kính nên lớp phủ chỉ phủ trong menu.
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (userBoxRef.current && !userBoxRef.current.contains(e.target as Node)) setUserMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setUserMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [userMenuOpen]);
   const activeSectionTitle = useMemo(
     () => sections.find(section => section.items.some(item => item.id === activeId))?.title ?? null,
     [sections, activeId]
@@ -372,6 +402,68 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             )}
             {!isRail && 'Thu gọn menu'}
           </button>
+        )}
+        {!mobileOpen && (userName || onSignOut) && (
+          <div className="relative" ref={userBoxRef}>
+            {userMenuOpen && (
+              <>
+                <div
+                  className={`absolute bottom-full z-50 mb-2 rounded-xl border border-slate-100 bg-white py-1 shadow-lg ${
+                    isRail ? 'left-0 w-52' : 'left-0 right-0'
+                  }`}
+                >
+                  {onOpenStyle && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        onOpenStyle();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50"
+                    >
+                      <Palette className="h-4 w-4 text-slate-400" aria-hidden="true" />
+                      Phong cách &amp; bố cục
+                    </button>
+                  )}
+                  {onSignOut && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(false);
+                        onSignOut();
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut className="h-4 w-4" aria-hidden="true" />
+                      Đăng xuất
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={() => setUserMenuOpen(v => !v)}
+              title={isRail ? userName || 'Tài khoản' : undefined}
+              aria-label="Tài khoản"
+              aria-expanded={userMenuOpen}
+              className={`app-sidebar-user flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white ${
+                isRail ? 'justify-center' : ''
+              }`}
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-sm">
+                <UserCircle className="h-full w-full text-slate-300" aria-hidden="true" />
+              </span>
+              {!isRail && (
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium leading-tight text-slate-800">{userName || 'Người dùng'}</span>
+                  {userRoleLabel && (
+                    <span className="block truncate text-[10px] font-normal uppercase tracking-widest text-indigo-500">{userRoleLabel}</span>
+                  )}
+                </span>
+              )}
+            </button>
+          </div>
         )}
         {!isRail && (
           <button
