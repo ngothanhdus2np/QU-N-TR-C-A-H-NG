@@ -44,6 +44,7 @@ import {
   normalizeCode128Text,
 } from './goods/barcodeUtils';
 import DOMPurify from 'dompurify';
+import { useGlobalSearchHandoff } from '../../hooks/useGlobalSearchHandoff';
 
 interface GoodsInventoryProps {
   products: POSProduct[];
@@ -399,6 +400,14 @@ const GoodsInventory: React.FC<GoodsInventoryProps> = ({
     const timer = setTimeout(() => setDebouncedSearchTerm(searchTerm), 300);
     return () => clearTimeout(timer);
   }, [searchTerm]);
+
+  // Từ ô tìm kiếm chung: mở trang này đã lọc sẵn theo mã / tên
+  useGlobalSearchHandoff('goods', term => {
+    setSearchTags([]);
+    setSearchTerm(term);
+    setDebouncedSearchTerm(term);
+    setCurrentPage(1);
+  });
 
   const handleSearchChange = (val: string) => {
     setSearchTerm(val);

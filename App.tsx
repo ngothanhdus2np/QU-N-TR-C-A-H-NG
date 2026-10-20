@@ -9,6 +9,7 @@ import { BotProgressBar } from './components/shared/BotProgressBar';
 import OfflineIndicator from './components/OfflineIndicator';
 import DevUpdateBanner from './components/DevUpdateBanner';
 import AuthGate from './components/AuthGate';
+import GlobalSearch from './components/layout/GlobalSearch';
 import { useAppData } from './hooks/useAppData';
 import { useRealtimeSync } from './hooks/useRealtimeSync';
 import { useTheme, readLastClassicTheme } from './hooks/useTheme';
@@ -282,6 +283,7 @@ const App: React.FC = () => {
               currentUserRole={userRole}
               hideSectionNav={useSidebarLayout}
               onOpenMobileNav={() => setMobileNavOpen(true)}
+              searchSlot={<GlobalSearch data={data} onNavigate={handleSetActiveTab} />}
               leftSlot={
                 useSidebarLayout && OVERVIEW_TAB_IDS.includes(activeTab) ? (
                   <div id={TOPBAR_TITLE_SLOT_ID} className="min-w-0" />

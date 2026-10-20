@@ -16,6 +16,7 @@ import {
 import { Supplier } from '../../types';
 import { useToast } from '../ui/Toast';
 import { Modal } from '../shared/ui/Modal';
+import { useGlobalSearchHandoff } from '../../hooks/useGlobalSearchHandoff';
 
 interface SupplierListPageProps {
   suppliers: Supplier[];
@@ -53,6 +54,10 @@ const SupplierListPage: React.FC<SupplierListPageProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  useGlobalSearchHandoff('suppliers', term => {
+    setSearchTerm(term);
+    setCurrentPage(1);
+  });
 
   // Sorting
   const [sortKey, setSortKey] = useState<SortKey>('addedOrder');

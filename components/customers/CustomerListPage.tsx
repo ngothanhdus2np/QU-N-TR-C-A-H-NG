@@ -22,6 +22,7 @@ import { generateId } from '../../src/lib';
 import POSQuickCustomerModal, { type QuickCustomerForm } from '../pos/POSQuickCustomerModal';
 import CustomerDetailPage from './CustomerDetailPage';
 import { apiService, type CustomerStatRow } from '../../services/apiService';
+import { useGlobalSearchHandoff } from '../../hooks/useGlobalSearchHandoff';
 
 interface Props {
   customers: POSCustomer[];
@@ -137,6 +138,10 @@ const CustomerListPage: React.FC<Props> = ({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  useGlobalSearchHandoff('customers', term => {
+    setSearch(term);
+    setPage(1);
+  });
   const [showAddModal, setShowAddModal] = useState(false);
   const [showPOSModal, setShowPOSModal] = useState(false);
   const [posForm, setPosForm] = useState<QuickCustomerForm>(emptyPOSForm());

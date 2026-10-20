@@ -71,6 +71,8 @@ interface TopNavProps {
    * để bớt một tầng thanh chọn. Ẩn dưới màn lg — trang tự hiện thanh của nó.
    */
   leftSlot?: React.ReactNode;
+  /** Ô tìm kiếm chung — nằm ngay bên trái biểu tượng giao diện. */
+  searchSlot?: React.ReactNode;
 }
 
 const ALERT_ICONS: Record<string, React.ElementType> = {
@@ -109,6 +111,7 @@ const TopNav: React.FC<TopNavProps> = ({
   hideSectionNav = false,
   onOpenMobileNav,
   leftSlot,
+  searchSlot,
 }) => {
   /**
    * Bố cục mới gọn hàng tiện ích (user duyệt 19/10/2026): nút đồng bộ chỉ còn ở menu trái;
@@ -281,6 +284,8 @@ const TopNav: React.FC<TopNavProps> = ({
               <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin text-indigo-500' : ''}`} />
             </button>
           )}
+
+          {searchSlot}
 
           {/* Bố cục mới: icon cạnh chuông chỉ liệt kê các phong cách của bố cục mới (hiện: Soft UI). */}
           {compact && (
