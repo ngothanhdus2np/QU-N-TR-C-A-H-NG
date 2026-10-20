@@ -59,12 +59,14 @@ interface PanelProps {
   onSelect: (id: string, side: SideKey) => void;
   onBack: () => void;
   isDataReady: boolean;
+  /** true = hàng xếp theo nhóm gán vào kệ (Cài đặt › Kệ hàng), không phải cột Vị trí; dùng trong popup */
+  byGroup?: boolean;
 }
 
 export default function ShelfMapPanel(props: PanelProps) {
   if (props.selected) {
     const inv = props.inventory.shelves[props.selected.id];
-    if (inv) return <ShelfDetail inv={inv} side={props.selected.side} onSide={s => props.onSelect(inv.shelf.id, s)} onBack={props.onBack} />;
+    if (inv) return <ShelfDetail inv={inv} side={props.selected.side} onSide={s => props.onSelect(inv.shelf.id, s)} onBack={props.onBack} byGroup={props.byGroup} />;
   }
   return <Overview {...props} />;
 }
@@ -229,10 +231,12 @@ function Overview({ inventory, shelves, onSelect, isDataReady }: PanelProps) {
 
 /* ───────────── Chi tiết kệ ───────────── */
 
-function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side: SideKey; onSide: (s: SideKey) => void; onBack: () => void }) {
+function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInventory; side: SideKey; onSide: (s: SideKey) => void; onBack: () => void; byGroup?: boolean }) {
   const [showSoldOut, setShowSoldOut] = useState(false);
   const shelf = inv.shelf;
-  const sideKeys = (Object.keys(inv.sides) as SideKey[]).filter(k => inv.sides[k]);
+  let sideKeys = (Object.keys(inv.sides) as SideKey[]).filter(k => inv.sides[k]);
+  if (byGroup && sideKeys.some(k => inv.sides[k]!.models.length)) sideKeys = sideKeys.filter(k => inv.sides[k]!.models.length);
+  const info = (k: SideKey) => (byGroup && k === 'X' ? { title: 'Cả kệ', hint: 'nhóm gán cho cả hai mặt' } : faceInfo(shelf, k));
   const activeKey: SideKey = inv.sides[side] ? side : sideKeys[0];
   const data = inv.sides[activeKey];
   const allGroups = Array.from(new Set(Object.values(inv.sides).flatMap(s => (s ? groupsOf(s) : []))));
@@ -245,9 +249,11 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
-        <ArrowLeft size={15} /> Toàn cửa hàng
-      </button>
+      {!byGroup && (
+        <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-800">
+          <ArrowLeft size={15} /> Toàn cửa hàng
+        </button>
+      )}
       <div>
         <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{kindLabel(shelf)}</p>
         <h2 className="text-xl font-bold text-slate-900">{shelf.name}</h2>
@@ -270,8 +276,8 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
                 onClick={() => onSide(k)}
                 className={`flex-1 rounded-lg border px-2.5 py-2 text-left ${k === activeKey ? 'border-slate-800 bg-slate-50' : 'border-slate-200 hover:bg-slate-50'}`}
               >
-                <span className="block text-[11px] text-slate-500">{faceInfo(shelf, k).hint}</span>
-                <span className="text-sm font-bold text-slate-800">{faceInfo(shelf, k).title}</span>
+                <span className="block text-[11px] text-slate-500">{info(k).hint}</span>
+                <span className="text-sm font-bold text-slate-800">{info(k).title}</span>
                 <span className="ml-1 text-xs font-semibold" style={{ color: s.models.length ? LEVEL_HEX[s.summary.level] : '#94a3b8' }}>
                   {s.models.length ? (qtyOnly ? `${nf(s.summary.pairs)} cái` : `${pct(s.summary.ratio)} đủ`) : 'trống'}
                 </span>
@@ -289,7 +295,10 @@ function ShelfDetail({ inv, side, onSide, onBack }: { inv: ShelfInventory; side:
 
       {!data || !data.models.length ? (
         <p className="text-sm text-slate-500">
-          Chưa có mã nào ghi vị trí {shelfFaces(shelf).length && activeKey !== 'X' ? `${shelf.id}-${activeKey}` : shelf.id}. Khi bạn ghi vị trí cho hàng hoá, mẫu sẽ hiện ở đây.
+          {byGroup
+            ? 'Kệ này chưa có nhóm hàng nào được gán (Cài đặt › Kệ hàng), hoặc các nhóm đã gán chưa có hàng đang bán.'
+            : null}
+          {byGroup ? null : <>Chưa có mã nào ghi vị trí {shelfFaces(shelf).length && activeKey !== 'X' ? `${shelf.id}-${activeKey}` : shelf.id}. Khi bạn ghi vị trí cho hàng hoá, mẫu sẽ hiện ở đây.</>}
         </p>
       ) : (
         <>

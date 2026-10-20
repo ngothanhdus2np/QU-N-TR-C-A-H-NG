@@ -694,8 +694,8 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                     ))}
                   </div>
                 </div>
-                <Suspense fallback={<div className="h-[340px] sm:h-[440px]" />}>
-                  <ShelfMapOverviewCard tiles={shelfTiles} mode={snap.shelfMode} onOpen={() => onNavigate('stock-overview')} />
+                <Suspense fallback={<div className="h-[360px] sm:h-[500px]" />}>
+                  <ShelfMapOverviewCard products={products} assignments={data.shelfAssignments} onOpenStock={() => onNavigate('stock-overview')} />
                 </Suspense>
               </>
             )}

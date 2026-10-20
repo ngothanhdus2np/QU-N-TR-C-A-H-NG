@@ -1535,9 +1535,11 @@ Kệ có `qtyOnly` (kệ treo vớ, kệ 29 lót giày, khu đổ đống, tủ 
 **Lưu ý**: ngưỡng 4/3/1–2 và 60%/35% nằm ở `SHELF_STOCK_RULES`. Ngưỡng "3 đôi = cảnh báo" đang chờ chủ cửa hàng xác nhận.
 
 
-### 22b. Sơ đồ cửa hàng ở trang Tổng quan (tô theo cách gán kệ)
+### 22b. Sơ đồ cửa hàng ở trang Tổng quan (xếp hàng theo nhóm gán kệ)
 
-- Nguồn dữ liệu: Cài đặt › Kệ hàng (`shelfAssignments`) → `buildShelfMapTiles` → mỗi ô kệ số n.
-- Quy tắc: kệ số n tô màu cho kệ `K{n}` trên bản vẽ (K1–K30). Đủ size = xanh; Thiếu vài size = vàng; Gãy size = đỏ; kệ chưa gán / không có mã = xám.
-- Kệ tường, kệ treo, đổ đống, tủ chưa có số trong bảng gán nên để xám.
-- Source: `src/lib/shelfMapFromTiles.ts` (`buildInventoryFromTiles`), `components/shelf-map/ShelfMapOverviewCard.tsx`.
+- Nguồn dữ liệu: Cài đặt › Kệ hàng (`shelfAssignments`) + hàng đang bán (`pos_products`, nhóm lấy từ `categoryPath`, biến thể lấy nhóm của hàng cha).
+- Quy tắc: nhóm gán vào kệ n (nhóm con thừa hưởng nhóm cha) → hàng nằm ở kệ `K{n}` trên bản vẽ (K1–K30). Gán "mặt trước" → mặt A, "mặt sau" → mặt B, "cả hai" → không chia mặt.
+- Màu mỗi kệ = tỷ lệ mã (màu) đủ size / tổng mã trên kệ, theo ngưỡng mục 22: ≥ 60% xanh, ≥ 35% vàng, thấp hơn đỏ; kệ chưa gán / không có hàng = xám.
+- Popup khi bấm kệ: danh sách đủ mẫu → màu → số đôi theo từng size (cùng cách gom với trang Sơ đồ kệ riêng).
+- Kệ tường, kệ treo, đổ đống, tủ chưa có số trong bảng gán nên để xám trên sơ đồ ở Tổng quan.
+- Source: `src/lib/shelfMap.ts` (`buildShelfInventoryByAssignments`), `components/shelf-map/ShelfMapOverviewCard.tsx`.

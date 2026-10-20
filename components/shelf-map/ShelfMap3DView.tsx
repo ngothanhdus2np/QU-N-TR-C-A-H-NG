@@ -16,9 +16,11 @@ interface ShelfMap3DViewProps {
   onHover: (text: string | null, clientX: number, clientY: number) => void;
   /** Gọi khi máy không chạy được WebGL */
   onUnsupported: () => void;
+  /** true = không xoay / phóng to / kéo */
+  fixed?: boolean;
 }
 
-export default function ShelfMap3DView({ inventory, shelves, selected, overviewKey, onPick, onHover, onUnsupported }: ShelfMap3DViewProps) {
+export default function ShelfMap3DView({ inventory, shelves, selected, overviewKey, onPick, onHover, onUnsupported, fixed = false }: ShelfMap3DViewProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<ShelfMapScene | null>(null);
   const cb = useRef({ onPick, onHover, onUnsupported });
@@ -47,6 +49,7 @@ export default function ShelfMap3DView({ inventory, shelves, selected, overviewK
       cb.current.onUnsupported();
       return;
     }
+    if (fixed) scene.lockControls();
     sceneRef.current = scene;
     return () => {
       scene.dispose();

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildShelfInventory,
+  buildShelfInventoryByAssignments,
   colorHexForName,
   parseShelfLocation,
   splitSku,
@@ -175,5 +176,21 @@ describe('buildShelfInventory', () => {
   it('hàng ghi kệ đôi nhưng thiếu mặt nằm ở nhóm X', () => {
     const inv = buildShelfInventory([product({ sku: 'PS9-DEN', stock: 5, location: 'Kệ 3' })], STORE_SHELVES);
     expect(inv.shelves.K3.sides.X!.models).toHaveLength(1);
+  });
+
+  it('xếp hàng theo nhóm gán kệ: kệ n → K{n}, mặt trước/sau → A/B, nhóm con thừa hưởng nhóm cha', () => {
+    const products = [
+      product({ sku: 'MN1-DEN-38', stock: 5, categoryPath: 'Dép >> Dép mủ nữ' }),
+      product({ sku: 'MN1-DEN-39', stock: 4, categoryPath: 'Dép >> Dép mủ nữ' }),
+      product({ sku: 'GN1-NAU', stock: 2, categoryPath: 'Giày >> Giày nam' }),
+      product({ sku: 'ZZ1-DEN', stock: 9, categoryPath: 'Phụ kiện' }),
+    ];
+    const inv = buildShelfInventoryByAssignments(products, STORE_SHELVES, {
+      shelfCount: 32,
+      groups: { 'Dép': { shelf: 5, face: 'both' }, 'Giày>>Giày nam': { shelf: 6, face: 'back' } },
+    });
+    expect(inv.shelves.K5.sides.X!.summary.pairs).toBe(9);
+    expect(inv.shelves.K6.sides.B!.models).toHaveLength(1);
+    expect(inv.unassigned).toBe(1);
   });
 });

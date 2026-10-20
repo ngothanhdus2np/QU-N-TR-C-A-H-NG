@@ -31,6 +31,8 @@ interface ShelfMap2DProps {
   overviewKey: number;
   onPick: (shelfId: string, face?: SideKey) => void;
   onHover: (text: string | null, clientX: number, clientY: number) => void;
+  /** true = sơ đồ đứng yên: không kéo, không phóng to / thu nhỏ, chỉ bấm chọn kệ */
+  fixed?: boolean;
 }
 
 const OVERVIEW: ViewBox = { x: 18, y: 122, w: 1590, h: 1398 };
@@ -102,7 +104,7 @@ function Label({ rect, text, maxSize, color, weight = 800 }: { rect: Rect; text:
   );
 }
 
-export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, onPick, onHover }: ShelfMap2DProps) {
+export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, onPick, onHover, fixed = false }: ShelfMap2DProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [vb, setVb] = useState<ViewBox>(OVERVIEW);
   const vbRef = useRef(vb);
@@ -206,7 +208,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 1) {
       gesture.current = { startX: e.clientX, startY: e.clientY, startT: performance.now(), moved: 0, vb: { ...vbRef.current }, target: targetOf(e.target) };
-    } else if (pointers.current.size === 2 && gesture.current) {
+    } else if (!fixed && pointers.current.size === 2 && gesture.current) {
       const [a, b] = [...pointers.current.values()];
       const c = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
       gesture.current.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: c.x, cy: c.y, vb: { ...vbRef.current } };
@@ -227,7 +229,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
       return;
     }
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (g.pinch && pointers.current.size >= 2) {
+    if (!fixed && g.pinch && pointers.current.size >= 2) {
       const [a, b] = [...pointers.current.values()];
       const dist = Math.hypot(a.x - b.x, a.y - b.y);
       if (dist > 0) setVb(zoomAround(g.pinch.vb, g.pinch.dist / dist, g.pinch.cx, g.pinch.cy));
@@ -236,7 +238,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
     const dx = e.clientX - g.startX;
     const dy = e.clientY - g.startY;
     g.moved = Math.max(g.moved, Math.hypot(dx, dy));
-    if (g.moved < 6) return;
+    if (fixed || g.moved < 6) return;
     const k = unitsPerPx(g.vb);
     setVb({ ...g.vb, x: g.vb.x - dx * k, y: g.vb.y - dy * k });
     onHover(null, 0, 0);
@@ -263,7 +265,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
   // Lăn chuột: gắn thủ công để chặn cuộn trang (passive: false)
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg) return;
+    if (!svg || fixed) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (animRef.current) {
@@ -277,7 +279,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
     };
     svg.addEventListener('wheel', onWheel, { passive: false });
     return () => svg.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [fixed]);
 
   /* ───────────── Vẽ ───────────── */
 
@@ -481,7 +483,7 @@ export default function ShelfMap2D({ inventory, shelves, selected, overviewKey, 
       className="block h-full w-full select-none"
       viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
       preserveAspectRatio="xMidYMid meet"
-      style={{ touchAction: 'none' }}
+      style={{ touchAction: fixed ? 'manipulation' : 'none' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

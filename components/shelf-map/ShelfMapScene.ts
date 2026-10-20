@@ -515,10 +515,20 @@ export class ShelfMapScene {
     }
   };
 
+  /** Khoá xoay / phóng to / kéo: sơ đồ đứng yên ở góc nhìn toàn cảnh */
+  lockControls() {
+    this.controls.enableRotate = false;
+    this.controls.enableZoom = false;
+    this.controls.enablePan = false;
+    this.renderer.domElement.style.touchAction = 'pan-y';
+    this.locked = true;
+  }
+  private locked = false;
+
   private onPointerMove = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
     const target = this.pickAt(e.clientX, e.clientY);
-    this.renderer.domElement.style.cursor = target ? 'pointer' : 'grab';
+    this.renderer.domElement.style.cursor = target ? 'pointer' : this.locked ? 'default' : 'grab';
     this.opts.onHover(target?.id ?? null, e.clientX, e.clientY, target?.face);
   };
 

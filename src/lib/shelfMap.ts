@@ -4,6 +4,7 @@
 
 import type { POSProduct } from '../../types';
 import { shelfFaces, type ShelfDef } from '../../constants/shelfLayout';
+import { resolveShelf, type ShelfAssignments } from './inventoryMetrics';
 
 /* ───────────── Quy tắc tình trạng ───────────── */
 
@@ -272,7 +273,12 @@ export function summarizeSide(models: ShelfModelEntry[], qtyOnly: boolean): Shel
  * - Mẫu: hàng cùng loại KiotViet (parentId) → một mẫu; còn lại tách theo mã ("PS123-DEN" → PS123).
  * - Màu: thuộc tính "Màu" của biến thể, hoặc phần màu trong mã; size cộng dồn vào màu.
  */
-export function buildShelfInventory(products: POSProduct[], shelves: ShelfDef[]): StoreShelfInventory {
+export function buildShelfInventory(
+  products: POSProduct[],
+  shelves: ShelfDef[],
+  /** Cách xác định kệ của một mã; mặc định đọc cột "Vị trí". Trả null = chưa có kệ, string = vị trí không nhận ra. */
+  locate?: (p: POSProduct, parent?: POSProduct) => ParsedLocation | string | null
+): StoreShelfInventory {
   const shelfById = new Map(shelves.map(s => [s.id, s]));
   const parentById = new Map<string, POSProduct>();
   for (const p of products) if (p.isParent || String(p.sku || '').startsWith('__PARENT__')) parentById.set(p.id, p);
@@ -284,12 +290,23 @@ export function buildShelfInventory(products: POSProduct[], shelves: ShelfDef[])
   for (const p of products) {
     if (!isSellable(p)) continue;
     const parent = p.parentId ? parentById.get(p.parentId) : undefined;
-    const rawLoc = (p.location || '').trim() || (parent?.location || '').trim();
+    let rawLoc = '';
+    let loc: ParsedLocation | null = null;
+    if (locate) {
+      const r = locate(p, parent);
+      if (typeof r === 'string') rawLoc = r;
+      else if (r) {
+        loc = r;
+        rawLoc = r.shelfId;
+      }
+    } else {
+      rawLoc = (p.location || '').trim() || (parent?.location || '').trim();
+      loc = rawLoc ? parseShelfLocation(rawLoc) : null;
+    }
     if (!rawLoc) {
       result.unassigned++;
       continue;
     }
-    const loc = parseShelfLocation(rawLoc);
     const shelf = loc ? shelfById.get(loc.shelfId) : undefined;
     if (!loc || !shelf) {
       result.unrecognized[rawLoc] = (result.unrecognized[rawLoc] || 0) + 1;
@@ -378,4 +395,23 @@ export function storeTotals(inv: StoreShelfInventory) {
     }
   }
   return { models, pairs, ma, ok, need, soldOutModels, ratio: ma ? ok / ma : 0 };
+}
+
+
+/**
+ * Gom hàng theo CÁCH GÁN NHÓM HÀNG VÀO KỆ (Cài đặt › Kệ hàng) thay vì cột "Vị trí".
+ * Kệ số n → kệ `K{n}` trên bản vẽ; gán "mặt trước" → mặt A, "mặt sau" → mặt B, "cả hai" → không chia mặt.
+ */
+export function buildShelfInventoryByAssignments(
+  products: POSProduct[],
+  shelves: ShelfDef[],
+  assignments: ShelfAssignments | null | undefined
+): StoreShelfInventory {
+  return buildShelfInventory(products, shelves, (p, parent) => {
+    const path = p.categoryPath || parent?.categoryPath || '';
+    const hit = resolveShelf(path, assignments);
+    if (!hit) return null;
+    const side: SideKey = hit.face === 'front' ? 'A' : hit.face === 'back' ? 'B' : 'X';
+    return { shelfId: `K${hit.shelf}`, side };
+  });
 }
