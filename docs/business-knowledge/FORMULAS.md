@@ -1484,3 +1484,18 @@ vạch đỏ đứt  = mục tiêu kỳ (13.2) ÷ số cột — chỉ kỳ thá
 - Nhân viên (tháng có lương & đủ số bán gần nhất): lương ≤ 5% doanh thu **và** thiếu hụt < 3 lần = ổn; còn lại cần xem.
 - Khách hàng (kỳ dùng chung): đổi trả ≤ 5% = ổn; còn lại cần xem. Dòng phụ: giá trị TB 1 đơn · % đổi trả. (Bỏ điều kiện "≥ 20% đơn có SĐT" — cửa hàng chưa lưu SĐT thường xuyên nên mảng luôn bị "cần xem".)
 - Chưa có nguồn đáng tin nên **chưa hiện**: tiền mặt / ngân hàng hiện có, khách quay lại.
+
+
+## 21. GIÁ TRỊ KHO TỪNG THÁNG (biểu đồ ở trang Tồn kho) — thêm 2026-10-20 (bản xem thử, chờ duyệt)
+
+Source: `src/lib/inventoryMetrics.ts` → `buildStockValueSeries`; hiển thị `components/inventory/StockValueChart.tsx`.
+```
+giá trị kho cuối tháng = Σ (Giá trị kho = tồn × giá vốn) của mọi mã, kể cả mã tồn âm (cộng cả số âm, giống tổng KiotViet)
+nguồn số     = (1) bảng inventory_value_month: nhập từ báo cáo "Giá trị kho" KiotViet, mỗi tháng 1 file xuất cuối tháng (03/2023 → 09/2026);
+               (2) tháng chưa có số nhập → Σ stock_close_cost của inventory_month_group (số app tự chốt cuối tháng);
+               (3) tháng đang chạy = tồn kho hiện tại (snap.stockCost, cùng số ô "Tiền nằm trong hàng")
+tháng không có số nào = để trống, không vẽ 0
+```
+Quy tắc đặc biệt:
+- 12/2024: loại dòng SP001780 "CHAI TẨY GIÀY" (tồn 99.996, trị giá 725.970.960 đ) vì nghi nhập nhầm (tháng sau biến mất) → ghi vào cột `note`, cột vẽ màu cam kèm chú thích.
+- Số nhập chỉ có tổng theo tháng (không lưu từng mã); nhập lại từ file KiotViet thì ghi đè theo khóa tháng.

@@ -250,3 +250,45 @@ describe('số chốt cho bảng tổng hợp', () => {
     expect(monthsTouched(['2026-05-03T10:00:00', '2026-05-31', null, '2026-07-01'])).toEqual(['2026-05', '2026-07']);
   });
 });
+
+describe('buildStockValueSeries — giá trị kho từng tháng', () => {
+  const imported = [
+    { month: '2026-08', stock_value: 3_043_598_484 },
+    { month: '2026-09', stock_value: 3_017_891_664, note: 'ghi chú' },
+  ];
+  it('ưu tiên số nhập từ KiotViet, tháng đang chạy dùng tồn kho hiện tại', async () => {
+    const { buildStockValueSeries } = await import('../../src/lib/inventoryMetrics');
+    const s = buildStockValueSeries({
+      imported,
+      monthGroups: [{ month: '2026-09', stock_close_cost: 1 }],
+      liveMonth: '2026-10',
+      liveValue: 3_100_000_000,
+    });
+    expect(s.map(p => [p.month, p.kind])).toEqual([
+      ['2026-08', 'imported'],
+      ['2026-09', 'imported'],
+      ['2026-10', 'live'],
+    ]);
+    expect(s[1].note).toBe('ghi chú');
+    expect(s[2].value).toBe(3_100_000_000);
+  });
+  it('tháng chưa có số nhập → dùng tổng số app chốt; nhóm chưa chốt (null) thì bỏ qua; không vẽ tháng tương lai', async () => {
+    const { buildStockValueSeries } = await import('../../src/lib/inventoryMetrics');
+    const s = buildStockValueSeries({
+      imported,
+      monthGroups: [
+        { month: '2026-10', stock_close_cost: 5 },
+        { month: '2026-10', stock_close_cost: 7 },
+        { month: '2026-11', stock_close_cost: 9 },
+        { month: '2026-07', stock_close_cost: null },
+      ],
+      liveMonth: '2026-10',
+      liveValue: null,
+    });
+    expect(s.map(p => [p.month, p.kind, p.value])).toEqual([
+      ['2026-08', 'imported', 3_043_598_484],
+      ['2026-09', 'imported', 3_017_891_664],
+      ['2026-10', 'app', 12],
+    ]);
+  });
+});

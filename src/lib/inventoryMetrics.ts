@@ -789,3 +789,57 @@ export const buildShelfMapTiles = (snap: Pick<InventorySnapshot, 'shelfMode' | '
   if (unassigned) tiles.push(unassigned);
   return tiles;
 };
+
+/* ============================================================
+   Giá trị kho từng tháng (biểu đồ ở trang Tồn kho) — FORMULAS.md mục 21
+   ============================================================ */
+
+export interface StockValuePoint {
+  /** 'YYYY-MM' */
+  month: string;
+  /** Giá trị kho (theo giá vốn) cuối tháng, đồng. */
+  value: number;
+  /** imported = số chốt nhập từ báo cáo KiotViet · app = số app tự chốt cuối tháng · live = tồn kho hiện tại (tháng đang chạy). */
+  kind: 'imported' | 'app' | 'live';
+  /** Ghi chú điều chỉnh (vd đã loại 1 dòng nghi nhập nhầm) — null = không có. */
+  note: string | null;
+}
+
+export interface StockValueImportedRow {
+  month: string;
+  stock_value: number;
+  note?: string | null;
+}
+
+/**
+ * Ghép chuỗi giá trị kho theo tháng, ưu tiên số đáng tin hơn:
+ *  1. số nhập từ báo cáo KiotViet (bảng inventory_value_month);
+ *  2. tháng chưa có số nhập → số app tự chốt (tổng stock_close_cost theo nhóm, chỉ khi có ít nhất 1 nhóm đã chốt);
+ *  3. tháng đang chạy (liveMonth) → luôn là tồn kho hiện tại (liveValue).
+ * Tháng không có số nào thì bỏ trống (không vẽ 0). Tháng sau tháng đang chạy bị bỏ.
+ */
+export const buildStockValueSeries = (input: {
+  imported: StockValueImportedRow[];
+  monthGroups: { month: string; stock_close_cost?: number | null }[];
+  liveMonth: string;
+  liveValue: number | null;
+}): StockValuePoint[] => {
+  const byMonth = new Map<string, StockValuePoint>();
+  for (const row of input.imported) {
+    const value = Number(row.stock_value);
+    if (!Number.isFinite(value)) continue;
+    byMonth.set(row.month, { month: row.month, value, kind: 'imported', note: row.note ?? null });
+  }
+  const appSums = new Map<string, number>();
+  for (const row of input.monthGroups) {
+    if (row.stock_close_cost === null || row.stock_close_cost === undefined) continue;
+    appSums.set(row.month, (appSums.get(row.month) ?? 0) + (Number(row.stock_close_cost) || 0));
+  }
+  for (const [month, value] of appSums) {
+    if (!byMonth.has(month)) byMonth.set(month, { month, value, kind: 'app', note: null });
+  }
+  if (input.liveValue !== null && Number.isFinite(input.liveValue)) {
+    byMonth.set(input.liveMonth, { month: input.liveMonth, value: input.liveValue, kind: 'live', note: null });
+  }
+  return [...byMonth.values()].filter(p => p.month <= input.liveMonth).sort((a, b) => (a.month < b.month ? -1 : 1));
+};

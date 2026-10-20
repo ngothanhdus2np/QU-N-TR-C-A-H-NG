@@ -1,4 +1,5 @@
 import PageHeader from '../overview/PageHeader';
+import StockValueChart from './StockValueChart';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Info, Plus } from 'lucide-react';
 import type { AppData, POSOrder } from '../../types';
@@ -8,6 +9,7 @@ import { addDaysKey } from '../../src/lib/periods';
 import {
   INVENTORY_RULES,
   buildInventorySnapshot,
+  buildStockValueSeries,
   buildShelfMapTiles,
   type ReorderRow,
   type ShelfTile,
@@ -33,8 +35,9 @@ interface Props {
 
 interface SummaryResponse {
   state?: { lastComputedAt?: string | null; lastSnapshotDay?: string | null; pendingMonths?: string[] };
-  monthGroups?: { month: string; cogs: number }[];
+  monthGroups?: { month: string; cogs: number; stock_close_cost?: number | null }[];
   yearAgo?: { day: string; groups: { stock_cost: number }[] };
+  valueHistory?: { month: string; stock_value: number; note?: string | null }[];
 }
 
 // Ô kệ: màu dùng chung (components/dashboard-ui/theme.ts).
@@ -113,6 +116,18 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
         anchorDay,
       }),
     [products, orders, data.inventoryTransactions, data.shelfAssignments, anchorDay]
+  );
+
+ /* ---- Giá trị kho từng tháng (biểu đồ) ---- */
+  const stockValueSeries = useMemo(
+    () =>
+      buildStockValueSeries({
+        imported: summary?.valueHistory ?? [],
+        monthGroups: summary?.monthGroups ?? [],
+        liveMonth: todayKey.slice(0, 7),
+        liveValue: snap.stockCost > 0 ? snap.stockCost : null,
+      }),
+    [summary, todayKey, snap.stockCost]
   );
 
   /* ---- Cùng kỳ năm trước của "Bán hết trong" (cần số chốt 1 năm trước) ---- */
@@ -306,6 +321,9 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
             </div>
           </Tile>
         </div>
+
+        {/* ---------- Giá trị kho từng tháng ---------- */}
+        <StockValueChart points={stockValueSeries} />
 
         {/* ---------- Sơ đồ kệ + chi tiết kệ ---------- */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

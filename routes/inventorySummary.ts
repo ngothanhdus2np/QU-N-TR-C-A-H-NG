@@ -459,16 +459,19 @@ export function createInventoryRouter(supabase: SupabaseClient, requireAuth: Req
       const fromMonth = lastMonths(today, months)[0];
       const yearAgo = addDaysKey(today, -365);
       const store = createSupabaseSummaryStore(supabase);
-      const [state, monthRows, yearAgoRows] = await Promise.all([
+      const [state, monthRows, yearAgoRows, valueRows] = await Promise.all([
         store.getState(),
         supabase.from('inventory_month_group').select('*').gte('month', fromMonth).order('month', { ascending: false }).limit(2000),
         supabase.from('inventory_day_group').select('group_path, stock_cost, models_displayed, models_full').eq('day', yearAgo),
+        // Giá trị kho từng tháng (nhập từ KiotViet). Chưa tạo bảng → bỏ qua, biểu đồ chỉ dùng số app chốt.
+        supabase.from('inventory_value_month').select('month, stock_value, note').order('month', { ascending: true }).limit(240),
       ]);
       if (monthRows.error) throw monthRows.error;
       res.json({
         state,
         monthGroups: monthRows.data || [],
         yearAgo: { day: yearAgo, groups: yearAgoRows.data || [] },
+        valueHistory: valueRows.error ? [] : valueRows.data || [],
       });
     } catch (err) {
       console.error('[Inventory] summary failed:', err);
