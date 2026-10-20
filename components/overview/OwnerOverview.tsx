@@ -12,7 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { AppData } from '../../types';
-import { addDays, dateKey, greetingFor } from '../../src/lib/overviewMetrics';
+import { addDays, dateKey, greetingWithName } from '../../src/lib/overviewMetrics';
 import { addDaysKey, monthPeriod } from '../../src/lib/periods';
 import { buildBusinessSummary } from '../../src/lib/businessMetrics';
 import { INVENTORY_RULES, buildInventorySnapshot, buildShelfMapTiles, leafOfPath } from '../../src/lib/inventoryMetrics';
@@ -45,6 +45,7 @@ import { Legend } from '../dashboard-ui/BarColumns';
 import { BigNumber, Panel } from '../dashboard-ui/components';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import PageHeader from './PageHeader';
+import { useDisplayName } from './useGivenName';
 const ShelfMapOverviewCard = React.lazy(() => import('../shelf-map/ShelfMapOverviewCard'));
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
@@ -178,6 +179,7 @@ const Sub: React.FC<{ color?: string; children: React.ReactNode }> = ({ color, c
 );
 
 const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendingCount = 0, onNavigate }) => {
+  const displayName = useDisplayName();
   const products = useMemo(() => data.posProducts || [], [data.posProducts]);
   const loadedOrders = useMemo(() => data.posOrders || [], [data.posOrders]);
   const revenueRecords = useMemo(() => data.revenue || [], [data.revenue]);
@@ -397,7 +399,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
         <PageHeader
-          title={<>{greetingFor(now)}</>}
+          title={<>{greetingWithName(now, displayName)}</>}
           sub={
             <>
               <strong className="font-semibold" style={{ color: C.navy }}>

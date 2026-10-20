@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { C } from '../dashboard-ui/theme';
 import { PeriodBar } from '../dashboard-ui/PeriodBar';
@@ -38,6 +38,29 @@ const PageHeader: React.FC<{
     setSlot(document.getElementById(TOPBAR_TITLE_SLOT_ID));
   }, []);
 
+  // Tiêu đề nằm ở thanh trên cùng: đẩy vào đúng mép trái của nội dung trang (ô đầu tiên) ở mọi cỡ màn hình.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const titleInTopBarNow = !!chrome && chrome.mode !== 'page' && desktop && slot !== null;
+  useLayoutEffect(() => {
+    if (!titleInTopBarNow || !slot || !boxRef.current) return;
+    const box = boxRef.current;
+    const align = () => {
+      slot.style.paddingLeft = '0px';
+      const pad = Math.max(0, box.getBoundingClientRect().left - slot.getBoundingClientRect().left);
+      slot.style.paddingLeft = `${Math.round(pad * 10) / 10}px`;
+    };
+    align();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    ro?.observe(box);
+    if (slot.parentElement) ro?.observe(slot.parentElement);
+    window.addEventListener('resize', align);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', align);
+      slot.style.paddingLeft = '';
+    };
+  }, [titleInTopBarNow, slot]);
+
   const right = actions ?? (todayKey ? <PeriodBar todayKey={todayKey} /> : null);
   const subLine = sub ? (
     <p className="m-0 text-sm" style={{ color: C.muted }}>
@@ -61,7 +84,7 @@ const PageHeader: React.FC<{
   // Bố cục mới: tiêu đề ở thanh trên cùng (máy tính) hoặc ngay trên hàng tab (màn nhỏ).
   const titleInTopBar = desktop && slot !== null;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div ref={boxRef} className="flex flex-col gap-2.5">
       {titleInTopBar ? createPortal(<h1 className={TITLE_CLASS}>{title}</h1>, slot) : <h1 className={TITLE_CLASS}>{title}</h1>}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <OverviewTabBar activeId={chrome.activeId} onSelect={chrome.onSelect} className="max-w-full" />

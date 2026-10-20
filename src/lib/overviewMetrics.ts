@@ -35,6 +35,20 @@ export const greetingFor = (date: Date) => {
   return 'Chào buổi tối';
 };
 
+/** "Ngô Thành Du" → "Du" (tên gọi = từ cuối). Email hoặc chuỗi rỗng → '' (không chào bằng email). */
+export const givenName = (fullName?: string | null): string => {
+  const t = (fullName ?? '').trim();
+  if (!t || t.includes('@')) return '';
+  const parts = t.split(/\s+/);
+  return parts[parts.length - 1] ?? '';
+};
+
+/** "Chào buổi chiều, Du" — chưa biết tên thì chỉ "Chào buổi chiều". */
+export const greetingWithName = (date: Date, fullName?: string | null): string => {
+  const name = givenName(fullName);
+  return name ? `${greetingFor(date)}, ${name}` : greetingFor(date);
+};
+
 /* ============================================================
    Định dạng tiền
    ============================================================ */

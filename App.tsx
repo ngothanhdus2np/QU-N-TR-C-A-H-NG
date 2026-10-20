@@ -284,7 +284,7 @@ const App: React.FC = () => {
               onOpenMobileNav={() => setMobileNavOpen(true)}
               leftSlot={
                 useSidebarLayout && OVERVIEW_TAB_IDS.includes(activeTab) ? (
-                  <div id={TOPBAR_TITLE_SLOT_ID} className="min-w-0 pl-2" />
+                  <div id={TOPBAR_TITLE_SLOT_ID} className="min-w-0" />
                 ) : undefined
               }
             />
