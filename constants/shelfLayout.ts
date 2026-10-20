@@ -6,12 +6,11 @@
 //
 // Quy ước mặt kệ: kệ đôi chạy dọc (trên → dưới bản vẽ) nên hai mặt quay sang trái/phải.
 //   Mặt A = bên trái bản vẽ, Mặt B = bên phải.
-// Khu đổ đống 1 chia hai nửa dọc theo chiều dài: A = nửa ngoài (dép nam), B = nửa trong (dép nữ).
 // `normal` = hướng mặt A quay về, theo trục bản vẽ: [x, y].
 //
 // Cột "Vị trí" của hàng hoá (KiotViet / CFO Brain) ghi theo `id` dưới đây, ví dụ:
 //   K5-A, K5-B (kệ đôi số 5), KT5 (kệ tường 5), T1 (kệ treo 1), K30 (kệ 30, giày đi làm nam),
-//   DD1-A (đổ đống dép nam), DD1-B (đổ đống dép nữ), DD2 (khu đổ đống 2), TU3 (tủ 3).
+//   DD1 (đổ đống nam), DD2 (đổ đống nữ), TU3 (tủ 3).
 // Xem `parseShelfLocation()` trong src/lib/shelfMap.ts để biết các cách viết được chấp nhận.
 
 export type ShelfKind = 'gondola' | 'wall' | 'hang' | 'bin' | 'cab';
@@ -176,14 +175,13 @@ function buildShelves(): ShelfDef[] {
     out.push(gondola(right, [316, y1, 440, y2]));
   });
 
-  // Kệ dài cạnh Khu đổ đống 1: mặt trong là Kệ 30 (giày đi làm nam), mặt ngoài là đổ đống dép nam
-  // (gộp chung danh sách với nửa ngoài Khu đổ đống 1, xem DD1 bên dưới).
+  // Kệ 30 (giày đi làm nam): dày bằng Đổ đống nữ (DD2), nằm sát bên trái DD2.
   out.push({
     id: 'K30',
     name: 'Kệ 30',
     short: '30',
     kind: 'wall',
-    rect: [30, 490, 680, 525],
+    rect: [30, 462, 680, 525],
     normal: NS,
     legendGroups: ['Giày đi làm nam'],
   });
@@ -217,28 +215,15 @@ function buildShelves(): ShelfDef[] {
 
   out.push({
     id: 'DD1',
-    name: 'Khu đổ đống 1',
-    short: 'ĐĐ1',
+    name: 'Đổ đống nam',
+    short: 'ĐĐ NAM',
     kind: 'bin',
     rect: [30, 392, 1072, 460],
     normal: NN,
     qtyOnly: true,
-    legendGroups: [],
-    faces: [
-      {
-        key: 'A',
-        title: 'Dép nam',
-        hint: 'nửa ngoài ĐĐ1 + mặt ngoài Kệ 30',
-        label: 'ĐĐ NAM',
-        legendGroups: ['Tổ ong, Asia, giày mủ nam', 'Sục mủ nam', 'Dép nhà tắm', 'Dép xốp kẹp, bản'],
-      },
-      { key: 'B', title: 'Dép nữ', hint: 'nửa trong ĐĐ1', label: 'ĐĐ NỮ', legendGroups: ['Đổ đống dép nữ'] },
-    ],
-    extraParts: [
-      { rect: [30, 462, 680, 490], face: 'A', kind: 'bin', normal: NN, description: 'Mặt ngoài Kệ 30' },
-    ],
+    legendGroups: ['Tổ ong, Asia, giày mủ nam', 'Sục mủ nam', 'Dép nhà tắm', 'Dép xốp kẹp, bản'],
   });
-  out.push({ id: 'DD2', name: 'Khu đổ đống 2', short: 'ĐĐ2', kind: 'bin', rect: [683, 462, 1072, 525], normal: NS, qtyOnly: true, legendGroups: ['Dép mủ bà', 'Sục mủ nữ'] });
+  out.push({ id: 'DD2', name: 'Đổ đống nữ', short: 'ĐĐ NỮ', kind: 'bin', rect: [683, 462, 1072, 525], normal: NS, qtyOnly: true, legendGroups: ['Đổ đống dép nữ', 'Dép mủ bà', 'Sục mủ nữ'] });
   out.push({ id: 'TU3', name: 'Tủ 3', short: 'TỦ 3', kind: 'cab', rect: [1550, 360, 1592, 645], normal: NW, qtyOnly: true, legendGroups: ['Phụ kiện bán kèm', 'Bọc đựng đồ'] });
   return out;
 }

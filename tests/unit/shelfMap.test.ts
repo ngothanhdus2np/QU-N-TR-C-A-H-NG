@@ -51,8 +51,8 @@ describe('parseShelfLocation', () => {
     ['T1', 'T1', 'X'],
     ['Kệ treo 3', 'T3', 'X'],
     ['ĐĐ1', 'DD1', 'X'],
-    ['DD1-A', 'DD1', 'A'],
-    ['Đổ đống 1 B', 'DD1', 'B'],
+    ['DD1-A', 'DD1', 'X'],
+    ['Đổ đống 1 B', 'DD2', 'X'],
     ['Khu đổ đống 2', 'DD2', 'X'],
     ['K30', 'K30', 'X'],
     ['Kệ 30', 'K30', 'X'],
@@ -147,7 +147,7 @@ describe('buildShelfInventory', () => {
     expect(storeTotals(inv).ma).toBe(0); // kệ treo không tính vào tổng đủ size
   });
 
-  it('Khu đổ đống 1 tách dép nam (A) / dép nữ (B), Kệ 30 xét đủ size', () => {
+  it('Đổ đống nam (DD1) và Đổ đống nữ (DD2) tách riêng, Kệ 30 xét đủ size', () => {
     const inv = buildShelfInventory(
       [
         product({ sku: 'DN1-DEN', stock: 12, location: 'DD1-A' }),
@@ -159,9 +159,8 @@ describe('buildShelfInventory', () => {
       STORE_SHELVES
     );
     const dd1 = inv.shelves.DD1;
-    expect(dd1.sides.A!.summary).toMatchObject({ models: 2, pairs: 20, level: 'qty' });
-    expect(dd1.sides.B!.summary).toMatchObject({ models: 1, pairs: 9, level: 'qty' });
-    expect(dd1.sides.X).toBeUndefined();
+    expect(dd1.sides.X!.summary).toMatchObject({ models: 2, pairs: 20, level: 'qty' });
+    expect(inv.shelves.DD2.sides.X!.summary).toMatchObject({ models: 1, pairs: 9, level: 'qty' });
     const k30 = inv.shelves.K30.sides.X!;
     expect(k30.summary).toMatchObject({ ma: 2, ok: 1, bad: 1, level: 'warn' });
     expect(inv.unrecognized).toEqual({});

@@ -73,7 +73,11 @@ export function parseShelfLocation(raw: string | null | undefined): ParsedLocati
   m = s.match(/^(?:KETREO|TREO|T)0*(\d+)$/);
   if (m) return { shelfId: `T${Number(m[1])}`, side: 'X' };
   m = s.match(/^(?:KHUDODONG|DODONG|DD)0*(\d+)([AB])?$/);
-  if (m) return { shelfId: `DD${Number(m[1])}`, side: (m[2] as SideKey | undefined) || 'X' };
+  if (m) {
+    // Cách ghi cũ: DD1-A = đổ đống nam (DD1), DD1-B = dép nữ (nay là khu Đổ đống nữ = DD2)
+    if (Number(m[1]) === 1 && m[2] === 'B') return { shelfId: 'DD2', side: 'X' };
+    return { shelfId: `DD${Number(m[1])}`, side: m[2] && Number(m[1]) !== 1 ? (m[2] as SideKey) : 'X' };
+  }
   m = s.match(/^TU0*(\d+)$/);
   if (m) return { shelfId: `TU${Number(m[1])}`, side: 'X' };
   m = s.match(/^(?:KE|K)?0*(\d+)([AB])?$/);

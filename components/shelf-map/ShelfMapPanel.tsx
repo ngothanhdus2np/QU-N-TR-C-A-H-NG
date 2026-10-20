@@ -219,7 +219,7 @@ function Overview({ inventory, shelves, onSelect, isDataReady }: PanelProps) {
           </div>
         )}
         <p className="text-xs text-slate-500">
-          Cách ghi vị trí: <b>K5-A</b> / <b>K5-B</b> (kệ đôi số 5, mặt trái/phải), <b>KT5</b> (kệ tường), <b>T1</b> (kệ treo), <b>DD1-A</b> / <b>DD1-B</b> (đổ đống dép nam / nữ), <b>TU3</b> (tủ).
+          Cách ghi vị trí: <b>K5-A</b> / <b>K5-B</b> (kệ đôi số 5, mặt trái/phải), <b>KT5</b> (kệ tường), <b>T1</b> (kệ treo), <b>DD1</b> (đổ đống nam) / <b>DD2</b> (đổ đống nữ), <b>TU3</b> (tủ).
           Ghi trên KiotViet rồi nhập lại file hàng hoá, hoặc sửa trực tiếp ở Hàng hoá. Biến thể trống vị trí sẽ lấy vị trí của hàng cha.
         </p>
       </section>
