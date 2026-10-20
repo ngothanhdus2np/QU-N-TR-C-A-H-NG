@@ -102,6 +102,7 @@ export const PeriodBar: React.FC<{ todayKey: string }> = ({ todayKey }) => {
         diagEndDate={period.end}
         setDiagEndDate={v => setState({ end: v, start: getState().start || period.start })}
         confirmLabel="Xem"
+        startBlank
         customTrigger={{
           label,
           className:

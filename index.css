@@ -300,8 +300,10 @@ tbody td span[class*="bg-"] {
   fill: #E63329 !important;
 }
 /* Progress bar inline dùng bg-blue-*/
-:is([data-theme="phuc-sang"], [data-theme="soft-ui"]) [class*="bg-blue-"].rounded-full,
-:is([data-theme="phuc-sang"], [data-theme="soft-ui"]) [class*="bg-indigo-"].rounded-full {
+/* Chỉ khớp class bg-blue-xxx hoặc bg-indigo-xxx đứng riêng (đầu chuỗi hoặc sau dấu cách) — KHÔNG khớp "hover:bg-blue-50",
+   nếu không mọi nút tròn có hiệu ứng hover (vd ngày trong lịch chọn khoảng ngày) sẽ bị tô đỏ sẵn. */
+:is([data-theme="phuc-sang"], [data-theme="soft-ui"]) :is([class^="bg-blue-"], [class*=" bg-blue-"]):not(.bg-blue-50, .bg-blue-100).rounded-full,
+:is([data-theme="phuc-sang"], [data-theme="soft-ui"]) :is([class^="bg-indigo-"], [class*=" bg-indigo-"]).rounded-full {
   background-color: #E63329 !important;
 }
 

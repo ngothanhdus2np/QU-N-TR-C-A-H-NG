@@ -11,6 +11,8 @@ interface TimeFilterProps {
   diagEndDate: string;
   setDiagEndDate: (date: string) => void;
   confirmLabel?: string;
+  /** Lịch chọn khoảng ngày mở ra trống (không tô sẵn kỳ đang xem); chỉ tô khi người dùng chọn. */
+  startBlank?: boolean;
   variant?: 'analysis' | 'range';
   transformRange?: (range: { start: string; end: string }) => { start: string; end: string };
   /** 'inline': 2 nút nằm ngang, popup mở ngay dưới nút (dùng ở thanh tiêu đề, vd Màn Kinh doanh). */
@@ -129,6 +131,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   diagEndDate,
   setDiagEndDate,
   confirmLabel = 'Áp dụng',
+  startBlank = false,
   variant = 'analysis',
   transformRange,
   layout = 'stack',
@@ -343,8 +346,8 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
   const openPicker = () => {
     const start = currentRange.start || toDateString(today);
     const end = currentRange.end || start;
-    setDraftStart(start);
-    setDraftEnd(end);
+    setDraftStart(startBlank ? '' : start);
+    setDraftEnd(startBlank ? '' : end);
     setLeftMonth(new Date(parseDate(start).getFullYear(), parseDate(start).getMonth(), 1));
     setRightMonth(new Date(parseDate(end).getFullYear(), parseDate(end).getMonth(), 1));
     setLeftPanelMode('days');
@@ -599,7 +602,7 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
                     : selection === 'end'
                       ? isEndSelected(cell.date)
                       : isSelected(cell.date);
-                const inRange = selection === 'any' ? isInRange(cell.date) : false;
+                const inRange = selection === 'any' || startBlank ? isInRange(cell.date) : false;
                 const onSelect =
                   selection === 'start'
                     ? handleSelectStartDate
@@ -851,9 +854,9 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
           style={{ top: rangePopupPosition.top, left: rangePopupPosition.left, maxHeight: maxHeightFrom(rangePopupPosition.top) }}
         >
           <div className="px-4 py-3 text-xs text-slate-500">
-            Từ ngày: <span className="font-normal text-slate-900">{formatDisplayDate(draftStart || toDateString(today))}</span>
+            Từ ngày: <span className="font-normal text-slate-900">{startBlank && !draftStart ? '—' : formatDisplayDate(draftStart || toDateString(today))}</span>
             <span className="mx-2">-</span>
-            Đến ngày: <span className="font-normal text-slate-900">{formatDisplayDate(draftEnd || draftStart || toDateString(today))}</span>
+            Đến ngày: <span className="font-normal text-slate-900">{startBlank && !draftStart ? '—' : formatDisplayDate(draftEnd || draftStart || toDateString(today))}</span>
           </div>
           <div className="grid grid-cols-2 border-t border-slate-100">
             <CalendarPanel
@@ -893,7 +896,12 @@ const TimeFilter: React.FC<TimeFilterProps> = ({
               <button type="button" onClick={() => setIsOpen(false)} className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-normal text-slate-600 hover:bg-slate-50">
                 Bỏ qua
               </button>
-              <button type="button" onClick={applyDraft} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-normal text-white hover:bg-indigo-700">
+              <button
+                type="button"
+                onClick={applyDraft}
+                disabled={startBlank && !draftStart}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-normal text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
                 {confirmLabel}
               </button>
             </div>
