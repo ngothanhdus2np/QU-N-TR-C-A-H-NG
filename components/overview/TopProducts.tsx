@@ -3,33 +3,20 @@ import type { POSOrder, POSProduct } from '../../types';
 import { topSellingModels } from '../../src/lib/todayMetrics';
 import { C, trUnit } from '../dashboard-ui/theme';
 import { Panel } from '../dashboard-ui/components';
-import { useOrdersRange } from '../dashboard-ui/hooks';
-import { RangeSelect, rangeOf } from './SalesChart';
+import { RangeSelect } from './SalesChart';
 
-/** Top 10 hàng bán chạy theo mã sản phẩm (mã cha, như KiotViet): chọn theo doanh thu thuần hoặc số lượng, chọn khoảng thời gian. */
-
-type RangeKey = 'today' | 'last7' | 'thisMonth' | 'lastMonth';
-const RANGE_LABEL: Record<RangeKey, string> = {
-  today: 'Hôm nay',
-  last7: '7 ngày qua',
-  thisMonth: 'Tháng này',
-  lastMonth: 'Tháng trước',
-};
+/** Top 10 hàng bán chạy theo mã sản phẩm (mã cha, như KiotViet): chọn theo doanh thu thuần hoặc số lượng, theo kỳ chọn ở đầu trang. */
 
 const TopProducts: React.FC<{
-  todayKey: string;
+  /** Kỳ đang xem ở đầu trang (ngày đầu – ngày cuối đã cắt đến hôm nay). */
+  start: string;
+  end: string;
   products: POSProduct[];
-  loadedOrders: POSOrder[];
-  bootstrapStart: string;
-}> = ({ todayKey, products, loadedOrders, bootstrapStart }) => {
+  orders: POSOrder[];
+  loading: boolean;
+}> = ({ start, end, products, orders, loading }) => {
   const [by, setBy] = useState<'revenue' | 'quantity'>('revenue');
-  const [range, setRange] = useState<RangeKey>('thisMonth');
-  const { start, end } = useMemo(
-    () => (range === 'today' ? { start: todayKey, end: todayKey } : rangeOf(range, todayKey)),
-    [range, todayKey]
-  );
-  const res = useOrdersRange(start, end, loadedOrders, bootstrapStart);
-  const rows = useMemo(() => topSellingModels(res.orders, products, start, end, by, 10), [res.orders, products, start, end, by]);
+  const rows = useMemo(() => topSellingModels(orders, products, start, end, by, 10), [orders, products, start, end, by]);
   const max = Math.max(1, ...rows.map(r => (by === 'revenue' ? r.revenue : r.quantity)));
 
   return (
@@ -48,10 +35,9 @@ const TopProducts: React.FC<{
               ['quantity', 'Theo số lượng'],
             ]}
           />
-          <RangeSelect label="Khoảng thời gian" value={range} onChange={v => setRange(v as RangeKey)} options={Object.entries(RANGE_LABEL)} />
         </div>
       </div>
-      {res.loading ? (
+      {loading ? (
         <p className="m-0 py-8 text-center text-sm" style={{ color: C.muted }}>
           Đang tải đơn…
         </p>

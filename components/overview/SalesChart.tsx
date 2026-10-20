@@ -1,41 +1,22 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { POSOrder } from '../../types';
-import { addDaysKey, monthPeriod } from '../../src/lib/periods';
+import { addDaysKey, diffDays } from '../../src/lib/periods';
 import { netRevenueByDay, revenueByHour, revenueByWeekday } from '../../src/lib/todayMetrics';
 import { C, dmy, trUnit } from '../dashboard-ui/theme';
 import { Panel } from '../dashboard-ui/components';
-import { useOrdersRange } from '../dashboard-ui/hooks';
 
 /**
- * Biểu đồ doanh thu thuần kiểu KiotViet: cột theo ngày / theo giờ / theo thứ, có ô chọn khoảng thời gian riêng.
+ * Biểu đồ doanh thu thuần kiểu KiotViet: cột theo ngày (kỳ dài: theo tháng) / theo giờ / theo thứ, theo kỳ chọn ở đầu trang.
+ * Kỳ 1 ngày (Hôm nay, Hôm qua…) tự mở "Theo giờ".
  * Doanh thu thuần = doanh thu sau giảm giá, đã trừ trả hàng (cùng số ô Doanh thu của màn Kinh doanh).
  */
 
-type RangeKey = 'thisMonth' | 'lastMonth' | 'last7' | 'last30';
 type TabKey = 'day' | 'hour' | 'weekday';
-
-const RANGE_LABEL: Record<RangeKey, string> = {
-  thisMonth: 'Tháng này',
-  lastMonth: 'Tháng trước',
-  last7: '7 ngày qua',
-  last30: '30 ngày qua',
-};
 const TAB_LABEL: Record<TabKey, string> = { day: 'Theo ngày', hour: 'Theo giờ', weekday: 'Theo thứ' };
-const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 
-export const rangeOf = (key: RangeKey, todayKey: string): { start: string; end: string } => {
-  const y = Number(todayKey.slice(0, 4));
-  const m = Number(todayKey.slice(5, 7));
-  if (key === 'thisMonth') {
-    const p = monthPeriod(y, m);
-    return { start: p.start, end: todayKey < p.end ? todayKey : p.end };
-  }
-  if (key === 'lastMonth') {
-    const p = monthPeriod(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1);
-    return { start: p.start, end: p.end };
-  }
-  return { start: addDaysKey(todayKey, key === 'last7' ? -6 : -29), end: todayKey };
-};
+const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+/** Kỳ dài hơn số ngày này thì "Theo ngày" gộp thành cột theo tháng, và không có "Theo giờ" (quá nhiều đơn). */
+const MAX_DAY_BARS = 62;
 
 const niceMax = (value: number) => {
   if (value <= 0) return 1_000_000;
@@ -67,22 +48,29 @@ export const RangeSelect: React.FC<{ value: string; onChange: (v: string) => voi
 );
 
 const SalesChart: React.FC<{
-  todayKey: string;
+  /** Kỳ đang xem (ngày đầu – ngày cuối đã cắt đến hôm nay). */
+  start: string;
+  end: string;
   daily: Map<string, number>;
-  loadedOrders: POSOrder[];
-  bootstrapStart: string;
-}> = ({ todayKey, daily, loadedOrders, bootstrapStart }) => {
-  const [range, setRange] = useState<RangeKey>('thisMonth');
-  const [tab, setTab] = useState<TabKey>('day');
-  const { start, end } = useMemo(() => rangeOf(range, todayKey), [range, todayKey]);
+  /** Đơn của kỳ (để vẽ theo giờ). */
+  orders: POSOrder[];
+  ordersLoading: boolean;
+}> = ({ start, end, daily, orders, ordersLoading }) => {
+  const span = end >= start ? diffDays(start, end) + 1 : 0;
+  const longRange = span > MAX_DAY_BARS;
+  const defaultTab: TabKey = span === 1 ? 'hour' : 'day';
+  const [picked, setPicked] = useState<TabKey | null>(null);
+  // Đổi kỳ ở đầu trang → quay về cách xem mặc định của kỳ đó.
+  useEffect(() => setPicked(null), [start, end]);
+  const tabs = (Object.keys(TAB_LABEL) as TabKey[]).filter(k => !(longRange && k === 'hour'));
+  const tab: TabKey = picked && tabs.includes(picked) ? picked : longRange && defaultTab === 'hour' ? 'day' : defaultTab;
   // Ngày bảng KiotViet chưa có dòng thì lấy từ đơn app (giống màn Kinh doanh).
-  const fromOrders = useMemo(() => netRevenueByDay(loadedOrders), [loadedOrders]);
+  const fromOrders = useMemo(() => netRevenueByDay(orders), [orders]);
   const valueOn = (k: string) => daily.get(k) ?? fromOrders.get(k) ?? 0;
-  const hourOrders = useOrdersRange(start, tab === 'hour' ? end : addDaysKey(start, -1), loadedOrders, bootstrapStart);
 
   const data = useMemo(() => {
     if (tab === 'hour') {
-      const hours = revenueByHour(hourOrders.orders, start, end);
+      const hours = revenueByHour(orders, start, end);
       return { labels: hours.map((_, h) => String(h)), values: hours, titles: hours.map((_, h) => `${h}h–${h + 1}h`) };
     }
     if (tab === 'weekday') {
@@ -94,6 +82,16 @@ const SalesChart: React.FC<{
     const labels: string[] = [];
     const values: number[] = [];
     const titles: string[] = [];
+    if (longRange) {
+      const byMonth = new Map<string, number>();
+      for (let k = start; k <= end; k = addDaysKey(k, 1)) byMonth.set(k.slice(0, 7), (byMonth.get(k.slice(0, 7)) ?? 0) + valueOn(k));
+      byMonth.forEach((v, ym) => {
+        labels.push(`T${Number(ym.slice(5, 7))}`);
+        values.push(v);
+        titles.push(`Tháng ${Number(ym.slice(5, 7))}/${ym.slice(0, 4)}`);
+      });
+      return { labels, values, titles };
+    }
     for (let k = start; k <= end; k = addDaysKey(k, 1)) {
       labels.push(k.slice(8, 10));
       values.push(valueOn(k));
@@ -101,7 +99,7 @@ const SalesChart: React.FC<{
     }
     return { labels, values, titles };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, start, end, daily, fromOrders, hourOrders.orders]);
+  }, [tab, start, end, longRange, daily, fromOrders, orders]);
 
   const total = useMemo(() => {
     let sum = 0;
@@ -124,24 +122,26 @@ const SalesChart: React.FC<{
             {total.toLocaleString('vi-VN')}
           </span>
         </div>
-        <RangeSelect label="Khoảng thời gian biểu đồ" value={range} onChange={v => setRange(v as RangeKey)} options={Object.entries(RANGE_LABEL)} />
+        <span className="text-[12.5px]" style={{ color: C.muted }}>
+          {start === end ? dmy(start) : `${dmy(start)} – ${dmy(end)}`}
+        </span>
       </div>
       <div role="tablist" aria-label="Cách xem biểu đồ" className="flex gap-5 border-b" style={{ borderColor: C.line }}>
-        {(Object.keys(TAB_LABEL) as TabKey[]).map(k => (
+        {tabs.map(k => (
           <button
             key={k}
             type="button"
             role="tab"
             aria-selected={tab === k}
-            onClick={() => setTab(k)}
+            onClick={() => setPicked(k)}
             className="-mb-px min-h-[40px] border-b-2 px-1 text-[14px] font-medium"
             style={{ borderColor: tab === k ? C.periText : 'transparent', color: tab === k ? C.periText : C.muted }}
           >
-            {TAB_LABEL[k]}
+            {k === 'day' && longRange ? 'Theo tháng' : TAB_LABEL[k]}
           </button>
         ))}
       </div>
-      {tab === 'hour' && hourOrders.loading ? (
+      {ordersLoading && tab === 'hour' ? (
         <p className="m-0 py-10 text-center text-sm" style={{ color: C.muted }}>
           Đang tải đơn…
         </p>
@@ -196,7 +196,7 @@ const SalesChart: React.FC<{
               {data.labels.map((l, i) => (
                 <span
                   key={i}
-                  className={`whitespace-nowrap ${tab === 'day' && data.labels.length > 10 ? `${i % 3 !== 0 ? 'max-sm:invisible' : ''} ${i % 2 === 1 ? 'max-xl:invisible' : ''}` : ''}`}
+                  className={`whitespace-nowrap ${tab === 'day' && !longRange && data.labels.length > 10 ? `${i % 3 !== 0 ? 'max-sm:invisible' : ''} ${i % 2 === 1 ? 'max-xl:invisible' : ''}` : ''}`}
                 >
                   {tab === 'hour' && i % 2 === 1 ? '' : l}
                 </span>

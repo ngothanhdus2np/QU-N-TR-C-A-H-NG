@@ -1511,6 +1511,8 @@ Kỳ mặc định của trang = Hôm nay (chưa chọn kỳ); các trang con kh
 - Lãi ròng không có ở đây (chi phí ghi theo tháng, không có số theo ngày) — xem màn Kinh doanh.
 
 **So sánh mỗi ô:** 1 dòng "Cùng kỳ năm ngoái" (% = (nay − trước) / trước; kỳ trước bằng 0 hoặc chưa có số → "chưa có số") + biểu đồ đường nhỏ, mỗi năm 1 điểm (3 năm trước, năm kia, năm ngoái, năm nay; rê chuột hoặc chạm vào điểm hiện "năm: giá trị") = giá trị của CHÍNH chỉ số đó trong cùng kỳ (cùng ngày dương lịch, cắt đến cùng ngày): kỳ "Hôm nay" → số của riêng ngày này mỗi năm; kỳ "Tháng này" → tổng từ ngày 1 đến hôm nay mỗi năm. Năm thiếu số thì bỏ điểm.
+
+**Biểu đồ "Doanh thu thuần" và Top 10 hàng bán chạy:** cùng theo kỳ chọn ở đầu trang (không còn ô chọn kỳ riêng). Biểu đồ: kỳ 1 ngày mặc định "Theo giờ"; kỳ ≤ 62 ngày "Theo ngày"; kỳ dài hơn gộp "Theo tháng" (không có "Theo giờ"); luôn có "Theo thứ". Ngày bảng KiotViet chưa có dòng thì lấy doanh thu thuần từ đơn app.
 - Kỳ nằm trong số đơn app đã tải → tính từ đơn. Kỳ cũ hơn → từ bảng doanh thu KiotViet: Doanh thu = tổng tiền hàng − giảm giá; Trả hàng = giá trị trả; Giá vốn = giá vốn; kỳ chưa có giá vốn thì giá vốn/lợi nhuận để trống. Số hóa đơn kỳ cũ đếm từ đơn tải riêng khi kỳ ≤ 62 ngày, dài hơn thì chưa có.
 - Màu dòng so sánh: Doanh thu, Doanh thu thuần, Lợi nhuận, Số hóa đơn tăng = xanh; Trả hàng tăng = đỏ; Giá vốn không tô màu.
 

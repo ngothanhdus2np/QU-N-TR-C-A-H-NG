@@ -356,7 +356,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
 
         {/* ---------- Hàng 2: biểu đồ doanh thu thuần (2/3) + việc cần giải quyết (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <SalesChart todayKey={todayKey} daily={dailyRevenue} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
+          <SalesChart start={period.start} end={periodTo} daily={dailyRevenue} orders={periodOrders.orders} ordersLoading={periodOrders.loading} />
           <Panel as="section" labelledBy="tq-viec" className="ps-rise relative min-w-0" style={{ ['--i' as string]: 7 }}>
             {/* Khung giữ chiều cao cố định: máy tính = đúng bằng biểu đồ doanh thu bên cạnh (không góp vào chiều cao hàng),
                 nhỏ hơn = tối đa 480px. Danh sách bên trong cuộn dọc, không bao giờ làm khung dài ra. */}
@@ -512,7 +512,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
               </>
             )}
           </Panel>
-          <TopProducts todayKey={todayKey} products={products} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
+          <TopProducts start={period.start} end={periodTo} products={products} orders={periodOrders.orders} loading={periodOrders.loading} />
         </div>
       </div>
     </div>
