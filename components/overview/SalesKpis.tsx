@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { deltaPct, type CompareRange, type SalesFigures } from '../../src/lib/todayMetrics';
 import { C, pct } from '../dashboard-ui/theme';
@@ -44,30 +44,52 @@ const formatPoint = (key: TileKey, v: number) => {
 };
 
 /**
- * Biểu đồ đường nhỏ: mỗi năm 1 điểm, năm nay tô đậm. Năm thiếu số thì bỏ điểm, đường nối các điểm còn lại.
- * Rê chuột (hoặc chạm trên điện thoại) gần một năm → điểm đó to lên và hiện khung "năm: giá trị".
+ * Biểu đồ đường nhỏ cùng kiểu "Giá trị kho từng tháng" (components/inventory/StockValueChart.tsx): đường + vùng tô nhạt,
+ * mỗi năm 1 điểm nằm thẳng trên chữ năm của nó, năm nay chấm đen. Năm thiếu số thì bỏ điểm, đường nối các điểm còn lại.
+ * Rê chuột (hoặc chạm trên điện thoại) → đường kẻ đứt + vòng tròn rỗng + khung "năm: giá trị" nổi trên điểm.
  */
 const YearLine: React.FC<{ tileKey: TileKey; years: number[]; values: (number | null)[] }> = ({ tileKey, years, values }) => {
   const [active, setActive] = useState<number | null>(null);
-  const W = 120;
-  const H = 40;
+  const [width, setWidth] = useState(0);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    if (!el) return undefined;
+    const measure = () => setWidth(el.clientWidth);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const H = 44;
+  const PAD_T = 8;
+  const PAD_B = 4;
   const n = years.length;
-  const xs = years.map((_, i) => ((i + 0.5) / n) * W);
+  const last = n - 1;
+  const xOf = (i: number) => ((i + 0.5) / n) * width;
   const present = values.filter((v): v is number => v !== null);
   const lo = Math.min(...present);
   const hi = Math.max(...present);
-  const yOf = (v: number) => (hi === lo ? H / 2 : H - 6 - ((v - lo) / (hi - lo)) * (H - 12));
-  const pts = values.map((v, i) => (v === null ? null : { x: xs[i], y: yOf(v), v, year: years[i] }));
+  const yOf = (v: number) => (hi === lo ? (PAD_T + H - PAD_B) / 2 : H - PAD_B - ((v - lo) / (hi - lo)) * (H - PAD_T - PAD_B));
+  const pts = values.map((v, i) => (v === null ? null : { x: xOf(i), y: yOf(v), v, year: years[i], i }));
   const drawn = pts.filter((p): p is NonNullable<typeof p> => p !== null);
-  const last = n - 1;
+  const linePath = drawn.map((p, k) => `${k === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const areaPath =
+    drawn.length > 1 ? `${linePath} L${drawn[drawn.length - 1].x.toFixed(1)},${H} L${drawn[0].x.toFixed(1)},${H} Z` : '';
+  const gid = `yl-${tileKey}`;
+
   const pick = (e: React.MouseEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     if (box.width <= 0) return;
     setActive(Math.min(n - 1, Math.max(0, Math.floor(((e.clientX - box.left) / box.width) * n))));
   };
-  const tip = active === null ? null : { year: years[active], v: values[active], x: (xs[active] / W) * 100 };
+  const activePoint = active === null ? null : pts[active];
+  const tipX = active === null ? 0 : Math.min(Math.max(xOf(active), 44), Math.max(44, width - 44));
   return (
     <div
+      ref={boxRef}
       className="relative mt-1"
       onMouseMove={pick}
       onMouseLeave={() => setActive(null)}
@@ -77,33 +99,45 @@ const YearLine: React.FC<{ tileKey: TileKey; years: number[]; values: (number | 
         pick(e);
       }}
     >
-      {tip && (
+      {active !== null && (
         <div
           className="pointer-events-none absolute z-10 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-semibold tabular-nums shadow-md"
-          style={{
-            left: `${Math.min(80, Math.max(20, tip.x))}%`,
-            bottom: 'calc(100% - 2px)',
-            background: C.navy,
-            color: '#fff',
-          }}
+          style={{ left: tipX, bottom: 'calc(100% - 4px)', background: C.navy, color: '#fff' }}
           role="status"
         >
-          {tip.year}: {tip.v === null ? 'chưa có số' : formatPoint(tileKey, tip.v)}
+          {years[active]}: {activePoint ? formatPoint(tileKey, activePoint.v) : 'chưa có số'}
         </div>
       )}
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-10 w-full" role="img" aria-label={`Qua các năm: ${pts.map((p, i) => `${years[i]} ${p ? formatPoint(tileKey, p.v) : 'chưa có số'}`).join(', ')}`}>
-        {active !== null && <line x1={xs[active]} x2={xs[active]} y1={2} y2={H - 2} stroke={C.periLight} strokeWidth="1" />}
-        {drawn.length > 1 && (
-          <polyline points={drawn.map(p => `${p.x},${p.y}`).join(' ')} fill="none" stroke={C.peri} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        )}
-        {drawn.map(p => {
-          const isNow = p.year === years[last];
-          const hot = active !== null && years[active] === p.year;
-          return (
-            <circle key={p.year} cx={p.x} cy={p.y} r={hot ? 4 : isNow ? 3.4 : 2.6} fill={isNow ? C.navy : '#fff'} stroke={isNow ? C.navy : C.peri} strokeWidth="1.4" />
-          );
-        })}
-      </svg>
+      {width > 0 && (
+        <svg
+          width={width}
+          height={H}
+          viewBox={`0 0 ${width} ${H}`}
+          className="block"
+          role="img"
+          aria-label={`Qua các năm: ${pts.map((p, i) => `${years[i]} ${p ? formatPoint(tileKey, p.v) : 'chưa có số'}`).join(', ')}`}
+        >
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={C.peri} stopOpacity="0.28" />
+              <stop offset="100%" stopColor={C.peri} stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+          {areaPath && <path d={areaPath} fill={`url(#${gid})`} />}
+          {drawn.length > 1 && <path d={linePath} fill="none" stroke={C.periText} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+          {active !== null && <line x1={xOf(active)} x2={xOf(active)} y1={2} y2={H} stroke={C.periLight} strokeDasharray="3 3" />}
+          {drawn.map(p => {
+            const isNow = p.i === last;
+            const hot = active === p.i;
+            if (hot) return <circle key={p.i} cx={p.x} cy={p.y} r="5" fill="#fff" stroke={C.periText} strokeWidth="2.25" />;
+            return isNow ? (
+              <circle key={p.i} cx={p.x} cy={p.y} r="4.5" fill={C.navy} stroke="#fff" strokeWidth="1.75" />
+            ) : (
+              <circle key={p.i} cx={p.x} cy={p.y} r="3" fill="#fff" stroke={C.periText} strokeWidth="1.5" />
+            );
+          })}
+        </svg>
+      )}
       <div className="grid text-center text-[11px]" style={{ color: C.muted, gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }} aria-hidden="true">
         {years.map((y, i) => (
           <span key={y} style={i === last ? { color: C.navy, fontWeight: 600 } : active === i ? { color: C.periText, fontWeight: 600 } : undefined}>
