@@ -49,6 +49,7 @@ import { buildCompareRanges, figuresFromOrders } from '../../src/lib/todayMetric
 import SalesKpis from './SalesKpis';
 import SalesChart from './SalesChart';
 import TopProducts from './TopProducts';
+import { useServerSalesFigures, type ServerRange } from './useServerSalesFigures';
 import { useCompareFigures } from './useCompareFigures';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -256,18 +257,29 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   const areas = useMemo(() => buildAreas(input).filter(a => a.id !== 'business'), [input]);
 
   /* ---- 5 ô bán hàng: kỳ đang xem + các kỳ so sánh ---- */
-  const salesCurrent = useMemo(
-    () =>
-      summary.profit.available && summary.cutoff
-        ? figuresFromOrders(periodOrders.orders, products, data.inventoryTransactions, period.start, summary.cutoff)
-        : null,
-    [summary.profit.available, summary.cutoff, periodOrders.orders, products, data.inventoryTransactions, period.start]
-  );
-  // Chỉ cần cùng kỳ năm ngoái + năm kia (dòng so sánh và biểu đồ đường mỗi năm 1 điểm).
+  const currentIsOld = period.start < bootstrapStart;
   const compareRanges = useMemo(
     () => buildCompareRanges(period, summary.cutoff, todayKey).filter(r => r.key !== 'prev'),
     [period, summary.cutoff, todayKey]
   );
+  // Kỳ cũ (ngoài số đơn đã tải sẵn): máy chủ tự tính, trình duyệt chỉ nhận vài con số (OVERVIEW-SERVER-01).
+  const serverRanges = useMemo<ServerRange[]>(() => {
+    const list: ServerRange[] = [];
+    if (currentIsOld && summary.cutoff) list.push({ key: 'cur', start: period.start, end: summary.cutoff });
+    compareRanges.forEach(r => {
+      if (r.start < bootstrapStart) list.push({ key: r.key, start: r.start, end: r.end });
+    });
+    return list;
+  }, [currentIsOld, summary.cutoff, period.start, compareRanges, bootstrapStart]);
+  const server = useServerSalesFigures(serverRanges);
+  const serverForCurrent = currentIsOld && (server.status === 'loading' || server.status === 'done');
+  const salesCurrent = useMemo(() => {
+    if (serverForCurrent) return server.status === 'done' ? (server.figures.get('cur') ?? null) : null;
+    return summary.profit.available && summary.cutoff
+      ? figuresFromOrders(periodOrders.orders, products, data.inventoryTransactions, period.start, summary.cutoff)
+      : null;
+  }, [serverForCurrent, server, summary.profit.available, summary.cutoff, periodOrders.orders, products, data.inventoryTransactions, period.start]);
+  // Chỉ cần cùng kỳ 1–3 năm trước (dòng so sánh và biểu đồ đường mỗi năm 1 điểm).
   const compareFigures = useCompareFigures({
     ranges: compareRanges,
     loadedOrders,
@@ -275,6 +287,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
     inventoryTransactions: data.inventoryTransactions,
     records: revenueRecords,
     bootstrapStart,
+    server,
   });
 
   if (isLoading) {
@@ -350,7 +363,17 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           current={salesCurrent}
           compares={compareFigures}
           year={Number(period.start.slice(0, 4))}
-          emptyText={periodOrders.loading ? 'Đang tải đơn…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}
+          emptyText={
+            serverForCurrent
+              ? server.status === 'loading'
+                ? 'Đang tính…'
+                : 'Chưa có đơn bán của kỳ này'
+              : periodOrders.loading
+                ? 'Đang tải đơn…'
+                : periodHasNoData
+                  ? 'Chưa có đơn bán của kỳ này'
+                  : 'Chưa đủ đơn để tính'
+          }
           onNavigate={onNavigate}
         />
 

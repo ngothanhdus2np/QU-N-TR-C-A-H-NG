@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-21
+- **Số 6 ô kỳ cũ tính ở máy chủ (OVERVIEW-SERVER-01, bản xem thử)**: đường mới `GET /api/overview/sales-figures` đọc đơn rồi gọi đúng `figuresFromOrders` (không viết lại công thức); trình duyệt chỉ nhận vài con số cho kỳ cũ hơn ~60 ngày (năm, quý, tháng cũ, cùng kỳ năm trước), có nhớ kết quả ở máy chủ và trong phiên; máy chủ lỗi thì quay về cách tính cũ. Cách đọc dòng đơn tách ra dùng chung (`services/posOrderMapper.ts`)
+- Cùng đợt: đường biểu đồ nhỏ trong ô thêm năm 2023 + kiểu vùng tô, rê chuột hiện giá trị; biểu đồ doanh thu thuần và Top 10 chạy theo kỳ chọn ở đầu trang (kỳ 1 ngày → theo giờ, kỳ dài → theo tháng); cột tím nhạt
+- Files: routes/salesFigures.ts (+ .test.ts), services/posOrderMapper.ts, services/apiService.ts, server.ts, components/overview/{OwnerOverview,SalesKpis,SalesChart,TopProducts,useCompareFigures,useServerSalesFigures}, FORMULAS.md §24
+
 ### 2026-10-20 (phiên 4)
 - **Trang Tổng quan chính làm lại (bản xem thử)**: 6 ô (Doanh thu → Trả hàng → Doanh thu thuần → Giá vốn → Lợi nhuận → Số hóa đơn), mỗi ô 1 dòng cùng kỳ năm ngoái + biểu đồ đường nhỏ mỗi năm 1 điểm theo bộ lọc kỳ; biểu đồ doanh thu thuần kiểu KiotViet (theo ngày/giờ/thứ); hàng "Từng mảng" (2×2) + "Việc cần giải quyết"; hàng sơ đồ kệ + Top 10 hàng bán chạy (theo mã, chọn doanh thu/số lượng). Mặc định kỳ = Hôm nay chỉ ở trang này. Các tab Kinh doanh/Tồn kho/Mua hàng/Nhân viên/Khách hàng giữ nguyên
 - Đã gỡ khung "Tiền vào, tiền ra" thử ở tab Kinh doanh (user không chọn hướng gộp Phân tích)

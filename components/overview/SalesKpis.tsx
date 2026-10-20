@@ -14,6 +14,8 @@ export interface CompareFigures {
   range: CompareRange;
   /** null = kỳ đó chưa có số liệu. */
   figures: SalesFigures | null;
+  /** Đang chờ máy chủ tính. */
+  loading?: boolean;
 }
 
 /** Số tiền → số lớn + đơn vị, nhỏ hơn 1 triệu ghi bằng nghìn. */
@@ -149,7 +151,7 @@ const YearLine: React.FC<{ tileKey: TileKey; years: number[]; values: (number | 
   );
 };
 
-const CompareLine: React.FC<{ delta: number | null; tone: 'good' | 'bad' | 'neutral'; hasFigures: boolean }> = ({ delta, tone, hasFigures }) => {
+const CompareLine: React.FC<{ delta: number | null; tone: 'good' | 'bad' | 'neutral'; hasFigures: boolean; loading?: boolean }> = ({ delta, tone, hasFigures, loading }) => {
   let color = C.muted;
   if (delta !== null && Math.abs(delta) >= 0.05 && tone !== 'neutral') {
     const up = delta > 0;
@@ -161,7 +163,7 @@ const CompareLine: React.FC<{ delta: number | null; tone: 'good' | 'bad' | 'neut
         Cùng kỳ năm ngoái
       </span>
       <span className="shrink-0 font-semibold tabular-nums" style={{ color }}>
-        {delta !== null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : ''} ${pct(Math.abs(delta), 1)}` : hasFigures ? '—' : 'chưa có'}
+        {delta !== null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : ''} ${pct(Math.abs(delta), 1)}` : hasFigures ? '—' : loading ? '…' : 'chưa có'}
       </span>
     </div>
   );
@@ -177,6 +179,7 @@ const SalesKpis: React.FC<{
   emptyText: string;
   onNavigate: (tabId: string) => void;
 }> = ({ current, compares, year, emptyText, onNavigate }) => {
+  const lyLoading = compares.some(c => c.loading);
   const ly = compares.find(c => c.range.key === 'ly')?.figures ?? null;
   const ly2 = compares.find(c => c.range.key === 'ly2')?.figures ?? null;
   const ly3 = compares.find(c => c.range.key === 'ly3')?.figures ?? null;
@@ -211,7 +214,7 @@ const SalesKpis: React.FC<{
               </div>
               {value === null ? (
                 <div className="min-h-[45px] text-[13px]" style={{ color: C.muted }}>
-                  {tile.key === 'revenue' || tile.key === 'returns' ? 'Chưa có số' : emptyText}
+                  {(tile.key === 'revenue' || tile.key === 'returns') && !emptyText.startsWith('Đang') ? 'Chưa có số' : emptyText}
                 </div>
               ) : money ? (
                 <BigNumber animate value={money.value} unit={money.unit} color={tile.key === 'profit' && value < 0 ? C.redText : undefined} />
@@ -222,7 +225,7 @@ const SalesKpis: React.FC<{
                 {tile.note ?? ''}
               </div>
               <div className="mt-auto flex flex-col gap-1 border-t pt-2" style={{ borderColor: C.line }}>
-                <CompareLine delta={value === null ? null : deltaPct(value, lyValue)} tone={tile.tone} hasFigures={lyValue !== null} />
+                <CompareLine delta={value === null ? null : deltaPct(value, lyValue)} tone={tile.tone} hasFigures={lyValue !== null} loading={lyLoading} />
                 {value !== null && line.some(v => v !== null) && <YearLine tileKey={tile.key} years={years} values={line} />}
               </div>
             </Panel>
