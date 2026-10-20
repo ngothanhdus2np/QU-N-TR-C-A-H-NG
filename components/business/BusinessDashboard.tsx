@@ -29,13 +29,6 @@ import {
   parseMonthKey,
 } from '../../src/lib/businessMetrics';
 import { addDaysKey, monthPeriod } from '../../src/lib/periods';
-import {
-  buildExpenseStructure,
-  buildIncomeStatement,
-  grossSalesOfOrders,
-  previousPeriodRevenue,
-} from '../../src/lib/cashFlowMetrics';
-import CashFlowSection from './CashFlowSection';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import PageHeader from '../overview/PageHeader';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
@@ -138,34 +131,6 @@ const BusinessDashboard: React.FC<Props> = ({
       }),
     [period, now, revenueRecords, periodOrders, ordersCoverPeriod, products, data.inventoryTransactions, data.expenses, targets]
   );
-  /* ---- Tiền vào, tiền ra: cơ cấu chi phí + bảng kết quả 10 dòng (số lấy từ summary → khớp ô Tổng quan) ---- */
-  const expenseStructure = useMemo(
-    () =>
-      buildExpenseStructure({
-        period,
-        todayKey,
-        expenses: data.expenses || [],
-        revenue: summary.revenue,
-        prevRevenue: previousPeriodRevenue(period, todayKey, buildDailyRevenueIndex(revenueRecords)),
-      }),
-    [period, todayKey, data.expenses, summary.revenue, revenueRecords]
-  );
-  const incomeStatement = useMemo(() => {
-    if (!summary.profit.available || !summary.expensesApplicable || !summary.cutoff) return null;
-    let otherIncome = 0;
-    for (const r of revenueRecords) {
-      const key = String(r.date).slice(0, 10);
-      if (key >= period.start && key <= summary.cutoff) otherIncome += Number(r.revenueOther) || 0;
-    }
-    return buildIncomeStatement({
-      grossSales: grossSalesOfOrders(periodOrders, period.start, summary.cutoff),
-      netRevenue: summary.profit.salesRevenue,
-      grossProfit: summary.profit.grossProfit,
-      expensesTotal: summary.expenses.total,
-      salaryTotal: expenseStructure?.salaryTotal ?? 0,
-      otherIncome,
-    });
-  }, [summary, periodOrders, revenueRecords, period.start, expenseStructure]);
   const money = useMemo(
     () => buildMoneyPosition(products, data.supplierDebts, averageDailyCogs(summary)),
     [products, data.supplierDebts, summary]
@@ -754,16 +719,6 @@ const BusinessDashboard: React.FC<Props> = ({
             )}
           </Panel>
         </div>
-
-        {/* ---------- Tiền vào, tiền ra ---------- */}
-        <CashFlowSection
-          periodLabel={period.label}
-          structure={expenseStructure}
-          statement={incomeStatement}
-          expensesApplicable={summary.expensesApplicable}
-          loading={ordersLoading}
-          onOpenExpenses={() => onNavigate('expenses')}
-        />
 
         {/* ---------- Nhóm hàng kéo biên lãi xuống ---------- */}
         {margins && (margins.drags.length > 0 || margins.unmatched.sharePct >= 1) && (

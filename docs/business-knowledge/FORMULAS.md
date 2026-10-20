@@ -1499,25 +1499,6 @@ tháng không có số nào = để trống, không vẽ 0
 Quy tắc đặc biệt:
 - 12/2024: loại dòng SP001780 "CHAI TẨY GIÀY" (tồn 99.996, trị giá 725.970.960 đ) vì nghi nhập nhầm (tháng sau biến mất) → ghi vào cột `note`, cột vẽ màu cam kèm chú thích.
 - Số nhập chỉ có tổng theo tháng (không lưu từng mã); nhập lại từ file KiotViet thì ghi đè theo khóa tháng.
-## 23. TIỀN VÀO, TIỀN RA (tab Kinh doanh › Tổng quan) — thêm 2026-10-20 (bản xem thử, chờ duyệt)
-
-Source: `src/lib/cashFlowMetrics.ts` (có test `tests/unit/cashFlowMetrics.test.ts`); vẽ ở `components/business/CashFlowSection.tsx`.
-Chỉ hiện với kỳ tròn tháng / quý / năm dương (chi phí ghi theo tháng) — giống ô "Lãi ròng".
-
-**Cơ cấu chi phí** (nguồn: sổ chi phí `expenses`, cộng theo khoản `category` trong kỳ):
-- Tỉ lệ khoản = số tiền khoản / tổng chi phí kỳ.
-- Chi phí trung bình 1 ngày = tổng chi phí kỳ / số ngày của CẢ kỳ (không chia theo ngày đã qua, vì mặt bằng, lương… ghi theo tháng).
-- Chi phí / doanh thu = tổng chi phí kỳ / Doanh thu kỳ (cùng số ô Doanh thu). Chưa có doanh thu → không hiện.
-- So với kỳ liền trước cùng loại (tháng trước, quý trước, năm trước): % đổi của tổng, của từng khoản, của chi phí/ngày; tỉ lệ chi phí/doanh thu so bằng "điểm %". Doanh thu kỳ trước cộng từ `revenue_records` cả kỳ. Kỳ trước không có chi phí → không so.
-- Lương, hoa hồng = các khoản có tên chứa lương / hoa hồng / thu nhập nhân sự / nhân sự / thưởng doanh số (cùng bộ từ khoá trang Phân tích cũ).
-
-**Kết quả kinh doanh 10 dòng** (khép kín, số khớp ô Tổng quan):
-- Doanh thu thuần, Lãi gộp = đúng `buildBusinessSummary` (cùng hàm Báo cáo bán hàng); Giá vốn = Thuần − Lãi gộp.
-- Tiền hàng bán ra = Σ tổng tiền hàng các đơn bán đã hoàn thành trong kỳ (không tính đơn trả/huỷ); Giảm trừ = Tiền hàng − Thuần (gồm giảm giá và trả hàng).
-- Chi phí (gồm lương) = tổng sổ chi phí kỳ. Lãi hoạt động = Lãi gộp − Chi phí = "Lãi ròng" trên Tổng quan.
-- Thu nhập khác = Σ `revenue_records.revenueOther` (nhập tay) trong kỳ. Lãi thuần = Lãi hoạt động + Thu nhập khác.
-- Chưa tính: bảng lương (`payroll`) nếu chưa ghi vào sổ chi phí; chi khác. Chủ cửa hàng ghi lương vào sổ chi phí thì đã nằm trong dòng Chi phí.
-
 ## 22. SƠ ĐỒ KỆ — TÌNH TRẠNG ĐỦ SIZE THEO MẶT KỆ — thêm 2026-10-14
 
 **Source**: `src/lib/shelfMap.ts` (`stockStatus`, `parseShelfLocation`, `splitSku`, `buildShelfInventory`, `summarizeSide`, `storeTotals`). Bố trí kệ: `constants/shelfLayout.ts`. Trang: `components/shelf-map/ShelfMapPage.tsx` (tab `shelf-map`).

@@ -3,10 +3,6 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
-### 2026-10-20 (phiên 4)
-- **Gộp Phân tích vào Tổng quan — bước 1 (bản xem thử)**: tab Kinh doanh thêm khung "Tiền vào, tiền ra": cơ cấu chi phí theo khoản (thanh tỉ lệ + % + so tháng trước), chi phí trung bình 1 ngày, chi phí/doanh thu, và bảng kết quả kinh doanh 10 dòng bấm mở (mặc định gập); Lãi gộp/Lãi ròng khớp ô trên Tổng quan
-- Files: src/lib/cashFlowMetrics.ts, components/business/{CashFlowSection,BusinessDashboard}.tsx, tests/unit/cashFlowMetrics.test.ts, docs/business-knowledge/FORMULAS.md (§23)
-
 ### 2026-10-20 (phiên 3)
 - **Chuyển động trang Toàn cảnh**: số ở 6 ô chính chạy tăng từ 0 (`useCountUp`, tắt khi máy bật "giảm chuyển động"), cột doanh thu mọc dần, các khung hiện lần lượt, popup kệ mờ dần (CSS `ps-rise`/`ps-bar-grow`/`ps-modal-*` trong `phuc-sang-ui.css`); chỉ trang Toàn cảnh, trang khác chưa đổi
 - **Popup kệ**: mỗi mã hiện thành thẻ vuông có ảnh to (ảnh mã con, không có thì ảnh mã cha) giống lưới trang Hàng hóa; nhãn số đôi màu theo tình trạng cả mã; màu/size vẫn đủ
