@@ -317,14 +317,65 @@ function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInvento
               Hiện cả {data.summary.soldOutModels} mẫu đã hết hẳn
             </label>
           )}
-          <div className="space-y-2.5">
-            {models.map(m => (
-              <ModelCard key={m.key} model={m} qtyOnly={qtyOnly} soft={byGroup} />
-            ))}
-            {hidden > 0 && !showSoldOut && <p className="text-xs text-slate-400">Đang ẩn {hidden} mẫu đã hết hẳn.</p>}
+          <div className={byGroup ? 'grid grid-cols-2 gap-3' : 'space-y-2.5'}>
+            {models.map(m =>
+              byGroup ? <ModelTile key={m.key} model={m} qtyOnly={qtyOnly} /> : <ModelCard key={m.key} model={m} qtyOnly={qtyOnly} />
+            )}
+            {hidden > 0 && !showSoldOut && <p className="col-span-full text-xs text-slate-400">Đang ẩn {hidden} mẫu đã hết hẳn.</p>}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Tình trạng chung của cả mã: hết → xám, có màu lẻ size → đỏ, có màu còn ít → vàng, còn lại xanh. */
+function modelStatus(model: ShelfModelEntry): StockStatus {
+  if (model.total <= 0) return 'out';
+  if (model.colors.some(c => c.status === 'bad')) return 'bad';
+  if (model.colors.some(c => c.status === 'warn')) return 'warn';
+  return 'ok';
+}
+
+/** Thẻ vuông có ảnh to — cùng kiểu thẻ ở trang Hàng hóa (lưới). */
+function ModelTile({ model, qtyOnly }: { model: ShelfModelEntry; qtyOnly: boolean }) {
+  const st = qtyOnly ? 'qty' : modelStatus(model);
+  const sizes = model.colors
+    .filter(c => c.sizes.length)
+    .map(c => `${c.label === '—' ? '' : c.label + ': '}${c.sizes.filter(s => s.qty > 0).map(s => s.label).join(' ') || 'hết'}`)
+    .join(' · ');
+  return (
+    <div className="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm transition-all hover:border-slate-200 hover:shadow-md">
+      <div className="relative flex aspect-square w-full shrink-0 items-center justify-center overflow-hidden bg-slate-100/60">
+        {model.image ? (
+          <img src={model.image} alt={model.name} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <ImageIcon className="h-10 w-10 text-slate-300" strokeWidth={1} aria-hidden="true" />
+        )}
+        <span className={`absolute bottom-2 right-2 rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums shadow-sm ring-1 ring-white/70 ${CHIP_CLASS[st]}`}>
+          {nf(model.total)} {qtyOnly ? 'cái' : 'đôi'}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col gap-1.5 px-2.5 py-2">
+        <p className="line-clamp-2 text-center text-xs leading-tight text-slate-800" title={model.name}>
+          {model.name}
+        </p>
+        <span className="text-center text-[11px] tabular-nums text-slate-400">{model.code}</span>
+        <div className="mt-auto flex flex-wrap justify-center gap-1 pt-0.5">
+          {model.colors.map(c => (
+            <span
+              key={c.key}
+              title={[c.skus.join(', '), c.sizes.length ? `Size: ${c.sizes.map(x => `${x.label} (${x.qty})`).join(', ')}` : ''].filter(Boolean).join('\n')}
+              className={`inline-flex items-center gap-1 rounded-full py-0.5 pl-1.5 pr-2 text-[11px] tabular-nums ${CHIP_CLASS[qtyOnly ? 'qty' : c.status]}`}
+            >
+              <i className="h-2 w-2 rounded-full ring-1 ring-black/15" style={{ background: c.hex }} />
+              {c.label === '—' ? 'Tồn' : c.label}
+              <b>{c.qty}</b>
+            </span>
+          ))}
+        </div>
+        {sizes && <p className="text-center text-[10.5px] leading-snug text-slate-500">{sizes}</p>}
+      </div>
     </div>
   );
 }
