@@ -29,8 +29,10 @@ const PageHeader: React.FC<{
   title: React.ReactNode;
   sub?: React.ReactNode;
   todayKey?: string;
+  /** Kỳ hiển thị khi người dùng chưa chọn: mặc định tháng này. */
+  defaultPeriod?: 'month' | 'today';
   actions?: React.ReactNode;
-}> = ({ title, sub, todayKey, actions }) => {
+}> = ({ title, sub, todayKey, defaultPeriod, actions }) => {
   const chrome = useOverviewChrome();
   const desktop = useIsDesktop();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -61,7 +63,7 @@ const PageHeader: React.FC<{
     };
   }, [titleInTopBarNow, slot]);
 
-  const right = actions ?? (todayKey ? <PeriodBar todayKey={todayKey} /> : null);
+  const right = actions ?? (todayKey ? <PeriodBar todayKey={todayKey} fallback={defaultPeriod} /> : null);
   const subLine = sub ? (
     <p className="m-0 text-sm" style={{ color: C.muted }}>
       {sub}

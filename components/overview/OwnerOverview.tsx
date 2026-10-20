@@ -1,4 +1,4 @@
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useMemo } from 'react';
 import {
   BarChart3,
   ChevronRight,
@@ -15,7 +15,7 @@ import type { AppData } from '../../types';
 import { addDays, dateKey, greetingWithName } from '../../src/lib/overviewMetrics';
 import { addDaysKey, monthPeriod } from '../../src/lib/periods';
 import { buildBusinessSummary } from '../../src/lib/businessMetrics';
-import { INVENTORY_RULES, buildInventorySnapshot, buildShelfMapTiles, leafOfPath } from '../../src/lib/inventoryMetrics';
+import { INVENTORY_RULES, buildInventorySnapshot, leafOfPath } from '../../src/lib/inventoryMetrics';
 import {
   buildOrderStats,
   buildPurchaseMonths,
@@ -32,22 +32,24 @@ import {
 import {
   buildAreas,
   buildDecisions,
-  buildRevenueBars,
   type AreaStatus,
   type Decision,
   type HomeInput,
-  type RevenueBars,
 } from '../../src/lib/homeOverview';
 import { POS_ORDER_BOOTSTRAP_DAYS } from '../../services/apiService';
 import { PURCHASE_PREFILL_KEY, type PurchasePrefillLine } from '../../constants/navigation';
-import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, pct, tr, trUnit } from '../dashboard-ui/theme';
-import { Legend } from '../dashboard-ui/BarColumns';
-import { BigNumber, Panel } from '../dashboard-ui/components';
+import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, pct } from '../dashboard-ui/theme';
+import { Panel } from '../dashboard-ui/components';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import PageHeader from './PageHeader';
 import { useDisplayName } from './useGivenName';
 const ShelfMapOverviewCard = React.lazy(() => import('../shelf-map/ShelfMapOverviewCard'));
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
+import { buildCompareRanges, figuresFromOrders } from '../../src/lib/todayMetrics';
+import SalesKpis from './SalesKpis';
+import SalesChart from './SalesChart';
+import TopProducts from './TopProducts';
+import { useCompareFigures } from './useCompareFigures';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
@@ -87,97 +89,6 @@ const TONE_COLORS: Record<Decision['tone'], { bg: string; fg: string }> = {
 const AREA_COLOR: Record<AreaStatus, string> = { ok: C.lime, watch: '#8E9CF2', act: C.red, unknown: '#D5D8E2' };
 const AREA_LABEL: Record<AreaStatus, string> = { ok: 'Ổn', watch: 'Cần xem', act: 'Cần xử lý', unknown: 'Chưa đủ số' };
 
-/** Số tiền → { value, unit } để vẽ số lớn ("3,18" "tỷ" / "549" "triệu"). */
-const big = (v: number) =>
-  Math.abs(v) >= 1e9
-    ? { value: (v / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }), unit: 'tỷ' }
-    : { value: tr(v), unit: 'triệu' };
-
-/** Giá trị 1 hóa đơn: dưới 1 triệu ghi "164 nghìn", từ 1 triệu ghi "1,2 tr" (giống mảng Khách hàng). */
-const avgText = (v: number) => (v >= 1e6 ? trUnit(v) : `${Math.round(v / 1000).toLocaleString('vi-VN')} nghìn`);
-
-/** Ô số chính: cả ô bấm được, mở trang con. */
-const KpiTile: React.FC<{ title: string; onOpen: () => void; index?: number; children: React.ReactNode }> = ({ title, onOpen, index = 0, children }) => (
-  <button type="button" onClick={onOpen} className="group min-w-0 rounded-none p-0 text-left" style={{ all: 'unset', cursor: 'pointer', display: 'flex', minWidth: 0 }}>
-    <Panel className="ps-rise relative flex w-full min-w-0 flex-col gap-1.5 px-5 xl:px-4 py-[18px] transition duration-300 ease-out group-hover:-translate-y-1" style={{ ['--i' as string]: index }}>
-      {/* Mũi tên nằm đè góc phải (không chiếm chỗ) để 6 ô hẹp vẫn đủ chỗ cho tên ô. */}
-      <div className="text-sm" style={{ color: C.muted }}>
-        <span className="block truncate" title={title}>
-          {title}
-        </span>
-        <ChevronRight className="absolute right-3 top-[18px] h-4 w-4 -translate-x-1 opacity-0 transition duration-300 group-hover:translate-x-0 group-hover:opacity-60" aria-hidden="true" />
-      </div>
-      {children}
-    </Panel>
-  </button>
-);
-
-
-/**
- * Cột doanh thu: cột đậm = kỳ đang xem, cột nhạt phía sau = cùng kỳ năm trước, vạch đỏ đứt = mức cần mỗi cột
- * để đạt mục tiêu. Đưa chuột vào cột → số của ngày / tháng đó.
- */
-const RevenueChart: React.FC<{ bars: RevenueBars }> = ({ bars }) => {
-  const max = Math.max(1, ...bars.bars.flatMap(b => [b.current ?? 0, b.lastYear ?? 0]), bars.targetPerBar ?? 0);
-  const many = bars.bars.length > 16;
-  const showLabel = (i: number, label: string) =>
-    !many || i === 0 || (bars.unit === 'day' && Number(label) % 5 === 0);
-  const unitText = bars.unit === 'day' ? 'Ngày' : '';
-  const cols = { gridTemplateColumns: `repeat(${bars.bars.length}, minmax(0, 1fr))` };
-  return (
-    <div className="flex min-h-[220px] flex-1 flex-col">
-      <div className="relative grid flex-1 items-end gap-[3px] border-b" style={{ ...cols, borderColor: '#E3E6EE' }}>
-        {bars.targetPerBar !== null && (
-          <div
-            className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-dashed"
-            style={{ bottom: `${(bars.targetPerBar / max) * 100}%`, borderColor: C.red, opacity: 0.55 }}
-            aria-hidden="true"
-          />
-        )}
-        {bars.bars.map((b, bi) => (
-          <div
-            key={b.key}
-            role="img"
-            aria-label={`${unitText} ${b.label}: ${b.current === null ? 'chưa có số' : `${tr(b.current)} triệu`}${
-              b.lastYear !== null ? `, năm trước ${tr(b.lastYear)} triệu` : ''
-            }`}
-            title={`${unitText ? `${unitText} ` : ''}${b.label}: ${b.current === null ? 'chưa có số' : trUnit(b.current)}${
-              b.lastYear !== null ? ` · năm trước ${trUnit(b.lastYear)}` : ''
-            }`}
-            className="relative flex h-full items-end justify-center"
-          >
-            {b.lastYear !== null && (
-              <div
-                className="ps-bar-grow absolute bottom-0 left-[8%] right-[8%] rounded-t"
-                style={{ height: `${(b.lastYear / max) * 100}%`, background: C.periLight, opacity: 0.75 }}
-              />
-            )}
-            {b.current !== null && (
-              <div
-                className="ps-bar-grow relative w-[52%] rounded-t"
-                style={{ ['--i' as string]: bi, height: `${Math.max(b.current > 0 ? 1 : 0, (b.current / max) * 100)}%`, background: C.navy }}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="mt-1.5 grid gap-[3px] text-center text-[11px]" style={{ ...cols, color: C.muted }} aria-hidden="true">
-        {bars.bars.map((b, i) => (
-          <span key={b.key} className="overflow-visible whitespace-nowrap">
-            {showLabel(i, b.label) ? b.label : ''}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-};
-
-const Sub: React.FC<{ color?: string; children: React.ReactNode }> = ({ color, children }) => (
-  <div className="mt-auto text-[12.5px] leading-snug" style={{ color: color ?? C.muted }}>
-    {children}
-  </div>
-);
-
 const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendingCount = 0, onNavigate }) => {
   const displayName = useDisplayName();
   const products = useMemo(() => data.posProducts || [], [data.posProducts]);
@@ -188,7 +99,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   const todayKey = dateKey(now);
   const bootstrapStart = dateKey(addDays(now, -(POS_ORDER_BOOTSTRAP_DAYS - 1)));
   const { dailyRevenue, latestDay, stale, anchorDay } = useSalesAnchor(revenueRecords, loadedOrders, todayKey);
-  const { period, pick } = useSharedPeriod(todayKey);
+  const { period, pick } = useSharedPeriod(todayKey, 'today');
 
   /* ---- Kinh doanh: đúng hàm của màn Kinh doanh ---- */
   const periodTo = period.end < todayKey ? period.end : todayKey;
@@ -342,19 +253,25 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   ]);
 
   const decisions = useMemo(() => buildDecisions(input), [input]);
-  const bars = useMemo(
-    () =>
-      buildRevenueBars({
-        period,
-        dailyRevenue,
-        // Ngày cuối có số: không quá hôm nay, không quá ngày cuối có số liệu bán hàng.
-        cutoff: [todayKey, latestDay || todayKey].sort()[0],
-        targetRevenue: summary.target?.revenue ?? null,
-      }),
-    [period, dailyRevenue, todayKey, latestDay, summary.target]
-  );
-  const shelfTiles = useMemo(() => (snap ? buildShelfMapTiles(snap) : []), [snap]);
   const areas = useMemo(() => buildAreas(input).filter(a => a.id !== 'business'), [input]);
+
+  /* ---- 5 ô bán hàng: kỳ đang xem + các kỳ so sánh ---- */
+  const salesCurrent = useMemo(
+    () =>
+      summary.profit.available && summary.cutoff
+        ? figuresFromOrders(periodOrders.orders, products, data.inventoryTransactions, period.start, summary.cutoff)
+        : null,
+    [summary.profit.available, summary.cutoff, periodOrders.orders, products, data.inventoryTransactions, period.start]
+  );
+  const compareRanges = useMemo(() => buildCompareRanges(period, summary.cutoff, todayKey), [period, summary.cutoff, todayKey]);
+  const compareFigures = useCompareFigures({
+    ranges: compareRanges,
+    loadedOrders,
+    products,
+    inventoryTransactions: data.inventoryTransactions,
+    records: revenueRecords,
+    bootstrapStart,
+  });
 
   if (isLoading) {
     return (
@@ -391,7 +308,6 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
         ? `số liệu đến ${dmy(summary.cutoff)}`
         : '';
 
-  const revenue = big(summary.revenue);
   const okCount = areas.filter(a => a.status === 'ok').length;
 
   return (
@@ -422,170 +338,60 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             </>
           }
           todayKey={todayKey}
+          defaultPeriod="today"
         />
 
-        {/* ---------- Hàng 1: 6 số chính ---------- */}
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-          {/* 1. Doanh thu + tiến độ */}
-          <KpiTile title="Doanh thu" onOpen={() => onNavigate('business')} index={0}>
-            <BigNumber animate value={revenue.value} unit={revenue.unit} />
-            {periodHasNoData ? (
-              <Sub>Số liệu bán hàng đang dừng ở {dmy(latestDay).slice(0, 5)}</Sub>
-            ) : summary.target && summary.targetProgressPct !== null ? (
-              <>
-                <div className="relative mt-1 h-2 rounded-full" style={{ background: C.track }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, summary.targetProgressPct)}%`,
-                      background: summary.pace === 'behind' ? C.red : C.lime,
-                    }}
-                  />
-                  {summary.isCurrent && (
-                    <div
-                      className="absolute -top-[3px] h-[14px] w-0.5"
-                      style={{ left: `${Math.min(100, summary.timeProgressPct)}%`, background: C.navy }}
-                      title={`Thời gian đã qua ${pct(summary.timeProgressPct, 0)}`}
-                    />
-                  )}
-                </div>
-                <Sub color={summary.pace === 'behind' ? C.redText : undefined}>
-                  Đạt {pct(summary.targetProgressPct, 0)} mục tiêu
-                  {summary.neededPerDay !== null && summary.neededPerDay > 0 ? ` · cần ${trUnit(summary.neededPerDay)}/ngày` : ''}
-                </Sub>
-              </>
-            ) : (
-              <Sub>Chưa có mục tiêu cho kỳ này</Sub>
-            )}
-          </KpiTile>
+        {/* ---------- Hàng 1: 5 ô bán hàng, mỗi ô so kỳ trước và cùng kỳ năm trước ---------- */}
+        <SalesKpis
+          current={salesCurrent}
+          compares={compareFigures}
+          emptyText={periodOrders.loading ? 'Đang tải đơn…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}
+          onNavigate={onNavigate}
+        />
 
-          {/* 2. Lãi gộp */}
-          <KpiTile title="Lãi gộp" onOpen={() => onNavigate('business')} index={1}>
-            {summary.profit.available ? (
-              <>
-                <BigNumber animate {...big(summary.profit.grossProfit)} />
-                <Sub>Biên lãi gộp {pct(summary.profit.marginPct, 1)}</Sub>
-              </>
-            ) : (
-              <Sub>{periodOrders.loading ? 'Đang tải đơn của kỳ…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}</Sub>
-            )}
-          </KpiTile>
+        {/* ---------- Hàng 2: biểu đồ doanh thu thuần kiểu KiotViet ---------- */}
+        <SalesChart todayKey={todayKey} daily={dailyRevenue} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
 
-          {/* 3. Lãi ròng / hòa vốn */}
-          <KpiTile title="Lãi ròng" onOpen={() => onNavigate(summary.netProfit === null ? 'expenses' : 'business')} index={2}>
-            {!summary.expensesApplicable ? (
-              <Sub>Chỉ tính cho kỳ tròn tháng / quý / năm</Sub>
-            ) : summary.netProfit === null ? (
-              <>
-                <Sub>Chưa ghi chi phí kỳ này nên chưa tính được.</Sub>
-                <span className="self-start rounded-full px-3 py-1 text-xs font-semibold" style={{ background: C.amberSoft, color: C.amberText }}>
-                  Ghi chi phí
-                </span>
-              </>
-            ) : (
-              <>
-                <BigNumber animate {...big(summary.netProfit)} color={summary.netProfit < 0 ? C.redText : undefined} />
-                <Sub>
-                  {summary.breakEven.passedDate
-                    ? `Qua hòa vốn ngày ${dmy(summary.breakEven.passedDate).slice(0, 5)}`
-                    : summary.breakEven.revenueNeeded !== null
-                      ? `Hòa vốn khi doanh thu đạt ${trUnit(summary.breakEven.revenueNeeded)}`
-                      : `Chi phí ${trUnit(summary.expenses.total)}`}
-                </Sub>
-              </>
-            )}
-          </KpiTile>
-
-          {/* 4. Số hóa đơn */}
-          <KpiTile title="Số hóa đơn" onOpen={() => onNavigate('order-invoices')} index={3}>
-            {orderStats.orders > 0 ? (
-              <>
-                <BigNumber animate value={orderStats.orders.toLocaleString('vi-VN')} unit="đơn" />
-                <Sub>
-                  Trung bình {avgText(orderStats.revenue / orderStats.orders)}/hóa đơn
-                  {orderStats.return_orders > 0 ? ` · ${orderStats.return_orders.toLocaleString('vi-VN')} đơn trả` : ''}
-                </Sub>
-              </>
-            ) : (
-              <Sub>{periodOrders.loading ? 'Đang tải đơn của kỳ…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}</Sub>
-            )}
-          </KpiTile>
-
-          {/* 5. Giá trị tồn kho */}
-          <KpiTile title="Giá trị tồn kho" onOpen={() => onNavigate('stock-overview')} index={4}>
-            {snap ? (
-              <>
-                <BigNumber animate {...big(snap.stockCost)} />
-                <Sub>
-                  {snap.daysToSell !== null ? `Bán hết trong ~${Math.round(snap.daysToSell).toLocaleString('vi-VN')} ngày` : 'Chưa đủ số bán để ước tính'}
-                  {' · số hiện tại'}
-                </Sub>
-              </>
-            ) : (
-              <Sub>{invOrders.loading ? 'Đang tải số bán hàng…' : 'Chưa có hàng hóa'}</Sub>
-            )}
-          </KpiTile>
-
-          {/* 6. Nợ nhà cung cấp */}
-          <KpiTile title="Nợ nhà cung cấp" onOpen={() => onNavigate('purchase-overview')} index={5}>
-            <BigNumber animate {...big(input.debts.total)} />
-            <Sub color={input.debts.overdueCount > 0 ? C.redText : undefined}>
-              {input.debts.overdueCount > 0
-                ? `${input.debts.overdueCount} nhà lâu chưa trả · ${trUnit(input.debts.overdueTotal)}`
-                : `${input.debts.count} nhà · không có nợ quá 90 ngày`}
-            </Sub>
-          </KpiTile>
-        </div>
-
-        {/* ---------- Hàng 2: biểu đồ doanh thu (2/3) + việc cần quyết định (1/3) ---------- */}
+        {/* ---------- Hàng 3: từng mảng (2/3) + việc cần giải quyết (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-          <Panel as="section" labelledBy="tq-dt" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 6 }}>
-            <button
-              type="button"
-              onClick={() => onNavigate('business')}
-              className="flex flex-wrap items-start justify-between gap-3 text-left"
-              style={{ all: 'unset', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12, cursor: 'pointer' }}
-            >
-              <span>
-                <h2 id="tq-dt" className="m-0 text-base font-semibold">
-                  Doanh thu {bars.unit === 'day' ? 'từng ngày' : 'từng tháng'} · {period.kind === 'day' ? `7 ngày tới ${dmy(period.start).slice(0, 5)}` : period.label}
-                </h2>
-                <span className="mt-1.5 block">
-                  <Legend
-                    items={[
-                      { name: 'Kỳ đang xem', color: C.navy },
-                      ...(bars.lastYearTotal !== null ? [{ name: 'Cùng kỳ năm trước', color: C.periLight }] : []),
-                    ]}
-                  />
-                </span>
+          <Panel as="section" labelledBy="tq-mang" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 7 }}>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="tq-mang" className="m-0 text-base font-semibold">
+                Từng mảng
+              </h2>
+              <span className="text-xs" style={{ color: C.muted }}>
+                {okCount}/{areas.length} mảng ổn
               </span>
-              <span className="text-right">
-                <span className="block text-[26px] font-light leading-none tracking-tight">
-                  {trUnit(bars.total)}
-                </span>
-                <span className="mt-1 block text-[12.5px]" style={{ color: C.muted }}>
-                  {bars.bars.every(b => b.current === null) ? (
-                    'kỳ này chưa có số liệu bán hàng'
-                  ) : bars.changePct !== null ? (
-                    <>
-                      <span style={{ color: bars.changePct >= 0 ? C.limeText : C.redText, fontWeight: 600 }}>
-                        {pct(bars.changePct, 1, true)}
-                      </span>{' '}
-                      so cùng kỳ năm trước
-                    </>
-                  ) : (
-                    'năm trước chưa có số liệu'
-                  )}
-                </span>
-              </span>
-            </button>
-            <RevenueChart bars={bars} />
-            {bars.targetPerBar !== null && (
-              <p className="m-0 flex items-center gap-2 text-[12.5px]" style={{ color: C.muted }}>
-                <span className="inline-block w-5 border-t-2 border-dashed" style={{ borderColor: C.red }} aria-hidden="true" />
-                Mức cần bán mỗi {bars.unit === 'day' ? 'ngày' : 'tháng'} để đạt mục tiêu: {trUnit(bars.targetPerBar)}
-              </p>
-            )}
+            </div>
+            <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-2">
+              {areas.map(a => (
+                <li key={a.id} className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(a.target)}
+                    className="flex h-full w-full flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-left transition hover:-translate-y-0.5"
+                    style={{ background: '#F7F8FB', border: `1px solid ${C.line}` }}
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="flex items-center gap-2 text-[14.5px] font-medium">
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AREA_COLOR[a.status] }} aria-hidden="true" />
+                        {a.label}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0" style={{ color: C.muted }} aria-hidden="true" />
+                    </span>
+                    <span className="text-xs font-semibold" style={{ color: a.status === 'act' ? C.redText : C.muted }}>
+                      {AREA_LABEL[a.status]}
+                    </span>
+                    <span className="text-[13px] leading-snug" style={{ color: C.muted }}>
+                      {a.line}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="m-0 mt-auto text-xs leading-relaxed" style={{ color: C.muted }}>
+              Tồn kho và nợ là số hiện tại · nhân viên theo tháng có bảng lương gần nhất · khách hàng theo kỳ đang xem.
+            </p>
           </Panel>
 
           <Panel as="section" labelledBy="tq-viec" className="ps-rise relative min-w-0" style={{ ['--i' as string]: 7 }}>
@@ -594,7 +400,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
             <div className="flex max-h-[480px] min-h-0 flex-col px-5 py-5 xl:absolute xl:inset-0 xl:max-h-none">
             <div className="mb-1 flex shrink-0 items-baseline justify-between gap-3">
               <h2 id="tq-viec" className="m-0 text-base font-semibold">
-                Cần anh quyết định{decisions.length ? ` · ${decisions.length}` : ''}
+                Việc cần giải quyết{decisions.length ? ` · ${decisions.length}` : ''}
               </h2>
               <span className="text-xs" style={{ color: C.muted }}>
                 Gấp trước
@@ -648,7 +454,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           </Panel>
         </div>
 
-        {/* ---------- Hàng 3: sơ đồ kệ (2/3) + từng mảng (1/3) ---------- */}
+        {/* ---------- Hàng 4: sơ đồ kệ (2/3) + top hàng bán chạy (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <Panel as="section" labelledBy="tq-ke" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 8 }}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -702,51 +508,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
               </>
             )}
           </Panel>
-
-          <Panel as="section" labelledBy="tq-mang" className="ps-rise flex min-w-0 flex-col px-5 py-5" style={{ ['--i' as string]: 9 }}>
-            <div className="mb-3 flex items-baseline justify-between gap-3">
-              <h2 id="tq-mang" className="m-0 text-base font-semibold">
-                Từng mảng
-              </h2>
-              <span className="text-xs" style={{ color: C.muted }}>
-                {okCount}/{areas.length} mảng ổn
-              </span>
-            </div>
-            <div className="mb-3 flex gap-1">
-              {areas.map(a => (
-                <div key={a.id} className="h-1.5 flex-1 rounded-full" style={{ background: AREA_COLOR[a.status] }} />
-              ))}
-            </div>
-            <ul className="m-0 list-none p-0">
-              {areas.map((a, i) => (
-                <li key={a.id} style={{ borderTop: i === 0 ? 'none' : `1px solid ${C.line}` }}>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(a.target)}
-                    className="flex w-full items-center gap-3 py-3 text-left"
-                    style={{ all: 'unset', display: 'flex', width: '100%', alignItems: 'center', gap: 12, padding: '12px 0', cursor: 'pointer' }}
-                  >
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: AREA_COLOR[a.status] }} aria-hidden="true" />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="text-[14.5px] font-medium">{a.label}</span>
-                        <span className="text-xs font-semibold" style={{ color: a.status === 'act' ? C.redText : C.muted }}>
-                          {AREA_LABEL[a.status]}
-                        </span>
-                      </span>
-                      <span className="mt-0.5 block text-[13px] leading-snug" style={{ color: C.muted }}>
-                        {a.line}
-                      </span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0" style={{ color: C.muted }} aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="m-0 mt-auto pt-3 text-xs leading-relaxed" style={{ color: C.muted }}>
-              Tồn kho và nợ là số hiện tại · nhân viên theo tháng có bảng lương gần nhất · khách hàng theo kỳ đang xem.
-            </p>
-          </Panel>
+          <TopProducts todayKey={todayKey} products={products} loadedOrders={loadedOrders} bootstrapStart={bootstrapStart} />
         </div>
       </div>
     </div>

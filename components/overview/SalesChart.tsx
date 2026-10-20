@@ -1,0 +1,212 @@
+import React, { useMemo, useState } from 'react';
+import type { POSOrder } from '../../types';
+import { addDaysKey, monthPeriod } from '../../src/lib/periods';
+import { netRevenueByDay, revenueByHour, revenueByWeekday } from '../../src/lib/todayMetrics';
+import { C, dmy, trUnit } from '../dashboard-ui/theme';
+import { Panel } from '../dashboard-ui/components';
+import { useOrdersRange } from '../dashboard-ui/hooks';
+
+/**
+ * Biểu đồ doanh thu thuần kiểu KiotViet: cột theo ngày / theo giờ / theo thứ, có ô chọn khoảng thời gian riêng.
+ * Doanh thu thuần = doanh thu sau giảm giá, đã trừ trả hàng (cùng số ô Doanh thu của màn Kinh doanh).
+ */
+
+type RangeKey = 'thisMonth' | 'lastMonth' | 'last7' | 'last30';
+type TabKey = 'day' | 'hour' | 'weekday';
+
+const RANGE_LABEL: Record<RangeKey, string> = {
+  thisMonth: 'Tháng này',
+  lastMonth: 'Tháng trước',
+  last7: '7 ngày qua',
+  last30: '30 ngày qua',
+};
+const TAB_LABEL: Record<TabKey, string> = { day: 'Theo ngày', hour: 'Theo giờ', weekday: 'Theo thứ' };
+const WEEKDAYS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+export const rangeOf = (key: RangeKey, todayKey: string): { start: string; end: string } => {
+  const y = Number(todayKey.slice(0, 4));
+  const m = Number(todayKey.slice(5, 7));
+  if (key === 'thisMonth') {
+    const p = monthPeriod(y, m);
+    return { start: p.start, end: todayKey < p.end ? todayKey : p.end };
+  }
+  if (key === 'lastMonth') {
+    const p = monthPeriod(m === 1 ? y - 1 : y, m === 1 ? 12 : m - 1);
+    return { start: p.start, end: p.end };
+  }
+  return { start: addDaysKey(todayKey, key === 'last7' ? -6 : -29), end: todayKey };
+};
+
+const niceMax = (value: number) => {
+  if (value <= 0) return 1_000_000;
+  const exp = Math.pow(10, Math.floor(Math.log10(value)));
+  for (const s of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (s * exp >= value) return s * exp;
+  return 10 * exp;
+};
+const axisText = (v: number) => (v === 0 ? '0' : v >= 1e6 ? `${(v / 1e6).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} tr` : `${Math.round(v / 1e3)}k`);
+
+export const RangeSelect: React.FC<{ value: string; onChange: (v: string) => void; options: [string, string][]; label: string }> = ({
+  value,
+  onChange,
+  options,
+  label,
+}) => (
+  <select
+    aria-label={label}
+    value={value}
+    onChange={e => onChange(e.target.value)}
+    className="h-9 rounded-xl border bg-white px-3 text-[13px] font-medium"
+    style={{ borderColor: '#DDE1EA', color: C.navy }}
+  >
+    {options.map(([k, text]) => (
+      <option key={k} value={k}>
+        {text}
+      </option>
+    ))}
+  </select>
+);
+
+const SalesChart: React.FC<{
+  todayKey: string;
+  daily: Map<string, number>;
+  loadedOrders: POSOrder[];
+  bootstrapStart: string;
+}> = ({ todayKey, daily, loadedOrders, bootstrapStart }) => {
+  const [range, setRange] = useState<RangeKey>('thisMonth');
+  const [tab, setTab] = useState<TabKey>('day');
+  const { start, end } = useMemo(() => rangeOf(range, todayKey), [range, todayKey]);
+  // Ngày bảng KiotViet chưa có dòng thì lấy từ đơn app (giống màn Kinh doanh).
+  const fromOrders = useMemo(() => netRevenueByDay(loadedOrders), [loadedOrders]);
+  const valueOn = (k: string) => daily.get(k) ?? fromOrders.get(k) ?? 0;
+  const hourOrders = useOrdersRange(start, tab === 'hour' ? end : addDaysKey(start, -1), loadedOrders, bootstrapStart);
+
+  const data = useMemo(() => {
+    if (tab === 'hour') {
+      const hours = revenueByHour(hourOrders.orders, start, end);
+      return { labels: hours.map((_, h) => String(h)), values: hours, titles: hours.map((_, h) => `${h}h–${h + 1}h`) };
+    }
+    if (tab === 'weekday') {
+      const merged = new Map<string, number>();
+      for (let k = start; k <= end; k = addDaysKey(k, 1)) merged.set(k, valueOn(k));
+      const v = revenueByWeekday(merged, start, end);
+      return { labels: WEEKDAYS, values: v, titles: WEEKDAYS };
+    }
+    const labels: string[] = [];
+    const values: number[] = [];
+    const titles: string[] = [];
+    for (let k = start; k <= end; k = addDaysKey(k, 1)) {
+      labels.push(k.slice(8, 10));
+      values.push(valueOn(k));
+      titles.push(dmy(k));
+    }
+    return { labels, values, titles };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, start, end, daily, fromOrders, hourOrders.orders]);
+
+  const total = useMemo(() => {
+    let sum = 0;
+    for (let k = start; k <= end; k = addDaysKey(k, 1)) sum += valueOn(k);
+    return sum;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [start, end, daily, fromOrders]);
+  const max = niceMax(Math.max(0, ...data.values));
+  const ticks = [0, 1, 2, 3, 4].map(i => (max / 4) * i);
+  const hasAny = data.values.some(v => v !== 0);
+
+  return (
+    <Panel as="section" labelledBy="tq-bd" className="ps-rise flex min-w-0 flex-col gap-3 px-5 py-5" style={{ ['--i' as string]: 6 }}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h2 id="tq-bd" className="m-0 text-base font-semibold">
+            Doanh thu thuần
+          </h2>
+          <span className="rounded-lg px-2.5 py-1 text-[15px] font-semibold tabular-nums" style={{ background: C.periSoft, color: C.periText }}>
+            {total.toLocaleString('vi-VN')}
+          </span>
+        </div>
+        <RangeSelect label="Khoảng thời gian biểu đồ" value={range} onChange={v => setRange(v as RangeKey)} options={Object.entries(RANGE_LABEL)} />
+      </div>
+      <div role="tablist" aria-label="Cách xem biểu đồ" className="flex gap-5 border-b" style={{ borderColor: C.line }}>
+        {(Object.keys(TAB_LABEL) as TabKey[]).map(k => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className="-mb-px min-h-[40px] border-b-2 px-1 text-[14px] font-medium"
+            style={{ borderColor: tab === k ? C.periText : 'transparent', color: tab === k ? C.periText : C.muted }}
+          >
+            {TAB_LABEL[k]}
+          </button>
+        ))}
+      </div>
+      {tab === 'hour' && hourOrders.loading ? (
+        <p className="m-0 py-10 text-center text-sm" style={{ color: C.muted }}>
+          Đang tải đơn…
+        </p>
+      ) : !hasAny ? (
+        <p className="m-0 py-10 text-center text-sm" style={{ color: C.muted }}>
+          Khoảng này chưa có số liệu bán hàng.
+        </p>
+      ) : (
+        <div className="flex gap-2 pt-3">
+          <div className="relative w-11 shrink-0 text-right text-[11px]" style={{ height: 260, color: C.muted }} aria-hidden="true">
+            {ticks.map(t => (
+              <span key={t} className="absolute right-0 -translate-y-1/2 whitespace-nowrap" style={{ bottom: `${(t / max) * 100}%` }}>
+                {axisText(t)}
+              </span>
+            ))}
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="relative" style={{ height: 260 }}>
+              {ticks.map(t => (
+                <div
+                  key={t}
+                  className="pointer-events-none absolute inset-x-0 border-t"
+                  style={{ bottom: `${(t / max) * 100}%`, borderColor: t === 0 ? '#CDD2DE' : '#EEF0F5' }}
+                  aria-hidden="true"
+                />
+              ))}
+              <div
+                className="absolute inset-0 grid items-end gap-[3px] px-1"
+                style={{ gridTemplateColumns: `repeat(${data.values.length}, minmax(0, 1fr))` }}
+              >
+                {data.values.map((v, i) => (
+                  <div
+                    key={i}
+                    role="img"
+                    aria-label={`${data.titles[i]}: ${trUnit(v)}`}
+                    title={`${data.titles[i]}: ${trUnit(v)}`}
+                    className="flex h-full items-end justify-center"
+                  >
+                    <div
+                      className="ps-bar-grow w-[62%] max-w-[34px] rounded-t"
+                      style={{ ['--i' as string]: i, height: `${Math.max(v > 0 ? 0.8 : 0, (v / max) * 100)}%`, background: '#2F6FE8' }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div
+              className="mt-1.5 grid gap-[3px] px-1 text-center text-[11.5px]"
+              style={{ gridTemplateColumns: `repeat(${data.labels.length}, minmax(0, 1fr))`, color: C.muted }}
+              aria-hidden="true"
+            >
+              {data.labels.map((l, i) => (
+                <span
+                  key={i}
+                  className={`whitespace-nowrap ${tab === 'day' && data.labels.length > 10 && i % 3 !== 0 ? 'max-sm:invisible' : ''}`}
+                >
+                  {tab === 'hour' && i % 2 === 1 ? '' : l}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </Panel>
+  );
+};
+
+export default SalesChart;

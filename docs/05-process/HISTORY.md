@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-20 (phiên 4)
+- **Trang Tổng quan chính làm lại (bản xem thử)**: 5 ô (Doanh thu, Giá vốn, Trả hàng, Lợi nhuận tạm tính = DT − trả − vốn, Số hóa đơn) mỗi ô so hôm qua + cùng kỳ 2 năm trước; biểu đồ doanh thu thuần kiểu KiotViet (theo ngày/giờ/thứ); hàng "Từng mảng" (2×2) + "Việc cần giải quyết"; hàng sơ đồ kệ + Top 10 hàng bán chạy (theo mã, chọn doanh thu/số lượng). Mặc định kỳ = Hôm nay chỉ ở trang này. Các tab Kinh doanh/Tồn kho/Mua hàng/Nhân viên/Khách hàng giữ nguyên
+- Đã gỡ khung "Tiền vào, tiền ra" thử ở tab Kinh doanh (user không chọn hướng gộp Phân tích)
+- Files: src/lib/todayMetrics.ts, components/overview/{OwnerOverview,SalesKpis,SalesChart,TopProducts,useCompareFigures,PageHeader}.tsx, components/dashboard-ui/PeriodBar.tsx, tests/unit/todayMetrics.test.ts, FORMULAS.md §24
+
 ### 2026-10-20 (phiên 3)
 - **Chuyển động trang Toàn cảnh**: số ở 6 ô chính chạy tăng từ 0 (`useCountUp`, tắt khi máy bật "giảm chuyển động"), cột doanh thu mọc dần, các khung hiện lần lượt, popup kệ mờ dần (CSS `ps-rise`/`ps-bar-grow`/`ps-modal-*` trong `phuc-sang-ui.css`); chỉ trang Toàn cảnh, trang khác chưa đổi
 - **Popup kệ**: mỗi mã hiện thành thẻ vuông có ảnh to (ảnh mã con, không có thì ảnh mã cha) giống lưới trang Hàng hóa; nhãn số đôi màu theo tình trạng cả mã; màu/size vẫn đủ

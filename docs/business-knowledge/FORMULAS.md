@@ -1499,6 +1499,24 @@ tháng không có số nào = để trống, không vẽ 0
 Quy tắc đặc biệt:
 - 12/2024: loại dòng SP001780 "CHAI TẨY GIÀY" (tồn 99.996, trị giá 725.970.960 đ) vì nghi nhập nhầm (tháng sau biến mất) → ghi vào cột `note`, cột vẽ màu cam kèm chú thích.
 - Số nhập chỉ có tổng theo tháng (không lưu từng mã); nhập lại từ file KiotViet thì ghi đè theo khóa tháng.
+## 24. TRANG TỔNG QUAN CHÍNH — 5 Ô BÁN HÀNG, BIỂU ĐỒ, TOP HÀNG — thêm 2026-10-20 (bản xem thử, chờ duyệt)
+
+Source: `src/lib/todayMetrics.ts` (test `tests/unit/todayMetrics.test.ts`); vẽ ở `components/overview/{SalesKpis,SalesChart,TopProducts,useCompareFigures}`.
+Kỳ mặc định của trang = Hôm nay (chưa chọn kỳ); các trang con khác vẫn mặc định Tháng này.
+
+**5 ô** (kỳ đang xem, đến "ngày cuối được tính" của màn Kinh doanh):
+- Doanh thu = Σ doanh thu đơn bán (sau giảm giá), CHƯA trừ trả hàng. Trả hàng = Σ giá trị phiếu trả. Giá vốn = giá vốn hàng bán − giá vốn hàng trả (cùng `getSalesProfitRowsByDate`, có lịch sử giá vốn).
+- Lợi nhuận tạm tính = Doanh thu − Trả hàng − Giá vốn = **Lãi gộp** của màn Kinh doanh (có test đối chiếu).
+- Số hóa đơn = số đơn bán đã hoàn thành (không tính đơn trả).
+- Lãi ròng không có ở đây (chi phí ghi theo tháng, không có số theo ngày) — xem màn Kinh doanh.
+
+**So sánh mỗi ô:** kỳ liền trước (ngày → hôm qua; tuần/tháng/quý → kỳ trước cắt đến cùng ngày; năm không có) + cùng kỳ 1 và 2 năm trước (cùng ngày dương lịch, cắt đến cùng ngày). % = (nay − trước) / trước; kỳ so sánh bằng 0 hoặc chưa có số → "chưa có số", không đoán.
+- Kỳ nằm trong số đơn app đã tải → tính từ đơn (như ô chính). Kỳ cũ hơn → từ bảng doanh thu KiotViet: Doanh thu = tổng tiền hàng − giảm giá; Trả hàng = giá trị trả; Giá vốn = giá vốn; Lợi nhuận = DT − trả − vốn; kỳ chưa có giá vốn thì giá vốn/lợi nhuận để trống. Số hóa đơn kỳ cũ đếm từ đơn tải riêng khi kỳ ≤ 62 ngày, dài hơn thì chưa có.
+- Màu: Doanh thu, Lợi nhuận, Số hóa đơn tăng = xanh; Trả hàng tăng = đỏ; Giá vốn không tô màu.
+
+**Biểu đồ "Doanh thu thuần"** (khoảng riêng: tháng này / tháng trước / 7 / 30 ngày): theo ngày = doanh thu thuần ngày (bảng KiotViet, ngày chưa có dòng thì lấy từ đơn app); theo giờ = đơn bán + phiếu trả − theo giờ bán; theo thứ = cộng theo thứ trong tuần.
+**Top 10 hàng bán chạy:** theo mã cha (cộng biến thể), doanh thu thuần hoặc số lượng, đã trừ hàng trả; khoảng riêng: hôm nay / 7 ngày / tháng này / tháng trước.
+
 ## 22. SƠ ĐỒ KỆ — TÌNH TRẠNG ĐỦ SIZE THEO MẶT KỆ — thêm 2026-10-14
 
 **Source**: `src/lib/shelfMap.ts` (`stockStatus`, `parseShelfLocation`, `splitSku`, `buildShelfInventory`, `summarizeSide`, `storeTotals`). Bố trí kệ: `constants/shelfLayout.ts`. Trang: `components/shelf-map/ShelfMapPage.tsx` (tab `shelf-map`).

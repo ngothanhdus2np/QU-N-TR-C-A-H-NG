@@ -6,7 +6,7 @@ import { C } from './theme';
 
 /**
  * Kỳ xem DÙNG CHUNG cho các trang trong Tổng quan (Kinh doanh, Mua hàng & NCC, Nhân viên, Khách hàng):
- * chọn kỳ ở trang nào thì sang trang khác vẫn giữ kỳ đó (user chốt 19/10/2026). Mặc định = tháng này.
+ * chọn kỳ ở trang nào thì sang trang khác vẫn giữ kỳ đó (user chốt 19/10/2026). Mặc định = tháng này (trang Tổng quan chính mặc định = hôm nay).
  * Lưu trong bộ nhớ + sessionStorage (tải lại trang vẫn giữ trong phiên).
  */
 type QuickKey = 'today' | 'week' | 'month' | 'year';
@@ -61,11 +61,11 @@ const quickPeriods = (todayKey: string): Record<QuickKey, Period> => {
 };
 
 /** Kỳ đang xem (dùng chung) + hàm chọn kỳ. */
-export function useSharedPeriod(todayKey: string) {
+export function useSharedPeriod(todayKey: string, fallback: 'month' | 'today' = 'month') {
   const state = useSyncExternalStore(subscribe, getState, getState);
   const period = useMemo(
-    () => (state.start && state.end ? classifyPeriod(state.start, state.end, todayKey) : quickPeriods(todayKey).month),
-    [state, todayKey]
+    () => (state.start && state.end ? classifyPeriod(state.start, state.end, todayKey) : quickPeriods(todayKey)[fallback]),
+    [state, todayKey, fallback]
   );
   const pick = (start: string, end: string) => setState({ start, end });
   return { period, pick };
@@ -83,8 +83,8 @@ const QUICK_LABELS: Record<QuickKey, string> = {
  * sự chú ý với thanh chọn trang. Bấm mở bảng chọn nhanh (ngày / tuần / tháng / quý / năm, âm lịch)
  * + "Chọn từ ngày – đến ngày" — dùng lại popup của TimeFilter.
  */
-export const PeriodBar: React.FC<{ todayKey: string }> = ({ todayKey }) => {
-  const { period } = useSharedPeriod(todayKey);
+export const PeriodBar: React.FC<{ todayKey: string; fallback?: 'month' | 'today' }> = ({ todayKey, fallback = 'month' }) => {
+  const { period } = useSharedPeriod(todayKey, fallback);
   const quick = useMemo(() => quickPeriods(todayKey), [todayKey]);
   const [range, setRange] = useState<DiagnosisRange>('custom');
   const quickKey = (Object.keys(quick) as QuickKey[]).find(k => quick[k].start === period.start && quick[k].end === period.end);

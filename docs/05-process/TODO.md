@@ -21,6 +21,10 @@
 ### [ ] 🟢 MOTION-01 — Mở rộng chuyển động sang trang khác *(phiên 2026-10-20 mới làm trang Toàn cảnh; đã lên app thật)*
 - Chờ user cho ý kiến: mở rộng phương án A (Tồn kho, các popup) hoặc B (khung chi tiết phóng ra từ dòng bảng)
 
+### [ ] 🟡 OVERVIEW-TODAY-01 — Trang Tổng quan chính kiểu mới *(bản xem thử 2026-10-20, chờ duyệt; chưa lên app thật)*
+- [ ] Nếu user ưng: gửi lên app thật; chưa làm: bộ lọc theo kênh bán/nhóm hàng, vòng tròn % đạt mục tiêu (ý từ video Excel dashboard)
+- [ ] Chưa nhập KiotViet sau 10/07 → ô "hôm nay" sẽ trống cho đến khi nhập; ô Số hóa đơn kỳ cũ cần tải đơn năm trước (chậm với kỳ dài)
+
 ### [ ] 🟢 SEARCH-01 — Ô tìm kiếm chung: tìm đơn cũ ngoài số đã tải *(bản đầu lên app thật 2026-10-20)*
 - Hiện chỉ tìm đơn hàng đã tải sẵn (gần đây); tìm cả lịch sử cần gọi máy chủ
 
