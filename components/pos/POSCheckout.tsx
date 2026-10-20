@@ -1083,7 +1083,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
         <button
           onClick={onCheckout}
           disabled={!hasCheckoutItems || isCheckoutLocked}
-          className={`w-full py-4 bg-slate-950 hover:bg-slate-900 text-white rounded-[1.5rem] font-normal shadow-xl active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group px-4 ${!hasCheckoutItems || isCheckoutLocked ? 'opacity-40 cursor-not-allowed grayscale' : ''}`}
+          className={`pos-checkout-btn w-full py-4 bg-slate-950 hover:bg-slate-900 text-white rounded-[1.5rem] font-normal shadow-xl active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group px-4 ${!hasCheckoutItems || isCheckoutLocked ? 'opacity-40 cursor-not-allowed grayscale' : ''}`}
         >
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 text-indigo-400 group-hover:scale-110 transition-transform" />

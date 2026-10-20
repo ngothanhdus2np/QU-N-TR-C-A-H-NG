@@ -1633,3 +1633,14 @@ html[data-custom="1"][data-theme] .transition-transform {
 .soft-scroll::-webkit-scrollbar-track { background: transparent; }
 .soft-scroll::-webkit-scrollbar-thumb { background: rgba(20,27,52,.22); border-radius: 999px; }
 .soft-scroll::-webkit-scrollbar-thumb:hover { background: rgba(20,27,52,.38); }
+
+/* Màn Bán hàng (user chốt 20/10/2026): nút THANH TOÁN dùng đỏ trầm của bộ màu thay vì đen; chưa có hàng thì vẫn xám mờ. */
+html[data-theme="soft-ui"] .pos-checkout-btn {
+  background-color: #c4433a !important;
+}
+html[data-theme="soft-ui"] .pos-checkout-btn:hover:not(:disabled) {
+  background-color: #a9372f !important;
+}
+html[data-theme="soft-ui"] .pos-checkout-btn svg {
+  color: #fff !important;
+}

@@ -293,7 +293,7 @@ const App: React.FC = () => {
       <main
         className={`relative ${
           activeTab === 'pos' || isFixedViewportTab
-            ? 'flex-1 flex flex-col overflow-hidden min-h-0 px-4 md:px-8'
+            ? `flex-1 flex flex-col overflow-hidden min-h-0 px-4 ${activeTab === 'pos' ? 'md:px-0' : 'md:px-8'}`
             : isSettingsTab
               ? 'flex-1 flex flex-col overflow-hidden min-h-0'
               : 'flex-1 overflow-y-auto no-scrollbar px-4 md:px-8'
