@@ -77,14 +77,19 @@ function Picture2D({ segs, title }: { segs: Seg[]; title: string }) {
       <rect x={W - innerX - 4} y={top - 6} width={postW} height={TIERS * tierH + (TIERS - 1) * gap + 22} rx={4} fill="#aab2bd" />
       {Array.from({ length: TIERS }, (_, i) => {
         const y = top + i * (tierH + gap);
+        const bandH = 30;
         let x = innerX;
         return (
           <g key={i}>
+            <rect x={innerX} y={y} width={innerW} height={tierH} fill="#f8f9fb" stroke="#e1e5ea" />
+            {[0.25, 0.5, 0.75].map(f => (
+              <line key={f} x1={innerX + innerW * f} y1={y} x2={innerX + innerW * f} y2={y + tierH} stroke="#e8ebef" />
+            ))}
             {segs.map((g, k) => {
               const w = widths[k];
               const rx = x;
               x += w;
-              return <rect key={g.key} x={rx} y={y} width={w - (k < segs.length - 1 ? 2 : 0)} height={tierH} rx={4} fill={g.color} />;
+              return <rect key={g.key} x={rx} y={y + tierH - bandH} width={w - (k < segs.length - 1 ? 2 : 0)} height={bandH} rx={3} fill={g.color} />;
             })}
             <rect x={innerX - 6} y={y + tierH} width={innerW + 12} height={5} rx={2} fill="#8f98a5" />
           </g>
@@ -140,17 +145,18 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
       add(0.18, total + 0.5, D, W / 2 + 0.09, total / 2, 0, '#aab2bd');
       add(W + 0.36, 0.14, D, 0, total + 0.3, 0, '#98a1ad');
       add(W + 0.36, 0.14, D, 0, -0.14, 0, '#98a1ad');
-      add(W, total + 0.3, 0.08, 0, total / 2 + 0.05, -D / 2 + 0.04, '#d5dae1'); // lưng kệ
+      add(W, total + 0.3, 0.06, 0, total / 2 + 0.05, -D / 2 + 0.03, '#eceff3'); // lưng kệ (lưới)
       const widths = widthsOf(segs, W);
+      const bandH = 0.36;
       for (let i = 0; i < TIERS; i++) {
-        const y = i * (tierH + gap) + tierH / 2;
+        const base = i * (tierH + gap);
+        add(W, 0.07, D, 0, base - 0.035, 0, '#c9cfd8'); // ván tầng
         let x = -W / 2;
         segs.forEach((g, k) => {
           const w = widths[k];
-          add(w - (k < segs.length - 1 ? 0.04 : 0), tierH, D - 0.25, x + w / 2, y, 0.05, g.color);
+          add(w - (k < segs.length - 1 ? 0.04 : 0), bandH, 0.07, x + w / 2, base + bandH / 2, D / 2 - 0.035, g.color); // dải màu ở mép trước ván
           x += w;
         });
-        add(W + 0.1, 0.06, D, 0, i * (tierH + gap) - 0.04, 0, '#8f98a5');
       }
 
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
