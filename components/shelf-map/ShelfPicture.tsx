@@ -132,7 +132,7 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
       sun.position.set(4, 9, 8);
       scene.add(sun);
 
-      const W = 4.2, D = 1.5, tierH = 1.05, gap = 0.16;
+      const W = 4.2, D = 2.1, tierH = 1.05, gap = 0.16;
       const total = TIERS * tierH + (TIERS - 1) * gap;
       const mat = (c: string) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 });
       const add = (w: number, h: number, d: number, x: number, y: number, z: number, c: string) => {
@@ -147,20 +147,20 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
       add(W + 0.36, 0.14, D, 0, -0.14, 0, '#98a1ad');
       add(W, total + 0.3, 0.06, 0, total / 2 + 0.05, -D / 2 + 0.03, '#eceff3'); // lưng kệ (lưới)
       const widths = widthsOf(segs, W);
-      const bandH = 0.36;
+      const bandH = 0.34;
       for (let i = 0; i < TIERS; i++) {
         const base = i * (tierH + gap);
-        add(W, 0.07, D, 0, base - 0.035, 0, '#c9cfd8'); // ván tầng
+        add(W, 0.1, D, 0, base - 0.05, 0, '#d3d8df'); // ván tầng (nhìn từ trên xuống thấy mặt ván)
         let x = -W / 2;
         segs.forEach((g, k) => {
           const w = widths[k];
-          add(w - (k < segs.length - 1 ? 0.04 : 0), bandH, 0.07, x + w / 2, base + bandH / 2, D / 2 - 0.035, g.color); // dải màu ở mép trước ván
+          add(w - (k < segs.length - 1 ? 0.04 : 0), bandH, 0.08, x + w / 2, base + 0.02 + bandH / 2, D / 2 - 0.01, g.color); // dải màu ở mép trước ván
           x += w;
         });
       }
 
       const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-      const look = new THREE.Vector3(0, total / 2, 0);
+      const look = new THREE.Vector3(0, total / 2 - 0.2, 0);
       const draw = () => {
         const w = host.clientWidth || 1;
         const h = host.clientHeight || 1;
@@ -169,8 +169,8 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
         // Lùi camera cho vừa cả chiều cao lẫn chiều rộng khung, nhìn hơi chéo từ phía trước-trên
         const vf = (camera.fov * Math.PI) / 180;
         const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
-        const dist = Math.max((total + 1.2) / 2 / Math.tan(vf / 2), (W + 1.2) / 2 / Math.tan(hf / 2)) + 1.2;
-        camera.position.set(dist * 0.28, total / 2 + dist * 0.22, dist * 0.95);
+        const dist = Math.max((total + 2.6) / 2 / Math.tan(vf / 2), (W + 1.6) / 2 / Math.tan(hf / 2)) + 1.6;
+        camera.position.set(dist * 0.12, total / 2 + dist * 0.5, dist * 0.8);
         camera.lookAt(look);
         camera.updateProjectionMatrix();
         renderer.render(scene, camera);
