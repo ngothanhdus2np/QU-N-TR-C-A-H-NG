@@ -263,7 +263,11 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
         : null,
     [summary.profit.available, summary.cutoff, periodOrders.orders, products, data.inventoryTransactions, period.start]
   );
-  const compareRanges = useMemo(() => buildCompareRanges(period, summary.cutoff, todayKey), [period, summary.cutoff, todayKey]);
+  // Chỉ cần cùng kỳ năm ngoái + năm kia (dòng so sánh và biểu đồ đường mỗi năm 1 điểm).
+  const compareRanges = useMemo(
+    () => buildCompareRanges(period, summary.cutoff, todayKey).filter(r => r.key !== 'prev'),
+    [period, summary.cutoff, todayKey]
+  );
   const compareFigures = useCompareFigures({
     ranges: compareRanges,
     loadedOrders,
@@ -345,6 +349,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
         <SalesKpis
           current={salesCurrent}
           compares={compareFigures}
+          year={Number(period.start.slice(0, 4))}
           emptyText={periodOrders.loading ? 'Đang tải đơn…' : periodHasNoData ? 'Chưa có đơn bán của kỳ này' : 'Chưa đủ đơn để tính'}
           onNavigate={onNavigate}
         />

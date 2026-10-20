@@ -53,8 +53,9 @@ describe('figuresFromOrders', () => {
     const f = figuresFromOrders(orders, products, undefined, TODAY, TODAY);
     expect(f.revenue).toBe(290_000);
     expect(f.returns).toBe(100_000);
+    expect(f.net).toBe(190_000); // doanh thu thuần = doanh thu − trả hàng
     expect(f.cogs).toBe(120_000); // 180k bán − 60k hoàn
-    expect(f.profit).toBe(290_000 - 100_000 - 120_000);
+    expect(f.profit).toBe(f.net - 120_000);
     expect(f.orders).toBe(2);
   });
 
@@ -100,6 +101,7 @@ describe('figuresFromRecords', () => {
     const f = figuresFromRecords([rec('2025-10-20', 1_000_000, 100_000, 50_000, 500_000, 350_000)], '2025-10-20', '2025-10-20')!;
     expect(f.revenue).toBe(900_000);
     expect(f.returns).toBe(50_000);
+    expect(f.net).toBe(850_000);
     expect(f.cogs).toBe(500_000);
     expect(f.profit).toBe(350_000);
   });

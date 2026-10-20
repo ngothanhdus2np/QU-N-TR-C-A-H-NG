@@ -4,7 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-20 (phiên 4)
-- **Trang Tổng quan chính làm lại (bản xem thử)**: 5 ô (Doanh thu, Giá vốn, Trả hàng, Lợi nhuận tạm tính = DT − trả − vốn, Số hóa đơn) mỗi ô so hôm qua + cùng kỳ 2 năm trước; biểu đồ doanh thu thuần kiểu KiotViet (theo ngày/giờ/thứ); hàng "Từng mảng" (2×2) + "Việc cần giải quyết"; hàng sơ đồ kệ + Top 10 hàng bán chạy (theo mã, chọn doanh thu/số lượng). Mặc định kỳ = Hôm nay chỉ ở trang này. Các tab Kinh doanh/Tồn kho/Mua hàng/Nhân viên/Khách hàng giữ nguyên
+- **Trang Tổng quan chính làm lại (bản xem thử)**: 6 ô (Doanh thu → Trả hàng → Doanh thu thuần → Giá vốn → Lợi nhuận → Số hóa đơn), mỗi ô 1 dòng cùng kỳ năm ngoái + biểu đồ đường nhỏ mỗi năm 1 điểm theo bộ lọc kỳ; biểu đồ doanh thu thuần kiểu KiotViet (theo ngày/giờ/thứ); hàng "Từng mảng" (2×2) + "Việc cần giải quyết"; hàng sơ đồ kệ + Top 10 hàng bán chạy (theo mã, chọn doanh thu/số lượng). Mặc định kỳ = Hôm nay chỉ ở trang này. Các tab Kinh doanh/Tồn kho/Mua hàng/Nhân viên/Khách hàng giữ nguyên
 - Đã gỡ khung "Tiền vào, tiền ra" thử ở tab Kinh doanh (user không chọn hướng gộp Phân tích)
 - Files: src/lib/todayMetrics.ts, components/overview/{OwnerOverview,SalesKpis,SalesChart,TopProducts,useCompareFigures,PageHeader}.tsx, components/dashboard-ui/PeriodBar.tsx, tests/unit/todayMetrics.test.ts, FORMULAS.md §24
 

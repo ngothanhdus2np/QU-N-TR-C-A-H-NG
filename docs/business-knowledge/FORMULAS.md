@@ -1504,15 +1504,15 @@ Quy tắc đặc biệt:
 Source: `src/lib/todayMetrics.ts` (test `tests/unit/todayMetrics.test.ts`); vẽ ở `components/overview/{SalesKpis,SalesChart,TopProducts,useCompareFigures}`.
 Kỳ mặc định của trang = Hôm nay (chưa chọn kỳ); các trang con khác vẫn mặc định Tháng này.
 
-**5 ô** (kỳ đang xem, đến "ngày cuối được tính" của màn Kinh doanh):
-- Doanh thu = Σ doanh thu đơn bán (sau giảm giá), CHƯA trừ trả hàng. Trả hàng = Σ giá trị phiếu trả. Giá vốn = giá vốn hàng bán − giá vốn hàng trả (cùng `getSalesProfitRowsByDate`, có lịch sử giá vốn).
-- Lợi nhuận tạm tính = Doanh thu − Trả hàng − Giá vốn = **Lãi gộp** của màn Kinh doanh (có test đối chiếu).
+**6 ô** theo thứ tự Doanh thu → Trả hàng → Doanh thu thuần → Giá vốn → Lợi nhuận → Số hóa đơn (kỳ đang xem, đến "ngày cuối được tính" của màn Kinh doanh):
+- Doanh thu = Σ doanh thu đơn bán (sau giảm giá), CHƯA trừ trả hàng. Trả hàng = Σ giá trị phiếu trả. **Doanh thu thuần = Doanh thu − Trả hàng.** Giá vốn = giá vốn hàng bán − giá vốn hàng trả (cùng `getSalesProfitRowsByDate`, có lịch sử giá vốn).
+- Lợi nhuận = Doanh thu thuần − Giá vốn = **Lãi gộp** của màn Kinh doanh (có test đối chiếu).
 - Số hóa đơn = số đơn bán đã hoàn thành (không tính đơn trả).
 - Lãi ròng không có ở đây (chi phí ghi theo tháng, không có số theo ngày) — xem màn Kinh doanh.
 
-**So sánh mỗi ô:** kỳ liền trước (ngày → hôm qua; tuần/tháng/quý → kỳ trước cắt đến cùng ngày; năm không có) + cùng kỳ 1 và 2 năm trước (cùng ngày dương lịch, cắt đến cùng ngày). % = (nay − trước) / trước; kỳ so sánh bằng 0 hoặc chưa có số → "chưa có số", không đoán.
-- Kỳ nằm trong số đơn app đã tải → tính từ đơn (như ô chính). Kỳ cũ hơn → từ bảng doanh thu KiotViet: Doanh thu = tổng tiền hàng − giảm giá; Trả hàng = giá trị trả; Giá vốn = giá vốn; Lợi nhuận = DT − trả − vốn; kỳ chưa có giá vốn thì giá vốn/lợi nhuận để trống. Số hóa đơn kỳ cũ đếm từ đơn tải riêng khi kỳ ≤ 62 ngày, dài hơn thì chưa có.
-- Màu: Doanh thu, Lợi nhuận, Số hóa đơn tăng = xanh; Trả hàng tăng = đỏ; Giá vốn không tô màu.
+**So sánh mỗi ô:** 1 dòng "Cùng kỳ năm ngoái" (% = (nay − trước) / trước; kỳ trước bằng 0 hoặc chưa có số → "chưa có số") + biểu đồ đường nhỏ, mỗi năm 1 điểm (năm kia, năm ngoái, năm nay) = giá trị của CHÍNH chỉ số đó trong cùng kỳ (cùng ngày dương lịch, cắt đến cùng ngày): kỳ "Hôm nay" → số của riêng ngày này mỗi năm; kỳ "Tháng này" → tổng từ ngày 1 đến hôm nay mỗi năm. Năm thiếu số thì bỏ điểm.
+- Kỳ nằm trong số đơn app đã tải → tính từ đơn. Kỳ cũ hơn → từ bảng doanh thu KiotViet: Doanh thu = tổng tiền hàng − giảm giá; Trả hàng = giá trị trả; Giá vốn = giá vốn; kỳ chưa có giá vốn thì giá vốn/lợi nhuận để trống. Số hóa đơn kỳ cũ đếm từ đơn tải riêng khi kỳ ≤ 62 ngày, dài hơn thì chưa có.
+- Màu dòng so sánh: Doanh thu, Doanh thu thuần, Lợi nhuận, Số hóa đơn tăng = xanh; Trả hàng tăng = đỏ; Giá vốn không tô màu.
 
 **Biểu đồ "Doanh thu thuần"** (khoảng riêng: tháng này / tháng trước / 7 / 30 ngày): theo ngày = doanh thu thuần ngày (bảng KiotViet, ngày chưa có dòng thì lấy từ đơn app); theo giờ = đơn bán + phiếu trả − theo giờ bán; theo thứ = cộng theo thứ trong tuần.
 **Top 10 hàng bán chạy:** theo mã cha (cộng biến thể), doanh thu thuần hoặc số lượng, đã trừ hàng trả; khoảng riêng: hôm nay / 7 ngày / tháng này / tháng trước.

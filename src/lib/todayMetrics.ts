@@ -6,7 +6,7 @@ import { calcOrderRevenue, getOrderStatus, getSalesProfitRowsByDate } from './re
 /**
  * Các ô số của trang Tổng quan chính (OVERVIEW-TODAY-01): Doanh thu, Giá vốn, Trả hàng, Lợi nhuận, Số hóa đơn,
  * mỗi ô so với kỳ liền trước (hôm qua…) và cùng kỳ 1–2 năm trước. Cùng cách tính với màn Kinh doanh:
- *   Lợi nhuận tạm tính = Doanh thu − Trả hàng − Giá vốn = Lãi gộp của màn Kinh doanh.
+ *   Doanh thu thuần = Doanh thu − Trả hàng; Lợi nhuận tạm tính = Doanh thu thuần − Giá vốn = Lãi gộp của màn Kinh doanh.
  * Công thức ghi ở docs/business-knowledge/FORMULAS.md mục 24.
  */
 
@@ -15,15 +15,17 @@ export interface SalesFigures {
   revenue: number;
   /** Giá trị hàng khách trả lại. */
   returns: number;
+  /** Doanh thu thuần = revenue − returns. */
+  net: number;
   /** Giá vốn hàng bán đã trừ giá vốn hàng trả; null khi không có số (kỳ cũ chưa có giá vốn). */
   cogs: number | null;
-  /** = revenue − returns − cogs; null khi cogs null. */
+  /** = net − cogs; null khi cogs null. */
   profit: number | null;
   /** Số hóa đơn bán (không tính đơn trả); null khi chưa biết. */
   orders: number | null;
 }
 
-export const EMPTY_FIGURES: SalesFigures = { revenue: 0, returns: 0, cogs: 0, profit: 0, orders: 0 };
+export const EMPTY_FIGURES: SalesFigures = { revenue: 0, returns: 0, net: 0, cogs: 0, profit: 0, orders: 0 };
 
 const dayOfOrder = (order: POSOrder) => {
   const raw = String(order.date || '');
@@ -75,6 +77,7 @@ export const figuresFromOrders = (
   return {
     revenue: net + returns,
     returns,
+    net,
     cogs,
     profit: net - cogs,
     orders: countSaleOrders(orders, start, end),
@@ -106,6 +109,7 @@ export const figuresFromRecords = (records: RevenueRecord[], start: string, end:
   return {
     revenue,
     returns,
+    net: revenue - returns,
     cogs: hasCost ? cogs : null,
     profit: hasCost ? revenue - returns - cogs : null,
     orders: null,
