@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useRef } from 'react';
 import { OVERVIEW_TABS } from '../../constants/navigation';
 import { C, SCREEN_BG } from '../dashboard-ui/theme';
 import { CardSkeleton } from '../shared/ui/Skeleton';
+import { OverviewChromeContext } from './overviewChrome';
 
 /**
  * Thanh chọn các trang Tổng quan: Tổng quan · Kinh doanh · Tồn kho · Mua hàng & NCC · Nhân viên · Khách hàng.
@@ -59,35 +60,45 @@ export const OverviewTabBar: React.FC<{ activeId: string; onSelect: (id: string)
 };
 
 /**
- * Khung các trang Tổng quan. `barInTopNav`: bố cục mới trên máy tính đưa thanh chọn lên cùng hàng với
- * thanh trên cùng (App.tsx truyền vào TopNav) → ở đây chỉ hiện thanh trên điện thoại / máy tính bảng.
+ * Khung các trang Tổng quan. `barInTopNav` (bố cục mới): thanh chọn trang + nút chọn kỳ nằm chung 1 hàng trong
+ * PageHeader của từng trang; bố cục cũ: thanh chọn nằm trên trang như trước.
  * Kỳ xem dùng chung nằm ở từng trang (components/dashboard-ui/PeriodBar.tsx) nên đổi trang vẫn giữ kỳ.
  */
 const OverviewTabs: React.FC<{
   activeId: string;
   onSelect: (id: string) => void;
+  /** Bố cục mới: thanh chọn trang nằm trong đầu mỗi trang (PageHeader), không vẽ thanh riêng ở đây. */
   barInTopNav?: boolean;
   children: React.ReactNode;
 }> = ({ activeId, onSelect, barInTopNav = false, children }) => (
-  <div className="min-h-full" style={{ background: SCREEN_BG }}>
-    <div className={`px-4 pt-4 md:px-6 lg:px-8 ${barInTopNav ? 'lg:hidden' : ''}`}>
-      <OverviewTabBar activeId={activeId} onSelect={onSelect} className="mx-auto max-w-[1400px]" />
+  <OverviewChromeContext.Provider value={{ mode: barInTopNav ? 'toolbar' : 'page', activeId, onSelect }}>
+    <div className="min-h-full" style={{ background: SCREEN_BG }}>
+      {!barInTopNav && (
+        <div className="px-4 pt-4 md:px-6 lg:px-8">
+          <OverviewTabBar activeId={activeId} onSelect={onSelect} className="mx-auto max-w-[1400px]" />
+        </div>
+      )}
+      {/* Suspense riêng: đổi trang con chỉ chờ phần nội dung, thanh chọn không bị nháy mất. */}
+      <div role="tabpanel">
+        <Suspense
+          fallback={
+            <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
+              {barInTopNav && (
+                <div className="md:col-span-2 xl:col-span-4">
+                  <OverviewTabBar activeId={activeId} onSelect={onSelect} className="max-w-full" />
+                </div>
+              )}
+              {Array.from({ length: 8 }).map((_, i) => (
+                <CardSkeleton key={i} />
+              ))}
+            </div>
+          }
+        >
+          {children}
+        </Suspense>
+      </div>
     </div>
-    {/* Suspense riêng: đổi trang con chỉ chờ phần nội dung, thanh chọn không bị nháy mất. */}
-    <div role="tabpanel">
-      <Suspense
-        fallback={
-          <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <CardSkeleton key={i} />
-            ))}
-          </div>
-        }
-      >
-        {children}
-      </Suspense>
-    </div>
-  </div>
+  </OverviewChromeContext.Provider>
 );
 
 export default OverviewTabs;

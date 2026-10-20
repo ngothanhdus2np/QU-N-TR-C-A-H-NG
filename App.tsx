@@ -15,7 +15,7 @@ import { useTheme, readLastClassicTheme } from './hooks/useTheme';
 import { useLayoutMode } from './hooks/useLayoutMode';
 import { SIDEBAR_STYLE_IDS, SOFT_UI_THEME_ID } from './constants/themes';
 import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/navigation';
-import { OverviewTabBar } from './components/overview/OverviewTabs';
+import { TOPBAR_TITLE_SLOT_ID } from './components/overview/overviewChrome';
 // Áp kiểu chữ đã chọn (data-font) ngay khi app nạp.
 import './hooks/useFontChoice';
 import { registerServiceWorker } from './registerServiceWorker';
@@ -279,7 +279,7 @@ const App: React.FC = () => {
               onOpenMobileNav={() => setMobileNavOpen(true)}
               leftSlot={
                 useSidebarLayout && OVERVIEW_TAB_IDS.includes(activeTab) ? (
-                  <OverviewTabBar activeId={activeTab} onSelect={id => handleSetActiveTab(id)} className="pl-2" />
+                  <div id={TOPBAR_TITLE_SLOT_ID} className="min-w-0 pl-2" />
                 ) : undefined
               }
             />

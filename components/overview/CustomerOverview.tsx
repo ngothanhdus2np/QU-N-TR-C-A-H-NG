@@ -16,7 +16,8 @@ import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService'
 import { C, SCREEN_BG, dmy, m, pct, round1 } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Tile } from '../dashboard-ui/components';
 import { BarColumns } from '../dashboard-ui/BarColumns';
-import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import PageHeader from './PageHeader';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -142,18 +143,18 @@ const CustomerOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Khách hàng</h1>
-            <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
+        <PageHeader
+          title={<>Khách hàng</>}
+          sub={
+            <>
               <strong className="font-semibold" style={{ color: C.navy }}>
                 Khách mua lúc nào, mua bao nhiêu
               </strong>
               {[period.label, statusText].filter(Boolean).map(t => ` · ${t}`).join('')}
-            </p>
-          </div>
-          <PeriodBar todayKey={todayKey} />
-        </div>
+            </>
+          }
+          todayKey={todayKey}
+        />
 
         {stale && (
           <div

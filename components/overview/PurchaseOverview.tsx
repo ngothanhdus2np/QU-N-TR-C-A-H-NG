@@ -18,7 +18,8 @@ import { C, SCREEN_BG, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/t
 import { AiInsightBox, BigNumber, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
 import { BarColumns, Legend } from '../dashboard-ui/BarColumns';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
-import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import PageHeader from './PageHeader';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
 /**
@@ -163,18 +164,18 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Mua hàng &amp; Nhà cung cấp</h1>
-            <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
+        <PageHeader
+          title={<>Mua hàng &amp; Nhà cung cấp</>}
+          sub={
+            <>
               <strong className="font-semibold" style={{ color: C.navy }}>
                 {period.label}
               </strong>
               {` · ${activeSuppliers} nhà cung cấp · ${debts.count} nhà đang còn nợ`}
-            </p>
-          </div>
-          <PeriodBar todayKey={todayKey} />
-        </div>
+            </>
+          }
+          todayKey={todayKey}
+        />
 
         {stale && (
           <div

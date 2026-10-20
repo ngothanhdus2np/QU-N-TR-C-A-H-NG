@@ -1,3 +1,4 @@
+import PageHeader from '../overview/PageHeader';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Info, Plus } from 'lucide-react';
 import type { AppData, POSOrder } from '../../types';
@@ -192,28 +193,30 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">Tồn kho</h1>
-            <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
+        <PageHeader
+          title={<>Tồn kho</>}
+          sub={
+            <>
               <strong className="font-semibold" style={{ color: C.navy }}>
                 {snap.displayedModels.toLocaleString('vi-VN')} mã đang bày
                 {snap.shelfMode === 'shelf' && snap.shelfCount > 0 ? ` trên ${snap.shelfCount} kệ` : ''}
               </strong>{' '}
               · tồn kho hiện tại (không theo kỳ đang chọn) · bán hàng tính đến {dmy(anchorDay)}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => createPurchase(chosen)}
-            disabled={chosen.length === 0}
-            className="flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-40"
-            style={{ background: C.navy }}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Tạo phiếu nhập · {chosen.length} mã đề xuất
-          </button>
-        </div>
+            </>
+          }
+          actions={
+            <button
+                type="button"
+                onClick={() => createPurchase(chosen)}
+                disabled={chosen.length === 0}
+                className="flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white disabled:opacity-40"
+                style={{ background: C.navy }}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Tạo phiếu nhập · {chosen.length} mã đề xuất
+              </button>
+          }
+        />
 
         {stale && (
           <div

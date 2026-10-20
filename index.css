@@ -1338,16 +1338,16 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
 }
 
 /* Căn thẳng hàng trên máy tính (user chốt 19/10/2026), đo ở trang Tổng quan:
-   ① logo "Giày Dép Phúc Sang" cùng đường giữa với thanh trang con trên cùng (y = 34px);
-   ③ mục "Tổng quan" của menu trái thẳng mép trắng trên của hàng 5 ô số chính (y = 176px);
-   ② nút Bán hàng nằm giữa ① và ③ (khoảng trống 40px mỗi bên).
+   ① logo "Giày Dép Phúc Sang" cùng đường giữa với dòng tiêu đề trang ở thanh trên (y = 42px);
+   ③ mục "Tổng quan" của menu trái thẳng mép trắng trên của hàng 5 ô số chính (y = 196px);
+   ② nút Bán hàng nằm giữa ① và ③ (khoảng trống 46px mỗi bên).
    Đổi chiều cao thanh trên / phần đầu trang Tổng quan thì phải đo lại các số này. */
 @media (min-width: 1024px) {
   html[data-theme="soft-ui"] .app-topbar {
     margin-top: 6px;
   }
   html[data-theme="soft-ui"] .app-sidebar {
-    padding-top: 8px;
+    padding-top: 16px;
   }
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
     padding-top: 7px;
@@ -1355,7 +1355,7 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
   }
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-sell,
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-nav {
-    margin-top: 40px;
+    margin-top: 46px;
   }
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-nav {
     margin-bottom: 16px;

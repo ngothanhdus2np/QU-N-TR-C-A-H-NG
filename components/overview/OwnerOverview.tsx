@@ -43,7 +43,8 @@ import { PURCHASE_PREFILL_KEY, type PurchasePrefillLine } from '../../constants/
 import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, pct, tr, trUnit } from '../dashboard-ui/theme';
 import { Legend } from '../dashboard-ui/BarColumns';
 import { BigNumber, Panel } from '../dashboard-ui/components';
-import { PeriodBar, useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
+import PageHeader from './PageHeader';
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -394,10 +395,10 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
     <div className="min-h-full px-4 py-5 md:px-6 lg:px-8" style={{ background: SCREEN_BG, color: C.navy }}>
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="m-0 text-[30px] font-light leading-tight tracking-tight md:text-[38px]">{greetingFor(now)}</h1>
-            <p className="m-0 mt-1 text-sm" style={{ color: C.muted }}>
+        <PageHeader
+          title={<>{greetingFor(now)}</>}
+          sub={
+            <>
               <strong className="font-semibold" style={{ color: C.navy }}>
                 {period.label}
               </strong>
@@ -415,10 +416,10 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                   </button>
                 </>
               )}
-            </p>
-          </div>
-          <PeriodBar todayKey={todayKey} />
-        </div>
+            </>
+          }
+          todayKey={todayKey}
+        />
 
         {/* ---------- Hàng 1: 6 số chính ---------- */}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
