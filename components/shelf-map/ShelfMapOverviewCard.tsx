@@ -82,7 +82,9 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
       const sides = Object.keys(inv.sides) as SideKey[];
       const first = sides.find(k => inv.sides[k]?.models.length);
       setTip(null);
-      setSelected({ id, side: side && inv.sides[side] ? side : first || sides[0] || 'X' });
+      // Bấm trúng mặt trống (hàng gán cho cả kệ nằm ở "cả kệ") → mở mặt đang có hàng
+      const wanted = side && inv.sides[side]?.models.length ? side : undefined;
+      setSelected({ id, side: wanted || first || sides[0] || 'X' });
     },
     [inventory]
   );

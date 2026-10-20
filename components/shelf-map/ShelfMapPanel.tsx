@@ -237,7 +237,7 @@ function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInvento
   let sideKeys = (Object.keys(inv.sides) as SideKey[]).filter(k => inv.sides[k]);
   if (byGroup && sideKeys.some(k => inv.sides[k]!.models.length)) sideKeys = sideKeys.filter(k => inv.sides[k]!.models.length);
   const info = (k: SideKey) => (byGroup && k === 'X' ? { title: 'Cả kệ', hint: 'nhóm gán cho cả hai mặt' } : faceInfo(shelf, k));
-  const activeKey: SideKey = inv.sides[side] ? side : sideKeys[0];
+  const activeKey: SideKey = sideKeys.includes(side) ? side : sideKeys[0];
   const data = inv.sides[activeKey];
   const allGroups = Array.from(new Set(Object.values(inv.sides).flatMap(s => (s ? groupsOf(s) : []))));
   const models = (data?.models || []).filter(m => showSoldOut || m.total > 0);
