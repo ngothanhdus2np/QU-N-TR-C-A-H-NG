@@ -92,7 +92,7 @@ const CompareLine: React.FC<{ delta: number | null; tone: 'good' | 'bad' | 'neut
         Cùng kỳ năm ngoái
       </span>
       <span className="shrink-0 font-semibold tabular-nums" style={{ color }}>
-        {delta !== null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : ''} ${pct(Math.abs(delta), 1)}` : hasFigures ? '—' : 'chưa có số'}
+        {delta !== null ? `${delta > 0 ? '▲' : delta < 0 ? '▼' : ''} ${pct(Math.abs(delta), 1)}` : hasFigures ? '—' : 'chưa có'}
       </span>
     </div>
   );
