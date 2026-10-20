@@ -3,6 +3,13 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-20 (phiên 3)
+- **Chuyển động trang Toàn cảnh**: số ở 6 ô chính chạy tăng từ 0 (`useCountUp`, tắt khi máy bật "giảm chuyển động"), cột doanh thu mọc dần, các khung hiện lần lượt, popup kệ mờ dần (CSS `ps-rise`/`ps-bar-grow`/`ps-modal-*` trong `phuc-sang-ui.css`); chỉ trang Toàn cảnh, trang khác chưa đổi
+- **Popup kệ**: mỗi mã hiện thành thẻ vuông có ảnh to (ảnh mã con, không có thì ảnh mã cha) giống lưới trang Hàng hóa; nhãn số đôi màu theo tình trạng cả mã; màu/size vẫn đủ
+- **Tiêu đề trang Tổng quan**: "Chào buổi chiều, Du" (tên gọi = từ cuối tên hiển thị tài khoản; email thì không chào bằng email); tiêu đề trên thanh trên cùng tự căn thẳng mép trái với ô đầu tiên ở mọi cỡ màn hình (`PageHeader` đo vị trí)
+- **Ô tìm kiếm chung** ở thanh trên cùng (cạnh biểu tượng giao diện, Cmd+K, gõ không dấu): trang/chức năng, hàng hóa (tên, mã, mã con, mã vạch), khách hàng, nhà cung cấp, nhân viên, đơn hàng đã tải, phiếu nhập; chọn hàng/khách/NCC → mở trang và lọc sẵn (`globalSearchHandoff`)
+- Files: components/shared/useCountUp.ts, components/dashboard-ui/components.tsx, components/overview/{OwnerOverview,PageHeader,useGivenName}.tsx, components/shelf-map/{ShelfMapPanel,ShelfMapOverviewCard}.tsx, components/layout/GlobalSearch.tsx, components/{TopNav}.tsx, components/pos/GoodsInventory.tsx, components/customers/CustomerListPage.tsx, components/suppliers/SupplierListPage.tsx, hooks/useGlobalSearchHandoff.ts, src/lib/{shelfMap,overviewMetrics,globalSearch,globalSearchHandoff}.ts, App.tsx, phuc-sang-ui.css, tests mới (useCountUp, greeting, globalSearch, shelfMap)
+
 ### 2026-10-20 (phiên 2)
 - **Thanh trên cùng**: tiêu đề trang nằm trên thanh (cùng hàng thương hiệu), tab Tổng quan + chọn kỳ chung một hàng, dòng phụ dưới hàng tab; khung người dùng chuyển xuống đáy menu trái (menu mở lên trên)
 - **Chọn khoảng ngày**: lịch mở trống, chỉ tô đúng khoảng người dùng chọn; nút hiện "từ – đến"; sửa lỗi tô đỏ cả lịch (selector CSS `bg-blue-` dính `hover:bg-blue-50`)

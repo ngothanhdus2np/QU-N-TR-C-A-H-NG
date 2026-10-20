@@ -18,6 +18,12 @@
 > - [ ] Sơ đồ kệ: user gán nhóm hàng vào kệ ở Cài đặt › Kệ hàng (kệ tường 41–49, kệ treo 51–55, đổ đống 61/62, tủ 63); hình riêng cho kệ treo / đổ đống / tủ (user sẽ gửi mẫu) — hiện dùng chung khung 5 tầng.
 > - [ ] Việc của user: nhập file KiotViet từ 11/07 đến nay; ghi đủ chi phí tháng — để ô Lãi gộp / Lãi ròng có số.
 
+### [ ] 🟢 MOTION-01 — Mở rộng chuyển động sang trang khác *(phiên 2026-10-20 mới làm trang Toàn cảnh; đã lên app thật)*
+- Chờ user cho ý kiến: mở rộng phương án A (Tồn kho, các popup) hoặc B (khung chi tiết phóng ra từ dòng bảng)
+
+### [ ] 🟢 SEARCH-01 — Ô tìm kiếm chung: tìm đơn cũ ngoài số đã tải *(bản đầu lên app thật 2026-10-20)*
+- Hiện chỉ tìm đơn hàng đã tải sẵn (gần đây); tìm cả lịch sử cần gọi máy chủ
+
 ### [ ] 🖥️ KHI Ở GẦN IMAC — Cài "người nhận lệnh" để deploy từ điện thoại (DEPLOY-PHONE-01) · ~10 phút
 
 > **Agent đọc file này đầu ca: nhắc user việc này nếu user đang ngồi trước iMac hoặc hỏi về deploy.**
