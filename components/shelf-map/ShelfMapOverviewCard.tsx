@@ -2,12 +2,13 @@ import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } fr
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import type { POSProduct } from '../../types';
-import { STORE_SHELVES, shelfIdOfNumber } from '../../constants/shelfLayout';
+import { STORE_SHELVES, shelfFaces, shelfIdOfNumber } from '../../constants/shelfLayout';
 import { leafOfPath, type ShelfAssignments } from '../../src/lib/inventoryMetrics';
 import { buildShelfInventoryByAssignments, type SideKey, type SideLevel } from '../../src/lib/shelfMap';
 import { LEVEL_HEX } from './shelfMapColors';
 import ShelfMap2D from './ShelfMap2D';
 import ShelfMapPanel from './ShelfMapPanel';
+import ShelfPicture from './ShelfPicture';
 
 const ShelfMap3DView = React.lazy(() => import('./ShelfMap3DView'));
 
@@ -109,6 +110,11 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [selected]);
+
+  const pickedInv = selected ? inventory.shelves[selected.id] : undefined;
+  const pickedTitle = pickedInv && selected
+    ? `${pickedInv.shelf.name}${selected.side === 'X' ? '' : ` · ${shelfFaces(pickedInv.shelf).find(f => f.key === selected.side)?.title ?? ''}`}`
+    : '';
 
   const viewProps = { inventory, shelves: STORE_SHELVES, selected: null, overviewKey: 0, onPick: pick, onHover, fixed: true };
 
@@ -217,26 +223,17 @@ export default function ShelfMapOverviewCard({ products, assignments, onOpenStoc
                 <X size={16} />
               </button>
               <div className="relative h-[34%] shrink-0 md:h-auto md:flex-1" style={{ background: mode === '3d' ? '#e6eaee' : '#eef0f3' }}>
-                {mode === '2d' ? (
-                  <div className="absolute inset-0">
-                    <ShelfMap2D inventory={inventory} shelves={STORE_SHELVES} selected={selected} overviewKey={0} onPick={pick} onHover={noHover} fixed />
-                  </div>
-                ) : (
-                  <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-sm text-slate-500">Đang tải sơ đồ 3D…</div>}>
-                    <ShelfMap3DView
-                      inventory={inventory}
-                      shelves={STORE_SHELVES}
-                      selected={selected}
-                      overviewKey={0}
-                      onPick={pick}
-                      onHover={noHover}
-                      fixed
-                      onUnsupported={() => {
-                        setNo3d(true);
-                        setMode('2d');
-                      }}
-                    />
-                  </Suspense>
+                {pickedInv && (
+                  <ShelfPicture
+                    shelf={pickedInv.shelf}
+                    data={pickedInv.sides[selected.side]}
+                    title={pickedTitle}
+                    mode={mode}
+                    onUnsupported={() => {
+                      setNo3d(true);
+                      setMode('2d');
+                    }}
+                  />
                 )}
                 <div className="absolute left-3 top-3 flex rounded-full bg-white p-0.5 shadow-sm" role="group" aria-label="Chọn kiểu hình">
                   {(['2d', '3d'] as const).map(m => (
