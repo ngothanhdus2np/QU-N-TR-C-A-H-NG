@@ -28,18 +28,31 @@ export function segmentsOf(data: ShelfSideInventory | undefined, qtyOnly: boolea
   const raw: [Seg['key'], string, number][] = [
     ['ok', 'Đủ size', s.ok],
     ['warn', 'Còn 3 đôi', s.warn],
-    ['bad', 'Lẻ size', s.bad],
     ['out', 'Hết', s.out],
+    ['bad', 'Lẻ size', s.bad],
   ];
   return raw.filter(r => r[2] > 0).map(([key, label, count]) => ({ key, label, count, share: count / s.ma, color: SEG_COLORS[key] }));
 }
 
-/** Chia chiều rộng theo tỷ lệ, đoạn nhỏ vẫn đủ thấy được (tối thiểu 3%) */
-export function widthsOf(segs: Seg[], total: number): number[] {
-  const min = 0.03;
-  const shares = segs.map(g => Math.max(g.share, min));
-  const sum = shares.reduce((a, b) => a + b, 0);
-  return shares.map(x => (x / sum) * total);
+/**
+ * Chia màu theo chiều DỌC từ trên xuống: 5 tầng gộp thành một thanh 100%, thứ tự xanh → vàng → xám → đỏ.
+ * Trả về các đoạn (màu + tỷ lệ chiều rộng 0–1) của tầng thứ `tier` tính từ TRÊN (0 = tầng cao nhất);
+ * tầng nằm giữa hai màu thì chia trái / phải theo phần dư.
+ */
+export function tierSegments(segs: Seg[], tier: number): { color: string; frac: number }[] {
+  const lo = tier / TIERS;
+  const hi = (tier + 1) / TIERS;
+  const out: { color: string; frac: number }[] = [];
+  let acc = 0;
+  for (const g of segs) {
+    const a = acc;
+    const b = acc + g.share;
+    acc = b;
+    const overlap = Math.min(hi, b) - Math.max(lo, a);
+    if (overlap > 1e-6) out.push({ color: g.color, frac: overlap * TIERS });
+  }
+  if (!out.length && segs.length) out.push({ color: segs[segs.length - 1].color, frac: 1 });
+  return out;
 }
 
 export function ShelfLegend({ segs }: { segs: Seg[] }) {
@@ -66,7 +79,6 @@ function Picture2D({ segs, title }: { segs: Seg[]; title: string }) {
   const gap = 10;
   const top = 58;
   const H = top + TIERS * tierH + (TIERS - 1) * gap + 40;
-  const widths = widthsOf(segs, innerW);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-full w-full" role="img" aria-label={`Hình minh họa ${title}`} preserveAspectRatio="xMidYMid meet">
       <text x={W / 2} y={34} textAnchor="middle" fontSize={20} fontWeight={600} fill="#1f2937" style={{ fontFamily: 'var(--app-font-sans)' }}>
@@ -78,6 +90,7 @@ function Picture2D({ segs, title }: { segs: Seg[]; title: string }) {
       {Array.from({ length: TIERS }, (_, i) => {
         const y = top + i * (tierH + gap);
         const bandH = 30;
+        const parts = tierSegments(segs, i);
         let x = innerX;
         return (
           <g key={i}>
@@ -85,11 +98,11 @@ function Picture2D({ segs, title }: { segs: Seg[]; title: string }) {
             {[0.25, 0.5, 0.75].map(f => (
               <line key={f} x1={innerX + innerW * f} y1={y} x2={innerX + innerW * f} y2={y + tierH} stroke="#e8ebef" />
             ))}
-            {segs.map((g, k) => {
-              const w = widths[k];
+            {parts.map((g, k) => {
+              const w = g.frac * innerW;
               const rx = x;
               x += w;
-              return <rect key={g.key} x={rx} y={y + tierH - bandH} width={w - (k < segs.length - 1 ? 2 : 0)} height={bandH} rx={3} fill={g.color} />;
+              return <rect key={k} x={rx} y={y + tierH - bandH} width={w - (k < parts.length - 1 ? 2 : 0)} height={bandH} rx={3} fill={g.color} />;
             })}
             <rect x={innerX - 6} y={y + tierH} width={innerW + 12} height={5} rx={2} fill="#8f98a5" />
           </g>
@@ -158,7 +171,6 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
       add(W + 0.34, 0.14, D + 0.3, 0, -0.07, 0.1, FRAME);
       add(0.16, 0.12, 0.2, -W / 2, -0.2, D / 2, '#9aa3ae');
       add(0.16, 0.12, 0.2, W / 2, -0.2, D / 2, '#9aa3ae');
-      const widths = widthsOf(segs, W - 0.2);
       const lipH = 0.36;
       for (let i = 0; i < TIERS; i++) {
         const y = 0.12 + i * pitch;
@@ -170,9 +182,10 @@ function Picture3D({ segs, onUnsupported }: { segs: Seg[]; onUnsupported: () => 
         // Thanh nghiêng ở mép trước khay, tô xanh / vàng / đỏ / xám theo tỷ lệ
         let x = -(W - 0.2) / 2;
         const zf = zc + depth / 2 + 0.01;
-        segs.forEach((g, k) => {
-          const w = widths[k];
-          add(w - (k < segs.length - 1 ? 0.03 : 0), lipH, 0.045, x + w / 2, y + lipH / 2 - 0.02, zf, g.color, -0.32);
+        const parts = tierSegments(segs, TIERS - 1 - i); // i = 0 là tầng thấp nhất
+        parts.forEach((g, k) => {
+          const w = g.frac * (W - 0.2);
+          add(w - (k < parts.length - 1 ? 0.03 : 0), lipH, 0.045, x + w / 2, y + lipH / 2 - 0.02, zf, g.color, -0.32);
           x += w;
         });
       }
