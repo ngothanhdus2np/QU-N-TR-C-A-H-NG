@@ -1533,3 +1533,11 @@ Mã cần nhập = số màu Lẻ size + số màu Hết
 Kệ có `qtyOnly` (kệ treo vớ, kệ 29 lót giày, khu đổ đống, tủ 3) chỉ cộng số lượng, không xét đủ size, không tính vào tổng "Mã còn đủ size" toàn cửa hàng.
 
 **Lưu ý**: ngưỡng 4/3/1–2 và 60%/35% nằm ở `SHELF_STOCK_RULES`. Ngưỡng "3 đôi = cảnh báo" đang chờ chủ cửa hàng xác nhận.
+
+
+### 22b. Sơ đồ cửa hàng ở trang Tổng quan (tô theo cách gán kệ)
+
+- Nguồn dữ liệu: Cài đặt › Kệ hàng (`shelfAssignments`) → `buildShelfMapTiles` → mỗi ô kệ số n.
+- Quy tắc: kệ số n tô màu cho kệ `K{n}` trên bản vẽ (K1–K30). Đủ size = xanh; Thiếu vài size = vàng; Gãy size = đỏ; kệ chưa gán / không có mã = xám.
+- Kệ tường, kệ treo, đổ đống, tủ chưa có số trong bảng gán nên để xám.
+- Source: `src/lib/shelfMapFromTiles.ts` (`buildInventoryFromTiles`), `components/shelf-map/ShelfMapOverviewCard.tsx`.

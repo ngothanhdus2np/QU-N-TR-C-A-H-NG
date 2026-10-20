@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import {
   BarChart3,
   ChevronRight,
@@ -45,6 +45,7 @@ import { Legend } from '../dashboard-ui/BarColumns';
 import { BigNumber, Panel } from '../dashboard-ui/components';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import PageHeader from './PageHeader';
+const ShelfMapOverviewCard = React.lazy(() => import('../shelf-map/ShelfMapOverviewCard'));
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -654,7 +655,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                   Sơ đồ kệ{snap?.size.fullPct !== null && snap?.size.fullPct !== undefined ? ` · ${pct(snap.size.fullPct, 0)} mã đủ size` : ''}
                 </h2>
                 <p className="m-0 mt-0.5 text-[12.5px]" style={{ color: C.muted }}>
-                  {snap?.shelfMode === 'group' ? 'Chưa gán kệ — tạm chia theo nhóm hàng' : 'Theo cách gán nhóm hàng vào kệ'} · số hiện tại · số trong ô = mã gãy / mã đang bày
+                  {snap?.shelfMode === 'group' ? 'Chưa gán kệ — tạm chia theo nhóm hàng' : 'Theo cách gán nhóm hàng vào kệ'} · bấm vào kệ để mở Tồn kho
                 </p>
               </div>
               <button
@@ -693,31 +694,9 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
                     ))}
                   </div>
                 </div>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                  {shelfTiles.map(t => {
-                    const unassigned = snap.shelfMode === 'shelf' && t.shelf === 0;
-                    const empty = t.displayed === 0;
-                    const color = empty ? { bg: '#F3F5F9', fg: '#8A8FA3' } : unassigned ? { bg: '#EEF0F5', fg: C.text2 } : SHELF_STATUS_COLOR[t.status];
-                    return (
-                      <button
-                        key={t.key}
-                        type="button"
-                        onClick={() => onNavigate('stock-overview')}
-                        title={`${t.label}${t.mainGroup ? ` · ${leafOfPath(t.mainGroup)}` : ''}: ${t.broken}/${t.displayed} mã gãy size, ${t.full} mã đủ size`}
-                        aria-label={`${t.label}: ${t.broken} trên ${t.displayed} mã gãy size`}
-                        className="flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-1 text-center"
-                        style={{ background: color.bg, color: color.fg, border: unassigned ? '2px dashed #B9BFCF' : '2px solid transparent' }}
-                      >
-                        <span
-                          className={`font-semibold tabular-nums ${snap.shelfMode === 'shelf' && !unassigned ? 'text-[14px]' : 'line-clamp-2 text-[11px] leading-tight'}`}
-                        >
-                          {snap.shelfMode === 'shelf' ? (unassigned ? 'Chưa gán' : t.short) : t.label}
-                        </span>
-                        <span className="text-[10.5px] opacity-90">{empty ? 'trống' : `${t.broken}/${t.displayed}`}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <Suspense fallback={<div className="h-[340px] sm:h-[440px]" />}>
+                  <ShelfMapOverviewCard tiles={shelfTiles} mode={snap.shelfMode} onOpen={() => onNavigate('stock-overview')} />
+                </Suspense>
               </>
             )}
           </Panel>
