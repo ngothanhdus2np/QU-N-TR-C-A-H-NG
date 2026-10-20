@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, Search } from 'lucide-react';
 import { shelfFaces, type ShelfDef } from '../../constants/shelfLayout';
 import {
   SHELF_STOCK_RULES,
@@ -331,37 +331,46 @@ function ShelfDetail({ inv, side, onSide, onBack, byGroup }: { inv: ShelfInvento
 
 function ModelCard({ model, qtyOnly, soft }: { model: ShelfModelEntry; qtyOnly: boolean; soft?: boolean }) {
   return (
-    <div className={soft ? 'rounded-[14px] bg-slate-50 px-3.5 py-3' : 'rounded-lg border border-slate-200 px-3 py-2.5'}>
-      <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={`text-sm font-semibold text-slate-900 ${soft ? 'tabular-nums' : 'font-mono'}`}>{model.code}</span>
-        <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={model.name}>
-          {model.name}
-        </span>
-        <span className="text-xs font-semibold tabular-nums text-slate-700">
-          {nf(model.total)} {qtyOnly ? 'cái' : 'đôi'}
-        </span>
+    <div className={`flex gap-3 ${soft ? 'rounded-[14px] bg-slate-50 px-3 py-3' : 'rounded-lg border border-slate-200 px-3 py-2.5'}`}>
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-slate-100">
+        {model.image ? (
+          <img src={model.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+        ) : (
+          <ImageIcon className="h-5 w-5 text-slate-300" aria-hidden="true" />
+        )}
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {model.colors.map(c => (
-          <span
-            key={c.key}
-            title={[c.skus.join(', '), c.sizes.length ? `Size: ${c.sizes.map(s => `${s.label} (${s.qty})`).join(', ')}` : ''].filter(Boolean).join('\n')}
-            className={`inline-flex items-center gap-1.5 py-0.5 pl-1.5 pr-2 text-xs tabular-nums ${soft ? 'rounded-full' : 'rounded-md'} ${CHIP_CLASS[qtyOnly ? 'qty' : c.status]}`}
-          >
-            <i className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15" style={{ background: c.hex }} />
-            {c.label === '—' ? 'Tồn' : c.label}
-            <b>{c.qty}</b>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-baseline gap-x-2">
+          <span className={`text-sm font-semibold text-slate-900 ${soft ? 'tabular-nums' : 'font-mono'}`}>{model.code}</span>
+          <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={model.name}>
+            {model.name}
           </span>
-        ))}
+          <span className="text-xs font-semibold tabular-nums text-slate-700">
+            {nf(model.total)} {qtyOnly ? 'cái' : 'đôi'}
+          </span>
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {model.colors.map(c => (
+            <span
+              key={c.key}
+              title={[c.skus.join(', '), c.sizes.length ? `Size: ${c.sizes.map(s => `${s.label} (${s.qty})`).join(', ')}` : ''].filter(Boolean).join('\n')}
+              className={`inline-flex items-center gap-1.5 py-0.5 pl-1.5 pr-2 text-xs tabular-nums ${soft ? 'rounded-full' : 'rounded-md'} ${CHIP_CLASS[qtyOnly ? 'qty' : c.status]}`}
+            >
+              <i className="h-2.5 w-2.5 rounded-full ring-1 ring-black/15" style={{ background: c.hex }} />
+              {c.label === '—' ? 'Tồn' : c.label}
+              <b>{c.qty}</b>
+            </span>
+          ))}
+        </div>
+        {model.colors.some(c => c.sizes.length > 0) && (
+          <p className="mt-1.5 text-[11px] text-slate-500">
+            {model.colors
+              .filter(c => c.sizes.length)
+              .map(c => `${c.label === '—' ? '' : c.label + ': '}${c.sizes.filter(s => s.qty > 0).map(s => s.label).join(' ') || 'hết'}`)
+              .join(' · ')}
+          </p>
+        )}
       </div>
-      {model.colors.some(c => c.sizes.length > 0) && (
-        <p className="mt-1.5 text-[11px] text-slate-500">
-          {model.colors
-            .filter(c => c.sizes.length)
-            .map(c => `${c.label === '—' ? '' : c.label + ': '}${c.sizes.filter(s => s.qty > 0).map(s => s.label).join(' ') || 'hết'}`)
-            .join(' · ')}
-        </p>
-      )}
     </div>
   );
 }

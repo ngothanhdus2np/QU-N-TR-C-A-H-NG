@@ -180,6 +180,8 @@ export interface ShelfModelEntry {
   group: string;
   colors: ShelfColorEntry[];
   total: number;
+  /** Ảnh đại diện (ảnh đầu của mã con, không có thì lấy ảnh mã cha) — giống cột ảnh ở danh sách Hàng hóa */
+  image?: string;
   /** Số màu lẻ size hoặc hết (dùng để sắp xếp) */
   needCount: number;
 }
@@ -338,6 +340,7 @@ export function buildShelfInventory(
       model = { key: modelKey, code: modelCode, name: modelName, group: lastSegment(p.categoryPath) || p.categoryId || '', colors: [], total: 0, needCount: 0 };
       models.set(modelKey, model);
     }
+    if (!model.image) model.image = p.images?.[0] || parent?.images?.[0] || undefined;
     let color = model.colors.find(c => c.key === colorKey);
     if (!color) {
       color = { key: colorKey, label: colorLabel || '—', hex: colorHexForName(colorLabel), qty: 0, status: 'out', skus: [], sizes: [] };

@@ -89,6 +89,19 @@ describe('colorHexForName', () => {
 });
 
 describe('buildShelfInventory', () => {
+  it('lấy ảnh đại diện của mã: ảnh mã con trước, không có thì ảnh mã cha', () => {
+    const inv = buildShelfInventory(
+      [
+        product({ sku: 'PS123-DEN', stock: 5, location: 'K5-A', images: ['a.jpg'] }),
+        product({ sku: 'PS123-TRANG', stock: 2, location: 'K5-A', images: ['b.jpg'] }),
+        product({ sku: 'PS200-KEM', stock: 3, location: 'K5-A' }),
+      ],
+      STORE_SHELVES
+    );
+    const models = inv.shelves.K5.sides.A!.models;
+    expect(models.find(m => m.code === 'PS123')!.image).toBe('a.jpg');
+    expect(models.find(m => m.code === 'PS200')!.image).toBeUndefined();
+  });
   it('gom mã theo kệ, mặt, mẫu và màu', () => {
     const inv = buildShelfInventory(
       [
