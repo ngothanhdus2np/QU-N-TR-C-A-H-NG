@@ -71,15 +71,3 @@ html[data-accent="glass"] .app-topbar input[aria-label="Tìm kiếm trong app"] 
   backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-radius: 9999px !important; box-shadow: 0 8px 24px -12px rgba(35, 55, 110, 0.35);
 }
-/* Menu trái kiểu kính như bản thiết kế: KHÔNG phải khung riêng — là một dải kính liền với nền, cao hết màn hình, chỉ có đường chia mảnh bên phải. */
-html[data-accent="glass"] .app-sidebar { padding: 0 !important; border-right: 0 !important; }
-html[data-accent="glass"] .app-sidebar .app-sidebar-panel {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)) !important;
-  border: 0 !important; border-right: 1px solid rgba(255, 255, 255, 0.45) !important; border-radius: 0 !important;
-  backdrop-filter: blur(26px) saturate(1.5); -webkit-backdrop-filter: blur(26px) saturate(1.5);
-  box-shadow: none !important; padding: 20px 16px 16px !important;
-}
-html[data-accent="glass"] .app-sidebar-nav button[aria-current="page"] {
-  background: var(--acc-500) !important; color: #fff !important; box-shadow: 0 8px 18px -8px rgba(49, 87, 214, 0.7);
-}
-html[data-accent="glass"] .app-sidebar-nav button[aria-current="page"] svg { color: #fff !important; }
