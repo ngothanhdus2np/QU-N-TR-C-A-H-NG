@@ -11,7 +11,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { InventoryTransaction, POSProduct } from '../types';
 import { mapPosOrderRow, POS_ORDER_BOOTSTRAP_COLUMNS } from '../services/posOrderMapper';
 import { figuresFromOrders, type SalesFigures } from '../src/lib/todayMetrics';
-import { diffDays } from '../src/lib/periods';
+import { addDaysKey, diffDays } from '../src/lib/periods';
+import { createSupabaseSalesDayStore, totalsToFigures, type SalesDayReader } from './salesDaySummary';
 
 export interface FigureRange {
   start: string;
@@ -56,6 +57,44 @@ export async function computeRangeFigures(source: SalesFiguresSource, ranges: Fi
     ranges.map(async range => {
       const orders = await source.loadOrders(range);
       const f = figuresFromOrders(orders, products, transactions, range.start, range.end);
+      const empty = f.revenue === 0 && f.returns === 0 && !f.orders;
+      return { ...range, figures: empty ? null : f };
+    })
+  );
+}
+
+
+/**
+ * Cách nhanh (OVERVIEW-SERVER-02): cộng bảng tổng theo ngày cho các ngày trước hôm qua; hôm qua và hôm nay vẫn tính trực tiếp từ đơn
+ * (luôn mới, không phụ thuộc vòng chạy nền). Cộng các ngày = số của cả kỳ nên khớp `computeRangeFigures`.
+ */
+export async function computeRangeFiguresFromDays(
+  source: SalesFiguresSource,
+  reader: SalesDayReader,
+  ranges: FigureRange[],
+  todayKey: string
+): Promise<RangeResult[]> {
+  const liveFrom = addDaysKey(todayKey, -1);
+  const [products, transactions] = await Promise.all([source.loadProducts(), source.loadTransactions()]);
+  return Promise.all(
+    ranges.map(async range => {
+      const tableEnd = range.end < liveFrom ? range.end : addDaysKey(liveFrom, -1);
+      const t = range.start <= tableEnd ? await reader.sumDays(range.start, tableEnd) : null;
+      const base = t ? totalsToFigures(t) : { revenue: 0, returns: 0, net: 0, cogs: 0, profit: 0, orders: 0 };
+      let f = base;
+      const liveStart = range.start > liveFrom ? range.start : liveFrom;
+      if (range.end >= liveFrom && liveStart <= range.end) {
+        const orders = await source.loadOrders({ start: liveStart, end: range.end });
+        const live = figuresFromOrders(orders, products, transactions, liveStart, range.end);
+        f = {
+          revenue: base.revenue + live.revenue,
+          returns: base.returns + live.returns,
+          net: base.net + live.net,
+          cogs: (base.cogs ?? 0) + (live.cogs ?? 0),
+          profit: base.net + live.net - ((base.cogs ?? 0) + (live.cogs ?? 0)),
+          orders: (base.orders ?? 0) + (live.orders ?? 0),
+        };
+      }
       const empty = f.revenue === 0 && f.returns === 0 && !f.orders;
       return { ...range, figures: empty ? null : f };
     })
@@ -125,7 +164,13 @@ const cache = new Map<string, { at: number; data: RangeResult[] }>();
 const ttlFor = (ranges: FigureRange[], todayKey: string) => (ranges.some(r => r.end >= todayKey) ? 60_000 : 600_000);
 export const clearSalesFiguresCache = () => cache.clear();
 
-export function createSalesFiguresRouter(supabase: SupabaseClient, requireAuth: RequestHandler, source: SalesFiguresSource = supabaseSource(supabase)): Router {
+export function createSalesFiguresRouter(
+  supabase: SupabaseClient,
+  requireAuth: RequestHandler,
+  source: SalesFiguresSource = supabaseSource(supabase),
+  /** Bảng tổng theo ngày; null = luôn tính từ đơn. */
+  reader: SalesDayReader | null = createSupabaseSalesDayStore(supabase, source)
+): Router {
   const router = Router();
   router.get('/api/overview/sales-figures', requireAuth, async (req, res) => {
     const ranges = parseRanges(req.query.ranges);
@@ -135,7 +180,23 @@ export function createSalesFiguresRouter(supabase: SupabaseClient, requireAuth: 
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < ttlFor(ranges, todayKey)) return res.json({ ranges: hit.data, cached: true });
     try {
-      const data = await computeRangeFigures(source, ranges);
+      let ready = false;
+      try {
+        ready = reader ? await reader.isReady() : false;
+      } catch {
+        ready = false; // chưa có bảng / chưa có trạng thái → tính từ đơn như cũ
+      }
+      let data: RangeResult[];
+      if (reader && ready) {
+        try {
+          data = await computeRangeFiguresFromDays(source, reader, ranges, todayKey);
+        } catch (err) {
+          console.error('[Overview] sales-figures đọc bảng tổng lỗi, tính từ đơn:', err);
+          data = await computeRangeFigures(source, ranges);
+        }
+      } else {
+        data = await computeRangeFigures(source, ranges);
+      }
       cache.set(key, { at: Date.now(), data });
       res.json({ ranges: data, cached: false });
     } catch (err) {

@@ -84,6 +84,47 @@ export const figuresFromOrders = (
   };
 };
 
+/**
+ * Số 6 ô của TỪNG NGÀY trong [start, end] (ngày không có đơn thì không có mặt trong kết quả).
+ * Cộng các ngày lại = đúng `figuresFromOrders` của cả kỳ (doanh thu, trả hàng, giá vốn, số hóa đơn) — dùng cho bảng tổng theo ngày
+ * ở máy chủ (routes/salesDaySummary.ts, OVERVIEW-SERVER-02).
+ */
+export const figuresByDay = (
+  orders: POSOrder[],
+  products: POSProduct[],
+  inventoryTransactions: InventoryTransaction[] | undefined,
+  start: string,
+  end: string
+): Map<string, SalesFigures> => {
+  const out = new Map<string, SalesFigures>();
+  if (start > end) return out;
+  const days: string[] = [];
+  for (let k = start; k <= end; k = addDaysKey(k, 1)) days.push(k);
+  const rows = getSalesProfitRowsByDate(orders, products, { startDate: start, endDate: end }, { status: 'completed' }, inventoryTransactions);
+  const aligned = rows.length === days.length;
+  const returnsByDay = new Map<string, number>();
+  const countByDay = new Map<string, number>();
+  for (const order of orders) {
+    if (!completed(order)) continue;
+    const key = dayOfOrder(order);
+    if (key < start || key > end) continue;
+    if (order.isReturn) returnsByDay.set(key, (returnsByDay.get(key) ?? 0) + Math.abs(Number(order.totalAmount) || 0));
+    else countByDay.set(key, (countByDay.get(key) ?? 0) + 1);
+  }
+  days.forEach((day, i) => {
+    // Hàng báo cáo xếp đúng thứ tự ngày; nếu lệch (múi giờ lạ) thì tính riêng từng ngày cho chắc.
+    const f = aligned
+      ? (() => {
+          const returns = returnsByDay.get(day) ?? 0;
+          const net = rows[i].revenue;
+          return { revenue: net + returns, returns, net, cogs: rows[i].cogs, profit: net - rows[i].cogs, orders: countByDay.get(day) ?? 0 } as SalesFigures;
+        })()
+      : figuresFromOrders(orders, products, inventoryTransactions, day, day);
+    if (f.revenue !== 0 || f.returns !== 0 || f.net !== 0 || (f.cogs ?? 0) !== 0 || (f.orders ?? 0) !== 0) out.set(day, f);
+  });
+  return out;
+};
+
 /** Từ bảng doanh thu KiotViet (revenue_records) — dùng cho kỳ cũ ngoài số đơn app đã tải. */
 export const figuresFromRecords = (records: RevenueRecord[], start: string, end: string): SalesFigures | null => {
   let gross = 0;

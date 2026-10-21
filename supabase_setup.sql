@@ -2636,3 +2636,19 @@ ALTER TABLE public.inventory_value_month ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "inventory_value_month_read" ON public.inventory_value_month;
 CREATE POLICY "inventory_value_month_read" ON public.inventory_value_month FOR SELECT TO authenticated USING (true);
 REVOKE ALL ON public.inventory_value_month FROM anon;
+
+-- === 047_sales_day_summary.sql (OVERVIEW-SERVER-02) ===
+CREATE TABLE IF NOT EXISTS public.sales_day_summary (
+  day TEXT PRIMARY KEY,                      -- 'YYYY-MM-DD'
+  revenue NUMERIC NOT NULL DEFAULT 0,        -- doanh thu bán hàng (sau giảm giá, trước trừ trả hàng)
+  returns NUMERIC NOT NULL DEFAULT 0,        -- giá trị hàng trả
+  net NUMERIC NOT NULL DEFAULT 0,            -- doanh thu thuần = revenue − returns
+  cogs NUMERIC NOT NULL DEFAULT 0,           -- giá vốn đã trừ giá vốn hàng trả
+  orders INTEGER NOT NULL DEFAULT 0,         -- số hóa đơn bán (không tính đơn trả)
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.sales_day_summary ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "sales_day_summary_read" ON public.sales_day_summary;
+CREATE POLICY "sales_day_summary_read" ON public.sales_day_summary FOR SELECT TO authenticated USING (true);
+REVOKE ALL ON public.sales_day_summary FROM anon;

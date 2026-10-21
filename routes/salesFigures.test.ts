@@ -94,7 +94,7 @@ describe('đường /api/overview/sales-figures', () => {
     let calls = 0;
     const counting: SalesFiguresSource = { ...source, loadOrders: async r => { calls += 1; return source.loadOrders(r); } };
     const app = express();
-    app.use(createSalesFiguresRouter({} as never, (_req, _res, next) => next(), counting));
+    app.use(createSalesFiguresRouter({} as never, (_req, _res, next) => next(), counting, null));
     const server = app.listen(0);
     try {
       const port = (server.address() as { port: number }).port;

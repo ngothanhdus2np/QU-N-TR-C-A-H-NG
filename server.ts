@@ -52,7 +52,8 @@ import { createShopeeSyncRouter } from './routes/shopeeSync';
 import { createInventoryOutSyncRouter, runInventoryOutSync } from './routes/inventoryOutSync';
 import { createInventoryRouter, runInventorySummaryJob } from './routes/inventorySummary';
 import { createOverviewRouter } from './routes/overviewSummary';
-import { createSalesFiguresRouter } from './routes/salesFigures';
+import { createSalesFiguresRouter, supabaseSource } from './routes/salesFigures';
+import { runSalesDayJob } from './routes/salesDaySummary';
 import { createAdsSpendSyncRouter, runAdsSpendSync } from './routes/adsSpendSync';
 import { createPosMobileRouter } from './routes/posMobile';
 import { errorHandler } from './services/errorTracking';
@@ -739,6 +740,17 @@ async function startServer() {
         .catch(e => console.error('[Tồn kho] Lỗi chốt số:', e));
     setTimeout(runInventorySummary, 60_000);
     setInterval(runInventorySummary, INVENTORY_SUMMARY_INTERVAL);
+
+    // Bảng tổng theo ngày cho 6 ô Tổng quan (OVERVIEW-SERVER-02): lần đầu tính lại lịch sử, sau đó chỉ tính ngày có đơn mới.
+    const runSalesDay = () =>
+      runSalesDayJob(supabase, supabaseSource(supabase))
+        .then(r => {
+          if (r?.backfilledMonths) console.log(`[Doanh thu ngày] Đã tính lại ${r.backfilledMonths} tháng lịch sử`);
+          else if (r?.rebuilt) console.log('[Doanh thu ngày] Đã tính lại 62 ngày gần nhất');
+        })
+        .catch(e => console.error('[Doanh thu ngày] Lỗi tính bảng tổng:', e));
+    setTimeout(runSalesDay, 90_000);
+    setInterval(runSalesDay, INVENTORY_SUMMARY_INTERVAL);
 
     const ADS_SPEND_SYNC_INTERVAL = 30 * 60 * 1000; // 30 phút
     setInterval(() => {
