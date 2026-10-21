@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '../../ui/Toast';
 import { getAuthHeaders } from '../../../services/apiService';
+import { saveDisplayName, useMyDisplayName } from '../../../services/displayName';
 
 type UserRole = 'cashier' | 'manager' | 'owner';
 
@@ -34,6 +35,55 @@ const ROLE_LABELS: Record<RegisterRole, string> = {
 function formatDate(iso: string | null) {
   if (!iso) return '—';
   return new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** Ô "Tên hiển thị của tôi": gõ một lần, lời chào và menu trái dùng tên này (vd "Chào buổi trưa, Du"). */
+function MyDisplayNameCard() {
+  const { showToast } = useToast();
+  const current = useMyDisplayName();
+  const [value, setValue] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => setValue(current), [current]);
+  const onSave = async () => {
+    setSaving(true);
+    const { name, remote } = await saveDisplayName(value);
+    setSaving(false);
+    showToast(
+      name
+        ? remote
+          ? `Đã lưu tên hiển thị: ${name}`
+          : `Đã lưu tên "${name}" trên máy này (chưa lưu được lên hệ thống)`
+        : 'Đã xóa tên hiển thị',
+      remote ? 'success' : 'info'
+    );
+  };
+  return (
+    <div className="rounded-2xl border border-slate-100 bg-white p-4">
+      <h3 className="text-sm font-semibold text-slate-800">Tên hiển thị của tôi</h3>
+      <p className="mt-0.5 text-xs text-slate-500">
+        Dùng cho lời chào ở trang Tổng quan, ví dụ "Chào buổi trưa, Du". Tên gọi lấy từ chữ cuối.
+      </p>
+      <div className="mt-3 flex gap-2">
+        <input
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && !saving && void onSave()}
+          maxLength={60}
+          placeholder="Ví dụ: Ngô Thành Du"
+          aria-label="Tên hiển thị của tôi"
+          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-300"
+        />
+        <button
+          type="button"
+          onClick={() => void onSave()}
+          disabled={saving}
+          className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {saving ? 'Đang lưu…' : 'Lưu'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export default function AccountsTab() {
@@ -176,6 +226,7 @@ export default function AccountsTab() {
 
   return (
     <div className="space-y-4">
+      <MyDisplayNameCard />
       {/* Header + nút thêm */}
       <div className="flex items-center justify-between">
         <div>

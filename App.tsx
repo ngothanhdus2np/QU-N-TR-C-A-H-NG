@@ -21,6 +21,7 @@ import { TOPBAR_TITLE_SLOT_ID } from './components/overview/overviewChrome';
 import './hooks/useFontChoice';
 // Áp màu chính người dùng đã chọn (nền chuyển màu + màu nhấn) ngay khi app nạp.
 import './hooks/useAccentColor';
+import { DISPLAY_NAME_EVENT, readLocalDisplayName } from './services/displayName';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';
@@ -137,8 +138,17 @@ const App: React.FC = () => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       const meta = session?.user?.user_metadata || {};
       setUserRole(meta.role || 'owner');
-      setUserDisplayName(meta.display_name || session?.user?.email || '');
+      setUserDisplayName(meta.display_name || readLocalDisplayName() || session?.user?.email || '');
     });
+  }, []);
+  // Đổi "Tên hiển thị" ở Cài đặt › Tài khoản thì menu trái đổi ngay.
+  useEffect(() => {
+    const onName = (e: Event) => {
+      const next = (e as CustomEvent<string>).detail;
+      if (next) setUserDisplayName(next);
+    };
+    window.addEventListener(DISPLAY_NAME_EVENT, onName);
+    return () => window.removeEventListener(DISPLAY_NAME_EVENT, onName);
   }, []);
 
   // Thu ngân: nếu không phải /pos và chưa được unlock → redirect về /pos
