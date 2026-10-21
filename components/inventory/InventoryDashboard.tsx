@@ -16,8 +16,9 @@ import {
 } from '../../src/lib/inventoryMetrics';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService, getAuthHeaders } from '../../services/apiService';
 import { PURCHASE_PREFILL_KEY, SETTINGS_TAB_REQUEST_KEY, type PurchasePrefillLine } from '../../constants/navigation';
-import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
+import { C, SCREEN_BG, SHELF_STATUS_COLOR, dmy, m, pct, round1, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
+import { ShelfSizeTile, StockValueTile } from '../dashboard-ui/metricTiles';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 import { useToast } from '../ui/Toast';
 
@@ -258,17 +259,7 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
         {/* ---------- 5 ô số liệu ---------- */}
         {/* Điện thoại: 2 cột (ô "Size trên kệ" rộng hết hàng, xuống cuối); máy tính: 5 ô một hàng. */}
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-          <Tile twoLineTitleOnMobile title="Tiền nằm trong hàng">
-            <BigNumber value={tr(snap.stockCost)} unit="triệu" />
-            <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-              Theo giá vốn · theo giá bán ≈ {trUnit(snap.stockSale)}
-            </div>
-            {snap.missingCostModels > 0 && (
-              <div className="text-[12.5px]" style={{ color: C.amberText }}>
-                {snap.missingCostModels} mã chưa có giá vốn
-              </div>
-            )}
-          </Tile>
+          <StockValueTile snap={snap} />
           <Tile twoLineTitleOnMobile title="Bán hết trong">
             {snap.daysToSell !== null ? (
               <>
@@ -300,20 +291,7 @@ const InventoryDashboard: React.FC<Props> = ({ data, isLoading = false, onNaviga
               />
             )}
           </Tile>
-          <Tile twoLineTitleOnMobile title="Size trên kệ" className="order-last col-span-2 xl:order-none xl:col-span-1">
-            <BigNumber value={pct(snap.size.fullPct, 0)} unit="đủ size" />
-            <div className="mt-auto pt-1">
-              <div className="flex h-2 gap-0.5 overflow-hidden rounded">
-                <div style={{ flex: snap.size.full || 0.0001, background: C.lime }} />
-                <div style={{ flex: snap.size.partial || 0.0001, background: '#8E9CF2' }} />
-                <div style={{ flex: snap.size.broken || 0.0001, background: C.red }} />
-              </div>
-              <div className="mt-1.5 text-xs" style={{ color: C.muted }}>
-                {snap.size.full.toLocaleString('vi-VN')} đủ · {snap.size.partial.toLocaleString('vi-VN')} thiếu vài size ·{' '}
-                {snap.size.broken.toLocaleString('vi-VN')} gãy
-              </div>
-            </div>
-          </Tile>
+          <ShelfSizeTile snap={snap} className="order-last col-span-2 xl:order-none xl:col-span-1" />
           <Tile twoLineTitleOnMobile title={`Hàng chậm ${INVENTORY_RULES.slowDays} ngày`}>
             <BigNumber value={snap.slow.count.toLocaleString('vi-VN')} unit="mã" />
             <div className="mt-auto text-[12.5px] font-medium" style={{ color: snap.slow.count > 0 ? C.redText : C.muted }}>

@@ -8,6 +8,7 @@ import {
   buildAttendanceDays,
   buildStaffMonths,
   buildStaffRows,
+  computeStaffSales,
   defaultStaffMonth,
   monthLabel,
   monthsBetween,
@@ -19,6 +20,7 @@ import {
 } from '../../src/lib/overviewScreens';
 import { C, SCREEN_BG, dmy, m, pct, round1, tr } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Tile } from '../dashboard-ui/components';
+import { StaffSalesTile } from '../dashboard-ui/metricTiles';
 import { BarColumns, Legend } from '../dashboard-ui/BarColumns';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
 import PageHeader from './PageHeader';
@@ -89,16 +91,10 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
       }),
     [fromKey, toKey, months, data.employees, payroll, data.attendance, sales, data.advances, data.shortages]
   );
-  const staffSales = rows.reduce((s, r) => s + r.sales, 0);
-  const storeRevenue = useMemo(() => {
-    let total = 0;
-    dailyRevenue.forEach((v, day) => {
-      if (day >= fromKey && day <= toKey) total += v;
-    });
-    return total;
-  }, [dailyRevenue, fromKey, toKey]);
-  const revenueCovers = Boolean(latestDay) && latestDay >= toKey;
-  const staffSalesPct = revenueCovers && storeRevenue > 0 ? (staffSales / storeRevenue) * 100 : null;
+  const { staffSales, storeRevenue, revenueCovers, staffSalesPct } = useMemo(
+    () => computeStaffSales(rows, dailyRevenue, fromKey, toKey, latestDay),
+    [rows, dailyRevenue, fromKey, toKey, latestDay]
+  );
 
   /* ---- % đơn có ghi người bán (bảng tính sẵn theo tháng) ---- */
   const ordersRes = useAuthedJson<{ rows: (Partial<OrderStats> & { month: string })[] }>('/api/overview/orders?months=36');
@@ -288,12 +284,7 @@ const StaffOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate })
               <NotEnough text={!pay.hasPayroll ? 'Chưa có bảng lương.' : 'Tháng chưa đủ số bán hàng.'} />
             )}
           </Tile>
-          <Tile twoLineTitleOnMobile title="Nhân viên bán được">
-            <BigNumber value={tr(staffSales)} unit="triệu" />
-            <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-              {staffSalesPct !== null ? `≈ ${pct(staffSalesPct, 0)} doanh thu cửa hàng` : 'Theo bảng doanh số nhân viên'}
-            </div>
-          </Tile>
+          <StaffSalesTile staffSales={staffSales} staffSalesPct={staffSalesPct} />
           <Tile twoLineTitleOnMobile title="1 đồng lương mang về">
             {pay.salesPerSalary !== null ? (
               <>

@@ -11,11 +11,12 @@ import {
   monthsBetween,
   monthsEndingAt,
   rankSuppliers,
-  sumPurchasesInRange,
+  computePurchaseSpend,
   type SupplierMonthInput,
 } from '../../src/lib/overviewScreens';
 import { C, SCREEN_BG, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
+import { PurchaseSpendTile, SupplierDebtTile } from '../dashboard-ui/metricTiles';
 import { BarColumns, Legend } from '../dashboard-ui/BarColumns';
 import { useAuthedJson, useSalesAnchor } from '../dashboard-ui/hooks';
 import { useSharedPeriod } from '../dashboard-ui/PeriodBar';
@@ -73,12 +74,10 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
     [rows, invRes.data, months, lastMonth]
   );
   // Tiền nhập trong kỳ: tính thẳng từ phiếu nếu app đã tải đủ phiếu của kỳ; không thì cộng bảng tháng (tháng trọn).
-  const purchase = useMemo(() => {
-    const direct = sumPurchasesInRange(data.inventoryTransactions || [], fromKey, toKey);
-    if (direct.covered) return { total: direct.total, wholeMonths: false, ok: true };
-    const total = buildPurchaseMonths(rows, [], months).reduce((s, x) => s + x.purchase, 0);
-    return { total, wholeMonths: true, ok: hasRows };
-  }, [data.inventoryTransactions, fromKey, toKey, rows, months, hasRows]);
+  const purchase = useMemo(
+    () => computePurchaseSpend(data.inventoryTransactions || [], rows, months, fromKey, toKey),
+    [data.inventoryTransactions, fromKey, toKey, rows, months]
+  );
   // Nhập so với bán ra: theo tháng trọn của kỳ (giá vốn bán ra chỉ có theo tháng).
   const compare = useMemo(() => {
     const list = buildPurchaseMonths(rows, invRes.data?.monthGroups ?? [], months);
@@ -192,12 +191,7 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
 
         {/* ---------- 5 ô số liệu ---------- */}
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-5">
-          <Tile twoLineTitleOnMobile title="Còn nợ nhà cung cấp">
-            <BigNumber value={tr(debts.total)} unit="triệu" />
-            <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-              {debts.count} nhà cung cấp
-            </div>
-          </Tile>
+          <SupplierDebtTile debts={debts} />
           <Tile twoLineTitleOnMobile title="Nợ lâu chưa trả">
             <BigNumber value={tr(debts.overdueTotal)} unit="triệu" color={debts.overdueCount > 0 ? C.redText : undefined} />
             <div className="mt-auto text-[12.5px] font-medium" style={{ color: debts.overdueCount > 0 ? C.redText : C.muted }}>
@@ -206,23 +200,7 @@ const PurchaseOverview: React.FC<Props> = ({ data, isLoading = false, onNavigate
                 : `Không có nhà nào quá ${OVERVIEW_RULES.overdueDays} ngày`}
             </div>
           </Tile>
-          <Tile twoLineTitleOnMobile title="Tiền nhập trong kỳ">
-            {purchase.ok ? (
-              <>
-                <BigNumber
-                  value={purchase.total >= 1e9 ? (purchase.total / 1e9).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : tr(purchase.total)}
-                  unit={purchase.total >= 1e9 ? 'tỷ' : 'triệu'}
-                />
-                <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                  Đã trừ trả hàng NCC
-                  {purchase.wholeMonths && months.length > 1 ? ` · trung bình ${trUnit(purchase.total / months.length)}/tháng` : ''}
-                  {purchase.wholeMonths && period.kind === 'custom' ? ' · tính theo tháng trọn' : ''}
-                </div>
-              </>
-            ) : (
-              <NotEnough loading={summaryLoading} text={notComputed} />
-            )}
-          </Tile>
+          <PurchaseSpendTile purchase={purchase} monthCount={months.length} periodKind={period.kind} loading={summaryLoading} notComputedText={notComputed} />
           <Tile twoLineTitleOnMobile title="Nhập so với bán ra">
             {compare ? (
               <>

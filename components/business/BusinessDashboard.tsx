@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Check,
   ChevronRight,
   Clock,
   CloudUpload,
@@ -34,6 +33,7 @@ import PageHeader from '../overview/PageHeader';
 import { POS_ORDER_BOOTSTRAP_DAYS, apiService } from '../../services/apiService';
 import { C, SCREEN_BG, SERIES_COLORS, dmy, m, pct, round1, tr, trUnit } from '../dashboard-ui/theme';
 import { AiInsightBox, BigNumber, ChangeText, NotEnough, Panel, Pill, Tile } from '../dashboard-ui/components';
+import { BreakEvenTile } from '../dashboard-ui/metricTiles';
 import { Modal } from '../shared/ui/Modal';
 import { CardSkeleton } from '../shared/ui/Skeleton';
 
@@ -495,48 +495,7 @@ const BusinessDashboard: React.FC<Props> = ({
             )}
           </Tile>
 
-          <Tile title="Hòa vốn">
-            {summary.breakEven.revenueNeeded !== null ? (
-              <>
-                <div className="flex items-center gap-2">
-                  {summary.breakEven.passedDay !== null ? (
-                    <>
-                      <span
-                        className="flex h-7 w-7 items-center justify-center rounded-full"
-                        style={{ background: C.limeSoft, color: C.limeText }}
-                      >
-                        <Check className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span className="text-xl font-normal">
-                        Đã qua ngày {summary.breakEven.passedDate ? dmy(summary.breakEven.passedDate).slice(0, 5) : ''}
-                      </span>
-                    </>
-                  ) : (
-                    <span className="text-xl font-normal" style={{ color: C.redText }}>
-                      Chưa qua hòa vốn
-                    </span>
-                  )}
-                </div>
-                <div className="text-[13px]" style={{ color: C.muted }}>
-                  Cần {trUnit(summary.breakEven.revenueNeeded)} doanh thu để đủ chi phí của kỳ
-                </div>
-                {summary.profit.marginPct !== null && (
-                  <div className="mt-auto text-[12.5px]" style={{ color: C.muted }}>
-                    Mỗi đồng bán thêm ≈ {pct(summary.profit.marginPct, 0)} là lãi
-                  </div>
-                )}
-              </>
-            ) : (
-              <NotEnough
-                loading={ordersLoading && summary.expensesApplicable}
-                text={
-                  summary.expensesApplicable
-                    ? 'Cần lãi gộp và chi phí của kỳ để tính.'
-                    : 'Chi phí ghi theo tháng — chọn tháng, quý hoặc năm để xem hòa vốn.'
-                }
-              />
-            )}
-          </Tile>
+          <BreakEvenTile summary={summary} ordersLoading={ordersLoading} />
           </div>
         </div>
 

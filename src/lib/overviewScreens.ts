@@ -193,6 +193,43 @@ export const sumPurchasesInRange = (transactions: InventoryTransaction[], fromKe
   return { total: round(total), receipts, covered: Boolean(oldest) && oldest <= fromKey };
 };
 
+/**
+ * Ô "Tiền nhập trong kỳ": tính thẳng từ phiếu nếu app đã tải đủ phiếu của kỳ; không thì cộng bảng tháng (tháng trọn).
+ * Dùng chung trang Mua hàng & NCC và Tổng quan chính.
+ */
+export const computePurchaseSpend = (
+  transactions: InventoryTransaction[],
+  monthRows: SupplierMonthInput[],
+  months: string[],
+  fromKey: string,
+  toKey: string
+): { total: number; wholeMonths: boolean; ok: boolean } => {
+  const direct = sumPurchasesInRange(transactions, fromKey, toKey);
+  if (direct.covered) return { total: direct.total, wholeMonths: false, ok: true };
+  const total = buildPurchaseMonths(monthRows, [], months).reduce((sum, x) => sum + x.purchase, 0);
+  return { total, wholeMonths: true, ok: monthRows.length > 0 };
+};
+
+/**
+ * Ô "Nhân viên bán được": tổng doanh số các nhân viên trong kỳ và % trên doanh thu cửa hàng (chỉ khi số bán hàng đã phủ hết kỳ).
+ * Dùng chung trang Nhân viên và Tổng quan chính.
+ */
+export const computeStaffSales = (
+  rows: { sales: number }[],
+  dailyRevenue: Map<string, number>,
+  fromKey: string,
+  toKey: string,
+  latestDay: string
+): { staffSales: number; storeRevenue: number; revenueCovers: boolean; staffSalesPct: number | null } => {
+  const staffSales = rows.reduce((sum, r) => sum + r.sales, 0);
+  let storeRevenue = 0;
+  dailyRevenue.forEach((v, day) => {
+    if (day >= fromKey && day <= toKey) storeRevenue += v;
+  });
+  const revenueCovers = Boolean(latestDay) && latestDay >= toKey;
+  return { staffSales, storeRevenue, revenueCovers, staffSalesPct: revenueCovers && storeRevenue > 0 ? (staffSales / storeRevenue) * 100 : null };
+};
+
 /* ============================================================
    NHÀ CUNG CẤP — nợ (tính trên màn hình từ sổ nợ)
    ============================================================ */

@@ -47,6 +47,7 @@ const ShelfMapOverviewCard = React.lazy(() => import('../shelf-map/ShelfMapOverv
 import { useAuthedJson, useOrdersRange, useSalesAnchor } from '../dashboard-ui/hooks';
 import { buildCompareRanges, figuresFromOrders } from '../../src/lib/todayMetrics';
 import SalesKpis from './SalesKpis';
+import ExtraTiles from './ExtraTiles';
 import SalesChart from './SalesChart';
 import TopProducts from './TopProducts';
 import { useServerSalesFigures, type ServerRange } from './useServerSalesFigures';
@@ -139,7 +140,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
   );
 
   /* ---- Bảng tính sẵn máy chủ ---- */
-  const supplierRes = useAuthedJson<{ rows: SupplierMonthInput[] }>('/api/overview/suppliers?months=13');
+  const supplierRes = useAuthedJson<{ rows: SupplierMonthInput[] }>('/api/overview/suppliers?months=36');
   const invRes = useAuthedJson<{ monthGroups?: { month: string; cogs: number; source?: string }[] }>('/api/inventory/summary?months=13');
   const ordersRes = useAuthedJson<{ rows: (Partial<OrderStats> & { month: string })[] }>('/api/overview/orders?months=36');
 
@@ -377,7 +378,24 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
           onNavigate={onNavigate}
         />
 
-        {/* ---------- Hàng 2: biểu đồ doanh thu thuần (2/3) + việc cần giải quyết (1/3) ---------- */}
+        {/* ---------- Hàng 2: 6 ô lấy từ các trang con (Hòa vốn, Nhập hàng, Nợ NCC, Giá trị kho, Size, Nhân viên) ---------- */}
+        <ExtraTiles
+          data={data}
+          summary={summary}
+          ordersLoading={periodOrders.loading}
+          snap={snap}
+          supplierRows={supplierRes.data?.rows ?? []}
+          supplierLoading={supplierRes.loading}
+          periodKind={period.kind}
+          fromKey={period.start}
+          toKey={periodTo}
+          anchorDay={anchorDay}
+          dailyRevenue={dailyRevenue}
+          latestDay={latestDay}
+          onNavigate={onNavigate}
+        />
+
+        {/* ---------- Hàng 3: biểu đồ doanh thu thuần (2/3) + việc cần giải quyết (1/3) ---------- */}
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
           <SalesChart start={period.start} end={periodTo} daily={dailyRevenue} orders={periodOrders.orders} ordersLoading={periodOrders.loading} />
           <Panel as="section" labelledBy="tq-viec" className="ps-rise relative min-w-0" style={{ ['--i' as string]: 7 }}>

@@ -1569,3 +1569,14 @@ Kệ có `qtyOnly` (kệ treo vớ, kệ 29 lót giày, khu đổ đống, tủ 
 - Số kệ riêng trong bảng gán: 41–49 = kệ tường 1–9, 51–55 = kệ treo 1–5, 61 / 62 = đổ đống nam / nữ, 63 = tủ 3 (Source: `constants/shelfLayout.ts` `SPECIAL_SHELF_NUMBERS`). Kệ chưa gán nhóm nào = xám.
 - Khu chỉ đếm số lượng (kệ treo, đổ đống, tủ, kệ 29) tô màu xanh dương nhạt theo số lượng, không xét đủ size.
 - Source: `src/lib/shelfMap.ts` (`buildShelfInventoryByAssignments`), `components/shelf-map/ShelfMapOverviewCard.tsx`.
+
+### 24.x Hàng 2 trang Tổng quan — 6 ô lấy từ các trang con (OVERVIEW-EXTRA-TILES-01, bản xem thử)
+Cùng số, cùng dòng phụ với trang gốc (các trang con giữ nguyên ô của chúng); mỗi ô chỉ VẼ ở một nơi: `components/dashboard-ui/metricTiles.tsx`.
+| Ô | Trang gốc | Theo kỳ? | Source |
+|---|---|---|---|
+| Hòa vốn | Kinh doanh | Có (chỉ tháng/quý/năm) | `buildBusinessSummary().breakEven` |
+| Tiền nhập trong kỳ | Mua hàng & NCC | Có | `computePurchaseSpend` (phiếu nhập nếu đủ; không thì cộng bảng tháng) |
+| Còn nợ nhà cung cấp | Mua hàng & NCC | Không (số hiện tại) | `buildSupplierDebts` |
+| Tiền nằm trong hàng | Tồn kho | Không | `buildInventorySnapshot().stockCost` |
+| Size trên kệ | Tồn kho | Không | `buildInventorySnapshot().size` |
+| Nhân viên bán được | Nhân viên | Có | `computeStaffSales` (Σ doanh số NV; % trên doanh thu cửa hàng khi số bán phủ hết kỳ) |
