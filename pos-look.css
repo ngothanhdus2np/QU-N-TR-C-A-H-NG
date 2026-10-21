@@ -147,3 +147,4 @@
 :root .pos-look.pos-look [class*="shadow-indigo"]{box-shadow:0 4px 14px rgba(58,71,181,.18) !important}
 :root .pos-look.pos-look{color:#141B34}
 :root .pos-look.pos-look .pos-checkout-btn svg{color:#fff !important}
+:root .pos-look.pos-look em,:root .pos-look.pos-look i{font-style:normal}

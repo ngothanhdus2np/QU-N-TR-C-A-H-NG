@@ -827,7 +827,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
               <span className="text-xs font-normal text-indigo-900 uppercase tracking-widest">
                 Cần thanh toán
               </span>
-              <span className="text-xl font-normal text-indigo-600 tracking-tighter italic">
+              <span className="text-xl font-normal text-indigo-600 tracking-tighter">
                 {netPayable.toLocaleString()}
               </span>
             </div>
@@ -1098,7 +1098,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
             </span>
           )}
         </button>
-        <p className="text-center text-[7px] text-slate-300 mt-3 uppercase font-normal tracking-[0.4em] opacity-40 italic">
+        <p className="text-center text-[7px] text-slate-300 mt-3 uppercase font-normal tracking-[0.4em] opacity-40">
           CFO Brain POS • v2.0 Terminal
         </p>
       </div>

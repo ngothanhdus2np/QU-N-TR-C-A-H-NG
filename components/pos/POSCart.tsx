@@ -46,7 +46,7 @@ const CartItemRow = React.memo(
           : 'bg-white border-slate-200 hover:border-indigo-200 hover:shadow-md'
     }`}
     >
-      <span className="w-12 shrink-0 text-center text-slate-400 italic tabular-nums">{idx}</span>
+      <span className="w-12 shrink-0 text-center text-slate-400 tabular-nums">{idx}</span>
       <div className="w-14 shrink-0 flex justify-center">
         <button
           onClick={() => onRemove(item.productId)}
@@ -220,7 +220,7 @@ const POSCart: React.FC<POSCartProps> = ({
           </div>
 
           {/* Return Items List */}
-          <div className="h-1/2 overflow-y-auto no-scrollbar border-b border-indigo-100 bg-white italic">
+          <div className="h-1/2 overflow-y-auto no-scrollbar border-b border-indigo-100 bg-white">
             {returnCart.length === 0 ? (
               <div className="h-full flex items-center justify-center text-slate-300 py-10">
                 <p className="text-2xs font-normal uppercase tracking-widest">
