@@ -10,7 +10,12 @@ type SearchData = Pick<AppData, 'posProducts' | 'posCustomers' | 'suppliers' | '
  * Ô tìm kiếm chung ở thanh trên cùng: trang, hàng hóa, khách hàng, nhà cung cấp, nhân viên, đơn hàng, phiếu nhập.
  * Gõ không dấu vẫn tìm được. Cmd/Ctrl+K để gõ nhanh, mũi tên + Enter để chọn, Esc để đóng.
  */
-const GlobalSearch: React.FC<{ data: SearchData; onNavigate: (tab: string) => void }> = ({ data, onNavigate }) => {
+const GlobalSearch: React.FC<{
+  data: SearchData;
+  onNavigate: (tab: string) => void;
+  /** Trang không còn thanh trên cùng: không hiện ô tìm sẵn, chỉ mở hộp tìm nổi giữa màn hình khi bấm ⌘K / Ctrl+K. */
+  floating?: boolean;
+}> = ({ data, onNavigate, floating = false }) => {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [mobile, setMobile] = useState(false);
@@ -89,6 +94,64 @@ const GlobalSearch: React.FC<{ data: SearchData; onNavigate: (tab: string) => vo
 
   const showList = open && query.trim().length > 0;
   let lastGroup = '';
+
+  if (floating) {
+    return (
+      <div className={open ? 'fixed inset-0 z-modal flex items-start justify-center bg-slate-900/20 px-4 pt-[14vh]' : 'hidden'}>
+        <div ref={boxRef} className="w-full max-w-[28rem]">
+          <div className="relative">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={e => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onKeyDown={onInputKey}
+            placeholder="Tìm mọi thứ…  Esc để đóng"
+            aria-label="Tìm kiếm trong app"
+            role="combobox"
+            aria-expanded={showList}
+            aria-controls="gs-list-floating"
+            autoComplete="off"
+            className="h-12 w-full rounded-2xl border border-slate-100 bg-white pl-11 pr-4 text-sm text-slate-800 shadow-2xl outline-none focus:ring-2 focus:ring-indigo-100"
+          />
+          </div>
+          {showList && (
+            <div id="gs-list-floating" role="listbox" className="mt-2 max-h-[60vh] overflow-y-auto rounded-2xl border border-slate-100 bg-white p-1.5 shadow-2xl">
+              {results.length === 0 ? (
+                <p className="px-3 py-4 text-center text-sm text-slate-400">Không tìm thấy “{query.trim()}”</p>
+              ) : (
+                results.map((it, i) => {
+                  const header = it.group !== lastGroup ? GROUP_LABEL[it.group] : null;
+                  lastGroup = it.group;
+                  return (
+                    <React.Fragment key={it.id}>
+                      {header && <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{header}</p>}
+                      <button
+                        type="button"
+                        id={`gs-opt-${i}`}
+                        role="option"
+                        aria-selected={i === active}
+                        onMouseEnter={() => setActive(i)}
+                        onClick={() => choose(it)}
+                        className={`flex w-full flex-col items-start rounded-xl px-3 py-2 text-left transition-colors ${i === active ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
+                      >
+                        <span className="w-full truncate text-sm font-medium text-slate-800">{it.title}</span>
+                        {it.subtitle && <span className="w-full truncate text-xs text-slate-500">{it.subtitle}</span>}
+                      </button>
+                    </React.Fragment>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={boxRef} className="relative">

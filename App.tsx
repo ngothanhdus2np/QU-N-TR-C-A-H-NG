@@ -226,6 +226,9 @@ const App: React.FC = () => {
   });
   const useSidebarLayout = layoutMode === 'sidebar' && activeTab !== 'pos';
 
+  // Bố cục mới, máy tính: chỉ trang Tổng quan còn dải trên cùng (lời chào + tìm kiếm); các trang khác thu về 0 cho khung nội dung cao bằng menu trái.
+  const collapseTopBar = useSidebarLayout && !OVERVIEW_TAB_IDS.includes(activeTab);
+
   const isFixedViewportTab =
     activeTab === 'staff' ||
     activeTab === 'staff-ledger' ||
@@ -259,6 +262,8 @@ const App: React.FC = () => {
           userRoleLabel={ROLE_LABEL[userRole] || userRole}
           onSignOut={() => signOut()}
           onOpenStyle={() => window.dispatchEvent(new Event(OPEN_STYLE_POPUP_EVENT))}
+          alerts={alerts}
+          syncErrors={syncErrors}
         />
       )}
     <div className="flex flex-col flex-1 min-w-0 h-screen overflow-hidden">
@@ -296,6 +301,7 @@ const App: React.FC = () => {
               hideSectionNav={useSidebarLayout}
               onOpenMobileNav={() => setMobileNavOpen(true)}
               searchSlot={<GlobalSearch data={data} onNavigate={handleSetActiveTab} />}
+              collapseOnDesktop={collapseTopBar}
               leftSlot={
                 useSidebarLayout && OVERVIEW_TAB_IDS.includes(activeTab) ? (
                   <div id={TOPBAR_TITLE_SLOT_ID} className="min-w-0" />
@@ -305,6 +311,11 @@ const App: React.FC = () => {
           </motion.div>
         )}
       </AnimatePresence>
+      {collapseTopBar && (
+        <div className="hidden lg:block">
+          <GlobalSearch floating data={data} onNavigate={handleSetActiveTab} />
+        </div>
+      )}
       <main
         className={`relative ${
           activeTab === 'pos' || isFixedViewportTab

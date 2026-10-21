@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import NotificationBell from './NotificationBell';
+import type { AppAlert } from '../../types';
 import {
   BarChart2,
   ChevronDown,
@@ -68,6 +70,9 @@ interface AppSidebarProps {
   userRoleLabel?: string;
   onSignOut?: () => void;
   onOpenStyle?: () => void;
+  /** Thông báo hệ thống: chuông nằm ở chân menu (máy tính) khi trang không còn thanh trên cùng. */
+  alerts?: AppAlert[];
+  syncErrors?: string[] | null;
 }
 
 const SECTION_ICONS: Record<string, React.ElementType> = {
@@ -135,6 +140,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   userRoleLabel,
   onSignOut,
   onOpenStyle,
+  alerts,
+  syncErrors,
 }) => {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userBoxRef = React.useRef<HTMLDivElement>(null);
@@ -369,6 +376,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             </span>
           )}
         </button>
+        <NotificationBell alerts={alerts} syncErrors={syncErrors} variant="row" rail={isRail} />
         <button
           type="button"
           onClick={() => select('help')}

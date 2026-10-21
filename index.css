@@ -1377,6 +1377,21 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
   }
 }
 
+/* Trang không phải Tổng quan (bố cục mới, máy tính): dải trên cùng thu về 0 để khung nội dung cao bằng menu trái
+   (lề trên 16px = lề trên của menu). Ô tìm, chuông, biểu tượng giao diện, tài khoản ẩn; chuông nằm ở chân menu trái, ⌘K mở hộp tìm nổi. */
+@media (min-width: 1024px) {
+  html[data-theme="soft-ui"] .app-topbar[data-collapsed="true"] {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin-top: 16px !important;
+    padding: 0 !important;
+    overflow: visible;
+  }
+  html[data-theme="soft-ui"] .app-topbar[data-collapsed="true"] .topbar-hide-collapsed {
+    display: none !important;
+  }
+}
+
 /* Thanh trên: giữ đủ nút, bỏ nền trắng + viền để hòa vào nền. */
 html[data-theme="soft-ui"] .app-topbar {
   background: transparent !important;
