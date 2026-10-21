@@ -145,19 +145,19 @@ export default function AccountsTab({ employees = [] }: { employees?: EmployeeLi
         </div>
       ),
     },
-    { key: 'login', label: 'Tên đăng nhập', render: a => <span className="text-sm text-slate-600">{loginOf(a.email)}</span> },
-    { key: 'role', label: 'Chức vụ', sortable: true, render: a => <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${ROLE_COLOR[a.role].chip}`}>{ROLE_INFO[a.role].label}</span> },
+    { key: 'login', label: 'Tên đăng nhập', render: a => <span className="block max-w-[9rem] truncate text-sm text-slate-600" title={loginOf(a.email)}>{loginOf(a.email)}</span> },
+    { key: 'role', label: 'Chức vụ', sortable: true, render: a => <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${ROLE_COLOR[a.role].chip}`}>{ROLE_INFO[a.role].label}</span> },
     {
       key: 'status', label: 'Trạng thái', align: 'center',
       render: a => a.banned
-        ? <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">Đã khóa</span>
+        ? <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">Đã khóa</span>
         : a.mustChangePassword
-          ? <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-600">Chờ đặt mật khẩu</span>
+          ? <span className="whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-600">Chờ mật khẩu</span>
           : isStaleAccount(a.lastSignIn, a.createdAt)
-            ? <span className="rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600">Lâu không dùng</span>
-            : <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">Hoạt động</span>,
+            ? <span className="whitespace-nowrap rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600">Lâu không dùng</span>
+            : <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">Hoạt động</span>,
     },
-    { key: 'lastSignIn', label: 'Đăng nhập gần nhất', sortable: true, render: a => <span className="text-sm text-slate-500" title={absTime(a.lastSignIn)}>{a.lastSignIn ? relativeTime(a.lastSignIn) : 'Chưa từng'}</span> },
+    { key: 'lastSignIn', label: 'Đăng nhập cuối', sortable: true, render: a => <span className="text-sm text-slate-500" title={absTime(a.lastSignIn)}>{a.lastSignIn ? relativeTime(a.lastSignIn) : 'Chưa từng'}</span> },
   ];
 
   const detail = accounts.find(a => a.id === detailId) ?? null;
@@ -173,20 +173,6 @@ export default function AccountsTab({ employees = [] }: { employees?: EmployeeLi
           searchTerm={search}
           onSearchChange={setSearch}
           searchPlaceholder="Tìm theo tên hoặc tên đăng nhập…"
-          leftActions={
-            <>
-              <select value={roleFilter} onChange={e => setRoleFilter(e.target.value as typeof roleFilter)} aria-label="Lọc theo chức vụ" className={selectCls}>
-                <option value="all">Mọi chức vụ</option>
-                {(['owner', 'manager', 'cashier'] as AccountRole[]).map(r => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
-              </select>
-              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="Lọc theo trạng thái" className={selectCls}>
-                <option value="all">Mọi trạng thái</option>
-                <option value="active">Đang hoạt động</option>
-                <option value="locked">Đã khóa</option>
-                <option value="never">Chưa từng đăng nhập</option>
-              </select>
-            </>
-          }
           rightActions={
             <>
               <button type="button" onClick={() => setShowAllAudit(true)} className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"><History className="h-4 w-4" />Nhật ký</button>
@@ -203,6 +189,18 @@ export default function AccountsTab({ employees = [] }: { employees?: EmployeeLi
             </span>
             {counts.locked > 0 && <span>{counts.locked} đã khóa</span>}
             {counts.missing > 0 && <span className="text-amber-700">{counts.missing} chưa có họ tên — mở dòng rồi bấm “Sửa” để điền</span>}
+            <span className="ml-auto flex items-center gap-2">
+              <select value={roleFilter} onChange={e => setRoleFilter(e.target.value as typeof roleFilter)} aria-label="Lọc theo chức vụ" className={selectCls}>
+                <option value="all">Mọi chức vụ</option>
+                {(['owner', 'manager', 'cashier'] as AccountRole[]).map(r => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
+              </select>
+              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="Lọc theo trạng thái" className={selectCls}>
+                <option value="all">Mọi trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="locked">Đã khóa</option>
+                <option value="never">Chưa từng đăng nhập</option>
+              </select>
+            </span>
           </div>
         )}
 

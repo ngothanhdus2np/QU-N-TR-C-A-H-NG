@@ -85,7 +85,7 @@ const AccountDetail: React.FC<Props> = ({ account: a, mine, canManage, isOwner, 
               <div className="grid grid-cols-3 gap-x-6">
                 <FieldRow label="Tên đăng nhập" value={loginOf(a.email)} />
                 <FieldRow label="Chức vụ" value={ROLE_INFO[a.role].label} />
-                <FieldRow label="Đăng nhập gần nhất" value={a.lastSignIn ? `${relativeTime(a.lastSignIn)} (${absTime(a.lastSignIn)})` : 'Chưa từng đăng nhập'} />
+                <FieldRow label="Đăng nhập gần nhất" value={a.lastSignIn ? <>{relativeTime(a.lastSignIn)}<span className="block text-xs text-slate-400">{absTime(a.lastSignIn)}</span></> : 'Chưa từng đăng nhập'} />
                 <FieldRow label="Nhân viên liên kết" value={employee ? `${employee.name}${employee.position ? ` · ${employee.position}` : ''}` : null} />
                 <FieldRow label="Mật khẩu" value={a.mustChangePassword ? 'Đang chờ nhân viên tự đặt' : 'Đã tự đặt'} />
                 <div />
@@ -134,11 +134,11 @@ const AccountDetail: React.FC<Props> = ({ account: a, mine, canManage, isOwner, 
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-slate-200 bg-white px-6 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-white px-6 py-3">
         {canManage && !a.lastSignIn ? (
           <button type="button" onClick={onDelete} disabled={busy} className="flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-rose-600 disabled:opacity-50"><Trash2 className="h-4 w-4" />Xóa</button>
         ) : <span className="text-xs text-slate-400">{canManage ? 'Đã từng đăng nhập — chỉ khóa, không xóa được.' : ''}</span>}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {(canManage || mine) && (
             <button type="button" onClick={onEdit} className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white transition-colors hover:bg-indigo-700"><Edit2 className="h-3.5 w-3.5" />Sửa</button>
           )}

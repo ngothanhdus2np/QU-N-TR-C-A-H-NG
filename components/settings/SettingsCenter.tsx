@@ -184,7 +184,7 @@ const SETTINGS_PAGES: Record<
   },
   accounts: {
     label: 'Quản lý tài khoản',
-    description: 'Tạo, sửa mật khẩu và xóa tài khoản đăng nhập',
+    description: 'Tạo, sửa, khóa tài khoản đăng nhập và phân quyền',
     icon: User,
   },
   activityLog: {
