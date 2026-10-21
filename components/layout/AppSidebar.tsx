@@ -184,25 +184,46 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
 
   // Ô nổi của mục đang chọn: MỘT phần tử trượt giữa các mục (thay cho nền riêng của từng nút) — user chốt 21/10/2026.
   const navRef = useRef<HTMLElement>(null);
-  const [indicator, setIndicator] = useState<{ top: number; left: number; width: number; height: number; sub: boolean } | null>(null);
-  const [indicatorGlide, setIndicatorGlide] = useState(false);
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setIndicatorGlide(true));
-    return () => cancelAnimationFrame(raf);
-  }, []);
+  type Indicator = { top: number; left: number; width: number; height: number; sub: boolean; visible: boolean; glide: boolean };
+  const [indicator, setIndicator] = useState<Indicator | null>(null);
+  // Cấu trúc menu lúc đo lần trước: đổi nhóm đang mở / thu gọn thì bố cục dịch chuyển → ô mờ đi rồi hiện chỗ mới thay vì trượt qua khoảng trống.
+  const lastLayoutKey = useRef<string>('');
   useLayoutEffect(() => {
     const nav = navRef.current;
     const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    const layoutKey = `${openSection}|${collapsed}|${mobileOpen}`;
+    const layoutChanged = lastLayoutKey.current !== '' && lastLayoutKey.current !== layoutKey;
+    lastLayoutKey.current = layoutKey;
     if (!nav || !el) {
-      setIndicator(null);
+      // Mục đang chọn không hiện (nhóm đóng): giữ ô tại chỗ nhưng mờ đi, không biến mất đột ngột.
+      setIndicator(prev => (prev && prev.visible ? { ...prev, visible: false, glide: false } : prev));
       return;
     }
-    const next = { top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, sub: el.dataset.navSub === 'true' };
-    setIndicator(prev =>
-      prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.height === next.height && prev.sub === next.sub
-        ? prev
-        : next
-    );
+    const geo = { top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, sub: el.dataset.navSub === 'true' };
+    let raf = 0;
+    let timer = 0;
+    const showAtNewSpot = () => {
+      setIndicator({ ...geo, visible: false, glide: false });
+      raf = requestAnimationFrame(() => setIndicator(cur => (cur ? { ...cur, visible: true, glide: false } : cur)));
+    };
+    setIndicator(prev => {
+      if (prev && prev.visible && !layoutChanged) {
+        // Cùng bố cục: trượt từ vị trí cũ sang vị trí mới.
+        return { ...geo, visible: true, glide: true };
+      }
+      if (prev && prev.visible) {
+        // Bố cục đổi: mờ đi ở chỗ cũ, rồi hiện dần ở chỗ mới.
+        timer = window.setTimeout(showAtNewSpot, 170);
+        return { ...prev, visible: false, glide: false };
+      }
+      // Ô đang ẩn (hoặc lần đầu): đặt ngay chỗ mới rồi hiện dần.
+      timer = window.setTimeout(showAtNewSpot, 0);
+      return prev;
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
   }, [activeId, openSection, collapsed, mobileOpen, sections]);
 
   const select = (id: string) => {
@@ -382,9 +403,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
               left: indicator.left,
               width: indicator.width,
               height: indicator.height,
-              transition: indicatorGlide
-                ? 'top .32s cubic-bezier(.22,.61,.36,1), left .32s cubic-bezier(.22,.61,.36,1), width .32s cubic-bezier(.22,.61,.36,1), height .32s cubic-bezier(.22,.61,.36,1)'
-                : 'none',
+              opacity: indicator.visible ? 1 : 0,
+              transition: indicator.glide
+                ? 'top .32s cubic-bezier(.22,.61,.36,1), left .32s cubic-bezier(.22,.61,.36,1), width .32s cubic-bezier(.22,.61,.36,1), height .32s cubic-bezier(.22,.61,.36,1), opacity .2s ease-out'
+                : 'opacity .2s ease-out',
             }}
           />
         )}

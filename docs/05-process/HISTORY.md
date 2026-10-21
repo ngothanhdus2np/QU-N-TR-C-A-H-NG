@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- Menu trái: ô nổi trượt mượt trong cùng bố cục (như ô trắng thanh Tổng quan); khi đổi nhóm đang mở/thu gọn thì ô mờ đi ở chỗ cũ rồi hiện dần ở chỗ mới (trước đây ô biến mất đột ngột và bật ra tại chỗ). Nhánh sidebar-pill, chưa gộp main
+- Files: components/layout/AppSidebar.tsx
 - Số chạy các trang: quét ngay lúc vào trang + theo dõi nội dung mới trong 1,5s (MutationObserver), số bắt đầu từ 0 trước khi vẽ (hết nháy); đã chạy thử 54 trang trong bản dựng MainContent dữ liệu mẫu — không lỗi, số chạy đúng ở Hàng hóa/Sổ quỹ/NCC/Khách hàng/Chi phí/Doanh thu; POS cố ý không chạy số
 - Files: components/shared/pageCountUp.ts
 - Rà từng trang: Hàng hóa thêm số chạy (CountUpBox); POS cố ý không số chạy (màn thu ngân); hiệu ứng vào trang (enter-auto/panels/cells/rows) đổi từ trượt lên + trễ nối nhau sang mờ nhẹ 0,2s không trễ — đồng nhất với Tổng quan
