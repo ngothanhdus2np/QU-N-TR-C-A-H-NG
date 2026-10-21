@@ -511,7 +511,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
       className="w-[480px] flex flex-col shrink-0 overflow-hidden relative z-20 rounded-3xl"
       style={{
         background: 'var(--acc-panel, #FFFFFF)',
-        boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)',
+        boxShadow: 'var(--acc-shadow, 0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22))',
         width: '480px',
         flexShrink: 0,
         display: 'flex',

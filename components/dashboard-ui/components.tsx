@@ -26,7 +26,7 @@ export const Panel: React.FC<{
         border: '6px solid rgba(255,255,255,.62)',
         borderRadius: 24,
         // Khung nổi rõ trên nền: 1 lớp bóng sát + 1 lớp bóng loang rất nhẹ.
-        boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)',
+        boxShadow: 'var(--acc-shadow, 0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22))',
         ...style,
       }}
     >

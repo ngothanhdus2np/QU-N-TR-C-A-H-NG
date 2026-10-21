@@ -201,7 +201,7 @@ const POSCart: React.FC<POSCartProps> = ({
   return (
   <div
     className="flex-1 flex flex-col min-w-0 rounded-3xl overflow-hidden"
-    style={{ background: 'var(--acc-panel, #FFFFFF)', flex: '1 1 0', display: 'flex', flexDirection: 'column', minWidth: 0, boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)' }}
+    style={{ background: 'var(--acc-panel, #FFFFFF)', flex: '1 1 0', display: 'flex', flexDirection: 'column', minWidth: 0, boxShadow: 'var(--acc-shadow, 0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22))' }}
   >
     <div className="flex-1 overflow-y-auto flex flex-col no-scrollbar">
       {mode === 'return' ? (
