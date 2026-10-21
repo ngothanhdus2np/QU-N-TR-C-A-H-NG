@@ -19,6 +19,8 @@ import { SIDEBAR_SECTIONS, OVERVIEW_TAB_IDS, navActiveId } from './constants/nav
 import { TOPBAR_TITLE_SLOT_ID } from './components/overview/overviewChrome';
 // Áp kiểu chữ đã chọn (data-font) ngay khi app nạp.
 import './hooks/useFontChoice';
+// Áp màu chính người dùng đã chọn (nền chuyển màu + màu nhấn) ngay khi app nạp.
+import './hooks/useAccentColor';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import FontChoicePicker from '../../shared/FontChoicePicker';
+import AccentColorPicker from '../../shared/AccentColorPicker';
 import { Check, Copy, Monitor, PanelLeft, PanelTop, RotateCcw, Smartphone } from 'lucide-react';
 import { LayoutMode, useLayoutMode } from '../../../hooks/useLayoutMode';
 import {
@@ -700,6 +701,7 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
   onCustomizationChange,
   onCustomizationReset,
 }) => {
+  const { layoutMode } = useLayoutMode();
   const [studioTab, setStudioTab] = useState<StudioTab>('base');
   const [viewport, setViewport] = useState<PreviewViewport>('desktop');
   const [previewThemeId, setPreviewThemeId] = useState<AppThemeId>(activeThemeId);
@@ -748,6 +750,13 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
         </div>
 
         <LayoutModePicker activeThemeId={activeThemeId} onThemeChange={onThemeChange} />
+
+        {layoutMode === 'sidebar' && (
+          <section className="border-b border-slate-100 px-4 py-4">
+            <p className="mb-3 text-xs font-normal text-slate-500">Màu chính</p>
+            <AccentColorPicker />
+          </section>
+        )}
 
         <section className="border-b border-slate-100 px-4 py-4">
           <p className="mb-3 text-xs font-normal text-slate-500">Kiểu chữ</p>

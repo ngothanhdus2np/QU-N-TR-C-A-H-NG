@@ -63,10 +63,12 @@ html[data-accent="glass"][data-theme] {
     linear-gradient(100deg, #5E7FC4 0%, #8EA8DA 26%, #CBD6E9 58%, #E9EDF4 100%);
 }
 /* Thanh trên cùng + ô tìm kiếm của app: trong suốt / kính để lộ nền (chỉ khi chọn Kính xanh). */
-html[data-accent="glass"] .app-topbar {
+html[data-accent="glass"] .app-topbar,
+html[data-accent="custom"] .app-topbar {
   background: transparent !important; border-bottom: 0 !important; box-shadow: none !important;
 }
-html[data-accent="glass"] .app-topbar input[aria-label="Tìm kiếm trong app"] {
+html[data-accent="glass"] .app-topbar input[aria-label="Tìm kiếm trong app"],
+html[data-accent="custom"] .app-topbar input[aria-label="Tìm kiếm trong app"] {
   background: rgba(255, 255, 255, 0.5) !important; border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
   backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-radius: 9999px !important; box-shadow: 0 8px 24px -12px rgba(35, 55, 110, 0.35);
