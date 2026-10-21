@@ -310,11 +310,10 @@ const POSCart: React.FC<POSCartProps> = ({
           </div>
         </div>
       ) : (
-        <div className="overflow-y-auto flex flex-col no-scrollbar max-h-[600px]">
+        <div className="overflow-y-auto flex flex-col no-scrollbar flex-1 min-h-0">
           {cart.length === 0 ? (
             <div
-              className="flex-1 flex flex-col items-center text-slate-300"
-              style={{ paddingTop: '16vh' }}
+              className="flex-1 flex flex-col items-center justify-center text-slate-300"
             >
               <div className="w-24 h-24 bg-indigo-50 rounded-[2rem] flex items-center justify-center mb-6">
                 <PackageOpen className="h-10 w-10 text-indigo-300" />
