@@ -4,6 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- **Menu trái: ô nổi mục đang chọn trượt liền mạch (bản xem thử)**: nền trắng/đỏ nhạt của mục đang chọn là MỘT phần tử riêng trong `nav` (đo theo `aria-current="page"`), trượt 0,32s giữa các mục, kể cả khi mục con bung/thu; chân menu (Trợ giúp, Cài đặt) giữ nguyên. Files: components/layout/AppSidebar.tsx
 - **Ô trắng thanh chọn Tổng quan/Kinh doanh… trượt liền mạch (bản xem thử)**: ô trắng là một phần tử riêng, nhớ vị trí lần trước (`lastPill`) nên khi trang con mới vẽ lại thanh chọn thì ô trượt từ vị trí cũ sang mới (0,34s); khung các trang con Tổng quan giữ nguyên khi chuyển giữa chúng (thanh chọn + tiêu đề đứng yên), chỉ các khối bên dưới hiện nối nhau (`.ov-enter`). Files: components/overview/OverviewTabs.tsx, components/MainContent.tsx, index.css
 - **Ô tìm kiếm thẳng cạnh phải các ô chỉ tiêu (Tổng quan, máy tính)**: đệm phải của dải trên theo cùng công thức khung nội dung (mép − 64px, màn >1400px căn giữa); đo 1280–2300px khớp đúng. Files: components/TopNav.tsx, index.css
 - **Bỏ biểu tượng giao diện + chuông ở dải trên trang Tổng quan (máy tính)**: chuông đã ở chân menu trái; chọn giao diện/màu trong Cài đặt. Điện thoại vẫn giữ. Files: components/TopNav.tsx
