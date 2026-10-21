@@ -35,6 +35,7 @@ import {
   ExpenseCategory,
 } from '../../types';
 import { AppThemeId } from '../../constants/themes';
+import { SCREEN_BG } from '../dashboard-ui/theme';
 import { InvoiceTab } from './types';
 import { usePOSKeyboard } from './usePOSKeyboard';
 import { usePOSReturnFlow } from './usePOSReturnFlow';
@@ -1392,8 +1393,8 @@ const POSComputer: React.FC<POSComputerProps> = ({
 
   return (
     <div
-      className="flex flex-col h-full bg-slate-50"
-      style={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+      className="pos-look flex flex-col h-full gap-3 p-3"
+      style={{ display: 'flex', flexDirection: 'column', height: '100%', background: SCREEN_BG }}
     >
       <POSHeaderToolbar
         productSearchRef={productSearchRef}
@@ -1463,8 +1464,8 @@ const POSComputer: React.FC<POSComputerProps> = ({
       />
 
       <div
-        className="flex-1 flex overflow-hidden"
-        style={{ flex: '1 1 0', display: 'flex', overflow: 'hidden' }}
+        className="flex-1 flex gap-3 overflow-hidden"
+        style={{ flex: '1 1 0', display: 'flex', gap: 12, overflow: 'hidden' }}
       >
         {/* Main Area (Left) */}
         <POSCart

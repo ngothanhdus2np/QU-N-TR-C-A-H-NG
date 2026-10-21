@@ -508,8 +508,9 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
 
   return (
     <div
-      className="w-[480px] bg-white border-l border-slate-200 flex flex-col shrink-0 overflow-hidden relative z-20"
+      className="w-[480px] bg-white flex flex-col shrink-0 overflow-hidden relative z-20 rounded-3xl"
       style={{
+        boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)',
         width: '480px',
         flexShrink: 0,
         display: 'flex',
@@ -566,7 +567,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
             ref={customerSearchRef}
             type="text"
             placeholder="Tìm khách hàng (F4)"
-            className="w-full pl-9 pr-10 py-1.5 bg-slate-100 border border-slate-100 rounded-lg text-sm font-normal outline-none focus:bg-white focus:border-indigo-300 transition-all"
+            className="w-full pl-9 pr-10 py-1.5 bg-[#F4F5FA] border border-transparent rounded-full text-sm font-normal outline-none focus:bg-white focus:border-indigo-300 transition-all"
             value={customerSearch}
             onChange={e => setCustomerSearch(e.target.value)}
           />

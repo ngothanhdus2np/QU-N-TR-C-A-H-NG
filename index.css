@@ -1,4 +1,5 @@
 @import './phuc-sang-ui.css';
+@import './pos-look.css';
 
 @tailwind base;
 @tailwind components;

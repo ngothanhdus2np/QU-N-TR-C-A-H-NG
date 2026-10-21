@@ -184,8 +184,8 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
 
   return (
     <div
-      className="bg-slate-100 h-14 flex items-center px-4 gap-2 shrink-0 shadow-sm z-50 border-b border-slate-200"
-      style={{ display: 'flex', alignItems: 'center', flexShrink: 0, height: '56px' }}
+      className="bg-white h-14 flex items-center px-4 gap-2 shrink-0 z-50 rounded-3xl"
+      style={{ display: 'flex', alignItems: 'center', flexShrink: 0, height: '56px', boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)' }}
     >
       <div className="relative w-[clamp(320px,34vw,500px)] shrink-0">
         <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center text-slate-400">
@@ -198,10 +198,10 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
             mode === 'return' ? 'Dùng ô tìm hàng trả / hàng đổi bên dưới' : 'Tìm hàng hóa (F3)'
           }
           disabled={mode === 'return'}
-          className={`w-full pl-10 pr-11 py-2 border rounded-lg text-sm outline-none font-normal transition-all placeholder:font-normal ${
+          className={`w-full pl-10 pr-11 py-2 border rounded-full text-sm outline-none font-normal transition-all placeholder:font-normal ${
             mode === 'return'
               ? 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed placeholder:text-slate-500'
-              : 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/20 placeholder:text-slate-400'
+              : 'bg-[#F4F5FA] border-transparent text-slate-900 focus:bg-white focus:border-indigo-400 focus:ring-1 focus:ring-indigo-500/20 placeholder:text-slate-400'
           }`}
           value={searchTerm}
           onBlur={() => {
@@ -392,7 +392,7 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
               <div
                 key={tab.id}
                 onClick={() => setActiveTabId(tab.id)}
-                className={`h-full px-5 flex items-center gap-3 rounded-t-xl font-normal text-sm border-t-2 transition-all cursor-pointer shadow-sm justify-between group ${activeTabId === tab.id ? 'bg-white text-indigo-600 border-indigo-500' : 'bg-slate-50 text-slate-400 border-transparent hover:bg-slate-100 hover:text-slate-600'}`}
+                className={`h-9 self-center px-5 flex items-center gap-3 rounded-full font-semibold text-sm transition-all cursor-pointer justify-between group ${activeTabId === tab.id ? 'bg-indigo-50 text-indigo-600' : 'bg-transparent text-slate-500 hover:bg-[#F4F5FA] hover:text-slate-800'}`}
                 style={{ minWidth: '153.12px', maxWidth: '153.12px' }}
               >
                 <div className="flex items-center gap-2 min-w-0">

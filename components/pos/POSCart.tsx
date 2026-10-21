@@ -200,8 +200,8 @@ const POSCart: React.FC<POSCartProps> = ({
 
   return (
   <div
-    className="flex-1 flex flex-col min-w-0"
-    style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', minWidth: 0 }}
+    className="flex-1 flex flex-col min-w-0 bg-white rounded-3xl overflow-hidden"
+    style={{ flex: '1 1 0', display: 'flex', flexDirection: 'column', minWidth: 0, boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)' }}
   >
     <div className="flex-1 overflow-y-auto flex flex-col no-scrollbar">
       {mode === 'return' ? (
@@ -314,15 +314,15 @@ const POSCart: React.FC<POSCartProps> = ({
           {cart.length === 0 ? (
             <div
               className="flex-1 flex flex-col items-center text-slate-300"
-              style={{ paddingTop: '350px' }}
+              style={{ paddingTop: '16vh' }}
             >
-              <div className="w-24 h-24 bg-white rounded-[2rem] shadow-xl flex items-center justify-center mb-8 border border-slate-100">
-                <PackageOpen className="h-10 w-10 text-slate-200" />
+              <div className="w-24 h-24 bg-indigo-50 rounded-[2rem] flex items-center justify-center mb-6">
+                <PackageOpen className="h-10 w-10 text-indigo-300" />
               </div>
-              <p className="font-normal text-sm uppercase tracking-[0.3em] text-slate-400">
+              <p className="font-semibold text-base text-slate-500">
                 Hệ thống chưa có sản phẩm
               </p>
-              <p className="text-xs mt-3 font-normal text-slate-400/60 uppercase tracking-widest italic">
+              <p className="text-sm mt-2 font-normal text-slate-400">
                 Quét mã vạch hoặc ấn F3 để bắt đầu bán hàng
               </p>
             </div>
@@ -351,7 +351,7 @@ const POSCart: React.FC<POSCartProps> = ({
 
     {/* Order Note */}
     <div className="px-4 pb-4">
-      <div className="bg-white border border-slate-200 rounded-xl px-5 py-3 flex items-center gap-4 focus-within:border-indigo-400 focus-within:shadow-lg focus-within:shadow-indigo-500/5 transition-all group shadow-sm">
+      <div className="bg-[#F4F5FA] border border-transparent rounded-2xl px-5 py-3 flex items-center gap-4 focus-within:bg-white focus-within:border-indigo-400 transition-all group">
         <FileText className="h-4.5 w-4.5 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
         <input
           type="text"
