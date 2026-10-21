@@ -27,9 +27,10 @@ export const C = {
   red: '#D23A3A',
   redSoft: '#FDECEC',
   redText: '#B42323',
-  amber: '#F2C56B',
-  amberSoft: '#FCF0DC',
-  amberText: '#8A5A0B',
+  // Màu "nhắc" — đọc từ --warn-* để bảng màu vàng kem đổi sang cam đất, không trùng màu nhấn.
+  amber: 'var(--warn, #F2C56B)',
+  amberSoft: 'var(--warn-soft, #FCF0DC)',
+  amberText: 'var(--warn-text, #8A5A0B)',
   pale2026: '#A6ABC2',
 };
 
