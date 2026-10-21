@@ -13,10 +13,17 @@ export const C = {
   lime: '#B5DC55',
   limeSoft: '#EEF7D2',
   limeText: '#3E6B12',
-  peri: '#7C8CF0',
-  periLight: '#C9D0F8',
-  periSoft: '#F1F2FE',
-  periText: '#3A47B5',
+  // Màu nhấn (xanh tím mặc định) đọc từ biến CSS --acc-* (accent.css) để đổi bảng màu một chỗ.
+  peri: 'var(--acc-500, #7C8CF0)',
+  periLight: 'var(--acc-200, #C9D0F8)',
+  periSoft: 'var(--acc-50, #F1F2FE)',
+  periText: 'var(--acc-600, #3A47B5)',
+  /** Mức giữa — ô "thiếu vài size", chấm "cần theo dõi". */
+  periMid: 'var(--acc-400, #8E9CF2)',
+  /** Cột biểu đồ doanh thu (nhạt hơn peri). */
+  periBar: 'var(--acc-bar, #A3AEF5)',
+  /** Nền nhạt vừa (chip, ô thiếu size). */
+  periSoft2: 'var(--acc-100, #E9ECFD)',
   red: '#D23A3A',
   redSoft: '#FDECEC',
   redText: '#B42323',
@@ -30,8 +37,8 @@ export const SERIES_COLORS = ['#141B34', '#7C8CF0', '#C9D0F8'];
 
 /** Nền màn Tổng quan. Theme có lớp "khung nổi" (index.css) đặt biến = trong suốt để thấy nền chung của app. */
 export const SCREEN_BG =
-  'var(--overview-screen-bg, radial-gradient(1100px 760px at 0% 100%, #DCE1FB 0%, rgba(220,225,251,0) 62%), ' +
-  'radial-gradient(1000px 760px at 100% 100%, #D9EAF8 0%, rgba(217,234,248,0) 60%), #EEF1F6)';
+  'var(--overview-screen-bg, radial-gradient(1100px 760px at 0% 100%, var(--acc-glow1, #DCE1FB) 0%, transparent 62%), ' +
+  'radial-gradient(1000px 760px at 100% 100%, var(--acc-glow2, #D9EAF8) 0%, transparent 60%), var(--acc-base, #EEF1F6))';
 
 /** 186_400_000 → "186,4" (triệu). */
 export const tr = (amount: number, digits = 1) =>
@@ -55,6 +62,6 @@ export const dmy = (key: string) => (key ? `${key.slice(8, 10)}/${key.slice(5, 7
 /** Ô kệ: nền nhạt + chữ màu (không dùng mảng màu đặc — 32 ô đỏ đặc làm màn rất nặng). `dot` = màu đậm cho chú thích. */
 export const SHELF_STATUS_COLOR: Record<'full' | 'partial' | 'broken', { bg: string; fg: string; dot: string }> = {
   full: { bg: C.limeSoft, fg: C.limeText, dot: C.lime },
-  partial: { bg: '#E9ECFD', fg: C.periText, dot: '#8E9CF2' },
+  partial: { bg: C.periSoft2, fg: C.periText, dot: C.periMid },
   broken: { bg: C.redSoft, fg: C.redText, dot: C.red },
 };

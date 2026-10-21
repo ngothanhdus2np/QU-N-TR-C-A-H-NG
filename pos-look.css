@@ -1,150 +1,150 @@
 /* Màn Bán hàng cùng "họ" với Tổng quan (POS-RESTYLE-01): trong khung .pos-look, mọi màu indigo (kể cả bị theme đổi sang đỏ)
    dùng bảng xanh tím cố định của Tổng quan. Nút THANH TOÁN giữ màu user đã chốt (đỏ trầm) vì không dùng indigo. */
-:root .pos-look.pos-look .bg-indigo-50{background-color:#F1F2FE !important}
-:root .pos-look.pos-look .hover\:bg-indigo-50:hover{background-color:#F1F2FE !important}
-:root .pos-look.pos-look .focus\:bg-indigo-50:focus{background-color:#F1F2FE !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-50{background-color:#F1F2FE !important}
-:root .pos-look.pos-look .text-indigo-50{color:#F1F2FE !important}
-:root .pos-look.pos-look .hover\:text-indigo-50:hover{color:#F1F2FE !important}
-:root .pos-look.pos-look .focus\:text-indigo-50:focus{color:#F1F2FE !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-50{color:#F1F2FE !important}
-:root .pos-look.pos-look .border-indigo-50{border-color:#F1F2FE !important}
-:root .pos-look.pos-look .hover\:border-indigo-50:hover{border-color:#F1F2FE !important}
-:root .pos-look.pos-look .focus\:border-indigo-50:focus{border-color:#F1F2FE !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-50{border-color:#F1F2FE !important}
-:root .pos-look.pos-look .ring-indigo-50{--tw-ring-color:#F1F2FE !important}
-:root .pos-look.pos-look .bg-indigo-100{background-color:#E9ECFD !important}
-:root .pos-look.pos-look .hover\:bg-indigo-100:hover{background-color:#E9ECFD !important}
-:root .pos-look.pos-look .focus\:bg-indigo-100:focus{background-color:#E9ECFD !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-100{background-color:#E9ECFD !important}
-:root .pos-look.pos-look .text-indigo-100{color:#E9ECFD !important}
-:root .pos-look.pos-look .hover\:text-indigo-100:hover{color:#E9ECFD !important}
-:root .pos-look.pos-look .focus\:text-indigo-100:focus{color:#E9ECFD !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-100{color:#E9ECFD !important}
-:root .pos-look.pos-look .border-indigo-100{border-color:#E9ECFD !important}
-:root .pos-look.pos-look .hover\:border-indigo-100:hover{border-color:#E9ECFD !important}
-:root .pos-look.pos-look .focus\:border-indigo-100:focus{border-color:#E9ECFD !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-100{border-color:#E9ECFD !important}
-:root .pos-look.pos-look .ring-indigo-100{--tw-ring-color:#E9ECFD !important}
-:root .pos-look.pos-look .bg-indigo-200{background-color:#C9D0F8 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-200:hover{background-color:#C9D0F8 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-200:focus{background-color:#C9D0F8 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-200{background-color:#C9D0F8 !important}
-:root .pos-look.pos-look .text-indigo-200{color:#C9D0F8 !important}
-:root .pos-look.pos-look .hover\:text-indigo-200:hover{color:#C9D0F8 !important}
-:root .pos-look.pos-look .focus\:text-indigo-200:focus{color:#C9D0F8 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-200{color:#C9D0F8 !important}
-:root .pos-look.pos-look .border-indigo-200{border-color:#C9D0F8 !important}
-:root .pos-look.pos-look .hover\:border-indigo-200:hover{border-color:#C9D0F8 !important}
-:root .pos-look.pos-look .focus\:border-indigo-200:focus{border-color:#C9D0F8 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-200{border-color:#C9D0F8 !important}
-:root .pos-look.pos-look .ring-indigo-200{--tw-ring-color:#C9D0F8 !important}
-:root .pos-look.pos-look .bg-indigo-300{background-color:#A9B3F4 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-300:hover{background-color:#A9B3F4 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-300:focus{background-color:#A9B3F4 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-300{background-color:#A9B3F4 !important}
-:root .pos-look.pos-look .text-indigo-300{color:#A9B3F4 !important}
-:root .pos-look.pos-look .hover\:text-indigo-300:hover{color:#A9B3F4 !important}
-:root .pos-look.pos-look .focus\:text-indigo-300:focus{color:#A9B3F4 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-300{color:#A9B3F4 !important}
-:root .pos-look.pos-look .border-indigo-300{border-color:#A9B3F4 !important}
-:root .pos-look.pos-look .hover\:border-indigo-300:hover{border-color:#A9B3F4 !important}
-:root .pos-look.pos-look .focus\:border-indigo-300:focus{border-color:#A9B3F4 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-300{border-color:#A9B3F4 !important}
-:root .pos-look.pos-look .ring-indigo-300{--tw-ring-color:#A9B3F4 !important}
-:root .pos-look.pos-look .bg-indigo-400{background-color:#8E9CF2 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-400:hover{background-color:#8E9CF2 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-400:focus{background-color:#8E9CF2 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-400{background-color:#8E9CF2 !important}
-:root .pos-look.pos-look .text-indigo-400{color:#8E9CF2 !important}
-:root .pos-look.pos-look .hover\:text-indigo-400:hover{color:#8E9CF2 !important}
-:root .pos-look.pos-look .focus\:text-indigo-400:focus{color:#8E9CF2 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-400{color:#8E9CF2 !important}
-:root .pos-look.pos-look .border-indigo-400{border-color:#8E9CF2 !important}
-:root .pos-look.pos-look .hover\:border-indigo-400:hover{border-color:#8E9CF2 !important}
-:root .pos-look.pos-look .focus\:border-indigo-400:focus{border-color:#8E9CF2 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-400{border-color:#8E9CF2 !important}
-:root .pos-look.pos-look .ring-indigo-400{--tw-ring-color:#8E9CF2 !important}
-:root .pos-look.pos-look .bg-indigo-500{background-color:#7C8CF0 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-500:hover{background-color:#7C8CF0 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-500:focus{background-color:#7C8CF0 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-500{background-color:#7C8CF0 !important}
-:root .pos-look.pos-look .text-indigo-500{color:#7C8CF0 !important}
-:root .pos-look.pos-look .hover\:text-indigo-500:hover{color:#7C8CF0 !important}
-:root .pos-look.pos-look .focus\:text-indigo-500:focus{color:#7C8CF0 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-500{color:#7C8CF0 !important}
-:root .pos-look.pos-look .border-indigo-500{border-color:#7C8CF0 !important}
-:root .pos-look.pos-look .hover\:border-indigo-500:hover{border-color:#7C8CF0 !important}
-:root .pos-look.pos-look .focus\:border-indigo-500:focus{border-color:#7C8CF0 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-500{border-color:#7C8CF0 !important}
-:root .pos-look.pos-look .ring-indigo-500{--tw-ring-color:#7C8CF0 !important}
-:root .pos-look.pos-look .bg-indigo-600{background-color:#3A47B5 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-600:hover{background-color:#3A47B5 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-600:focus{background-color:#3A47B5 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-600{background-color:#3A47B5 !important}
-:root .pos-look.pos-look .text-indigo-600{color:#3A47B5 !important}
-:root .pos-look.pos-look .hover\:text-indigo-600:hover{color:#3A47B5 !important}
-:root .pos-look.pos-look .focus\:text-indigo-600:focus{color:#3A47B5 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-600{color:#3A47B5 !important}
-:root .pos-look.pos-look .border-indigo-600{border-color:#3A47B5 !important}
-:root .pos-look.pos-look .hover\:border-indigo-600:hover{border-color:#3A47B5 !important}
-:root .pos-look.pos-look .focus\:border-indigo-600:focus{border-color:#3A47B5 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-600{border-color:#3A47B5 !important}
-:root .pos-look.pos-look .ring-indigo-600{--tw-ring-color:#3A47B5 !important}
-:root .pos-look.pos-look .bg-indigo-700{background-color:#2F3A98 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-700:hover{background-color:#2F3A98 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-700:focus{background-color:#2F3A98 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-700{background-color:#2F3A98 !important}
-:root .pos-look.pos-look .text-indigo-700{color:#2F3A98 !important}
-:root .pos-look.pos-look .hover\:text-indigo-700:hover{color:#2F3A98 !important}
-:root .pos-look.pos-look .focus\:text-indigo-700:focus{color:#2F3A98 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-700{color:#2F3A98 !important}
-:root .pos-look.pos-look .border-indigo-700{border-color:#2F3A98 !important}
-:root .pos-look.pos-look .hover\:border-indigo-700:hover{border-color:#2F3A98 !important}
-:root .pos-look.pos-look .focus\:border-indigo-700:focus{border-color:#2F3A98 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-700{border-color:#2F3A98 !important}
-:root .pos-look.pos-look .ring-indigo-700{--tw-ring-color:#2F3A98 !important}
-:root .pos-look.pos-look .bg-indigo-800{background-color:#232C78 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-800:hover{background-color:#232C78 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-800:focus{background-color:#232C78 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-800{background-color:#232C78 !important}
-:root .pos-look.pos-look .text-indigo-800{color:#232C78 !important}
-:root .pos-look.pos-look .hover\:text-indigo-800:hover{color:#232C78 !important}
-:root .pos-look.pos-look .focus\:text-indigo-800:focus{color:#232C78 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-800{color:#232C78 !important}
-:root .pos-look.pos-look .border-indigo-800{border-color:#232C78 !important}
-:root .pos-look.pos-look .hover\:border-indigo-800:hover{border-color:#232C78 !important}
-:root .pos-look.pos-look .focus\:border-indigo-800:focus{border-color:#232C78 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-800{border-color:#232C78 !important}
-:root .pos-look.pos-look .ring-indigo-800{--tw-ring-color:#232C78 !important}
-:root .pos-look.pos-look .bg-indigo-900{background-color:#141B34 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-900:hover{background-color:#141B34 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-900:focus{background-color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-900{background-color:#141B34 !important}
-:root .pos-look.pos-look .text-indigo-900{color:#141B34 !important}
-:root .pos-look.pos-look .hover\:text-indigo-900:hover{color:#141B34 !important}
-:root .pos-look.pos-look .focus\:text-indigo-900:focus{color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-900{color:#141B34 !important}
-:root .pos-look.pos-look .border-indigo-900{border-color:#141B34 !important}
-:root .pos-look.pos-look .hover\:border-indigo-900:hover{border-color:#141B34 !important}
-:root .pos-look.pos-look .focus\:border-indigo-900:focus{border-color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-900{border-color:#141B34 !important}
-:root .pos-look.pos-look .ring-indigo-900{--tw-ring-color:#141B34 !important}
-:root .pos-look.pos-look .bg-indigo-950{background-color:#141B34 !important}
-:root .pos-look.pos-look .hover\:bg-indigo-950:hover{background-color:#141B34 !important}
-:root .pos-look.pos-look .focus\:bg-indigo-950:focus{background-color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-950{background-color:#141B34 !important}
-:root .pos-look.pos-look .text-indigo-950{color:#141B34 !important}
-:root .pos-look.pos-look .hover\:text-indigo-950:hover{color:#141B34 !important}
-:root .pos-look.pos-look .focus\:text-indigo-950:focus{color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-950{color:#141B34 !important}
-:root .pos-look.pos-look .border-indigo-950{border-color:#141B34 !important}
-:root .pos-look.pos-look .hover\:border-indigo-950:hover{border-color:#141B34 !important}
-:root .pos-look.pos-look .focus\:border-indigo-950:focus{border-color:#141B34 !important}
-:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-950{border-color:#141B34 !important}
-:root .pos-look.pos-look .ring-indigo-950{--tw-ring-color:#141B34 !important}
-:root .pos-look.pos-look input[type="checkbox"],:root .pos-look.pos-look input[type="radio"]{accent-color:#3A47B5}
-:root .pos-look.pos-look [class*="shadow-indigo"]{box-shadow:0 4px 14px rgba(58,71,181,.18) !important}
-:root .pos-look.pos-look{color:#141B34}
+:root .pos-look.pos-look .bg-indigo-50{background-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-50:hover{background-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-50:focus{background-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-50{background-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .text-indigo-50{color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .hover\:text-indigo-50:hover{color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .focus\:text-indigo-50:focus{color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-50{color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .border-indigo-50{border-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .hover\:border-indigo-50:hover{border-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .focus\:border-indigo-50:focus{border-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-50{border-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .ring-indigo-50{--tw-ring-color:var(--acc-50, #F1F2FE) !important}
+:root .pos-look.pos-look .bg-indigo-100{background-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-100:hover{background-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-100:focus{background-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-100{background-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .text-indigo-100{color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .hover\:text-indigo-100:hover{color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .focus\:text-indigo-100:focus{color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-100{color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .border-indigo-100{border-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .hover\:border-indigo-100:hover{border-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .focus\:border-indigo-100:focus{border-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-100{border-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .ring-indigo-100{--tw-ring-color:var(--acc-100, #E9ECFD) !important}
+:root .pos-look.pos-look .bg-indigo-200{background-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-200:hover{background-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-200:focus{background-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-200{background-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .text-indigo-200{color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .hover\:text-indigo-200:hover{color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .focus\:text-indigo-200:focus{color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-200{color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .border-indigo-200{border-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .hover\:border-indigo-200:hover{border-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .focus\:border-indigo-200:focus{border-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-200{border-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .ring-indigo-200{--tw-ring-color:var(--acc-200, #C9D0F8) !important}
+:root .pos-look.pos-look .bg-indigo-300{background-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-300:hover{background-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-300:focus{background-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-300{background-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .text-indigo-300{color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .hover\:text-indigo-300:hover{color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .focus\:text-indigo-300:focus{color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-300{color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .border-indigo-300{border-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .hover\:border-indigo-300:hover{border-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .focus\:border-indigo-300:focus{border-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-300{border-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .ring-indigo-300{--tw-ring-color:var(--acc-300, #A9B3F4) !important}
+:root .pos-look.pos-look .bg-indigo-400{background-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-400:hover{background-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-400:focus{background-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-400{background-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .text-indigo-400{color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .hover\:text-indigo-400:hover{color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .focus\:text-indigo-400:focus{color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-400{color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .border-indigo-400{border-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .hover\:border-indigo-400:hover{border-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .focus\:border-indigo-400:focus{border-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-400{border-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .ring-indigo-400{--tw-ring-color:var(--acc-400, #8E9CF2) !important}
+:root .pos-look.pos-look .bg-indigo-500{background-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-500:hover{background-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-500:focus{background-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-500{background-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .text-indigo-500{color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .hover\:text-indigo-500:hover{color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .focus\:text-indigo-500:focus{color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-500{color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .border-indigo-500{border-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .hover\:border-indigo-500:hover{border-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .focus\:border-indigo-500:focus{border-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-500{border-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .ring-indigo-500{--tw-ring-color:var(--acc-500, #7C8CF0) !important}
+:root .pos-look.pos-look .bg-indigo-600{background-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-600:hover{background-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-600:focus{background-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-600{background-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .text-indigo-600{color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .hover\:text-indigo-600:hover{color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .focus\:text-indigo-600:focus{color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-600{color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .border-indigo-600{border-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .hover\:border-indigo-600:hover{border-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .focus\:border-indigo-600:focus{border-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-600{border-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .ring-indigo-600{--tw-ring-color:var(--acc-600, #3A47B5) !important}
+:root .pos-look.pos-look .bg-indigo-700{background-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-700:hover{background-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-700:focus{background-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-700{background-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .text-indigo-700{color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .hover\:text-indigo-700:hover{color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .focus\:text-indigo-700:focus{color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-700{color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .border-indigo-700{border-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .hover\:border-indigo-700:hover{border-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .focus\:border-indigo-700:focus{border-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-700{border-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .ring-indigo-700{--tw-ring-color:var(--acc-700, #2F3A98) !important}
+:root .pos-look.pos-look .bg-indigo-800{background-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-800:hover{background-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-800:focus{background-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-800{background-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .text-indigo-800{color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .hover\:text-indigo-800:hover{color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .focus\:text-indigo-800:focus{color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-800{color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .border-indigo-800{border-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .hover\:border-indigo-800:hover{border-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .focus\:border-indigo-800:focus{border-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-800{border-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .ring-indigo-800{--tw-ring-color:var(--acc-800, #232C78) !important}
+:root .pos-look.pos-look .bg-indigo-900{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-900:hover{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-900:focus{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-900{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .text-indigo-900{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:text-indigo-900:hover{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:text-indigo-900:focus{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-900{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .border-indigo-900{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:border-indigo-900:hover{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:border-indigo-900:focus{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-900{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .ring-indigo-900{--tw-ring-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .bg-indigo-950{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:bg-indigo-950:hover{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:bg-indigo-950:focus{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:bg-indigo-950{background-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .text-indigo-950{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:text-indigo-950:hover{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:text-indigo-950:focus{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:text-indigo-950{color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .border-indigo-950{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .hover\:border-indigo-950:hover{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .focus\:border-indigo-950:focus{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .group:hover .group-hover\:border-indigo-950{border-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look .ring-indigo-950{--tw-ring-color:var(--acc-900, #141B34) !important}
+:root .pos-look.pos-look input[type="checkbox"],:root .pos-look.pos-look input[type="radio"]{accent-color:var(--acc-600, #3A47B5)}
+:root .pos-look.pos-look [class*="shadow-indigo"]{box-shadow:0 4px 14px rgba(20,27,52,.14) !important}
+:root .pos-look.pos-look{color:var(--acc-900, #141B34)}
 :root .pos-look.pos-look .pos-checkout-btn svg{color:#fff !important}
 :root .pos-look.pos-look em,:root .pos-look.pos-look i{font-style:normal}

@@ -1,0 +1,29 @@
+/* Bảng màu nhấn của Tổng quan + POS. Mặc định = xanh tím; đổi bằng thuộc tính data-accent trên <html>
+   (dùng khi xem thử các phương án màu — chốt xong thì đưa giá trị chọn vào :root). */
+:root {
+  --acc-50: #F1F2FE; --acc-100: #E9ECFD; --acc-200: #C9D0F8; --acc-300: #A9B3F4; --acc-400: #8E9CF2;
+  --acc-500: #7C8CF0; --acc-bar: #A3AEF5; --acc-600: #3A47B5; --acc-700: #2F3A98; --acc-800: #232C78; --acc-900: #141B34;
+  --acc-glow1: #DCE1FB; --acc-glow2: #D9EAF8; --acc-base: #EEF1F6;
+}
+/* Xanh ngọc */
+html[data-accent="teal"] {
+  --acc-50: #E6F4F3; --acc-100: #D3ECEA; --acc-200: #A9D9D6; --acc-300: #7CC4C0; --acc-400: #55B0AC;
+  --acc-500: #2F9E9A; --acc-bar: #7CC4C0; --acc-600: #0F6B6B; --acc-700: #0B5757; --acc-800: #084343; --acc-900: #141B34;
+  --acc-glow1: #D2EBE8; --acc-glow2: #DCEBF1; --acc-base: #EDF3F3;
+}
+/* Than chì + đồng */
+html[data-accent="graphite"] {
+  --acc-50: #F5EFE3; --acc-100: #EDE3CF; --acc-200: #E0CFA8; --acc-300: #D2BA82; --acc-400: #C4A25E;
+  --acc-500: #B58A3C; --acc-bar: #D4B672; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
+  --acc-glow1: #EFE5D0; --acc-glow2: #E4E6EB; --acc-base: #F2F0EB;
+}
+
+/* Theme "Soft UI" có nền chung riêng (--soft-app-bg): đổi theo bảng màu để Tổng quan/POS không còn vệt tím. */
+html[data-accent="teal"][data-theme] {
+  --soft-app-bg: radial-gradient(900px 600px at 0% 0%, rgba(210, 235, 232, 0.8), transparent 70%),
+    radial-gradient(900px 600px at 100% 100%, rgba(220, 235, 241, 0.8), transparent 70%), #e8f0f0;
+}
+html[data-accent="graphite"][data-theme] {
+  --soft-app-bg: radial-gradient(900px 600px at 0% 0%, rgba(239, 229, 208, 0.8), transparent 70%),
+    radial-gradient(900px 600px at 100% 100%, rgba(228, 230, 235, 0.8), transparent 70%), #efede7;
+}

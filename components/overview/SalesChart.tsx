@@ -182,7 +182,7 @@ const SalesChart: React.FC<{
                   >
                     <div
                       className="ps-bar-grow w-[62%] max-w-[34px] rounded-t"
-                      style={{ ['--i' as string]: i, height: `${Math.max(v > 0 ? 0.8 : 0, (v / max) * 100)}%`, background: '#A3AEF5' }}
+                      style={{ ['--i' as string]: i, height: `${Math.max(v > 0 ? 0.8 : 0, (v / max) * 100)}%`, background: C.periBar }}
                     />
                   </div>
                 ))}

@@ -119,7 +119,7 @@ export const ShelfSizeTile: React.FC<{ snap: InventorySnapshot; className?: stri
     <div className="mt-auto pt-1">
       <div className="flex h-2 gap-0.5 overflow-hidden rounded">
         <div style={{ flex: snap.size.full || 0.0001, background: C.lime }} />
-        <div style={{ flex: snap.size.partial || 0.0001, background: '#8E9CF2' }} />
+        <div style={{ flex: snap.size.partial || 0.0001, background: C.periMid }} />
         <div style={{ flex: snap.size.broken || 0.0001, background: C.red }} />
       </div>
       <div className="mt-1.5 text-xs" style={{ color: C.muted }}>

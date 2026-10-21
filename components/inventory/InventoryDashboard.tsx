@@ -43,7 +43,7 @@ interface SummaryResponse {
 
 // Ô kệ: màu dùng chung (components/dashboard-ui/theme.ts).
 const STATUS_COLOR = SHELF_STATUS_COLOR;
-const DOT = { full: C.lime, partial: '#8E9CF2', broken: C.red, out: '#E4E7EF' } as const;
+const DOT = { full: C.lime, partial: C.periMid, broken: C.red, out: '#E4E7EF' } as const;
 const daysInMonthOf = (month: string) => {
   const [y, mo] = month.split('-').map(Number);
   return new Date(Date.UTC(y, mo, 0)).getUTCDate();

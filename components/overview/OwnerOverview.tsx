@@ -88,7 +88,7 @@ const TONE_COLORS: Record<Decision['tone'], { bg: string; fg: string }> = {
   info: { bg: C.periSoft, fg: C.periText },
   neutral: { bg: C.track, fg: C.text2 },
 };
-const AREA_COLOR: Record<AreaStatus, string> = { ok: C.lime, watch: '#8E9CF2', act: C.red, unknown: '#D5D8E2' };
+const AREA_COLOR: Record<AreaStatus, string> = { ok: C.lime, watch: C.periMid, act: C.red, unknown: '#D5D8E2' };
 const AREA_LABEL: Record<AreaStatus, string> = { ok: 'Ổn', watch: 'Cần xem', act: 'Cần xử lý', unknown: 'Chưa đủ số' };
 
 const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendingCount = 0, onNavigate }) => {
