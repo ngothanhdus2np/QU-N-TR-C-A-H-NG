@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 import { parseViNumber } from './useCountUp';
 
 /**
@@ -111,6 +111,15 @@ const run = (jobs: Job[], durationMs: number): (() => void) => {
     }
     if (p < 1) raf = requestAnimationFrame(tick);
   };
+  // Ghi ngay chữ khởi đầu (số 0) trước khi vẽ để không có khung hình hiện số thật rồi mới nhảy về 0.
+  for (const j of jobs) {
+    const first = `${j.lead}${fmt(0, j.info.dec)}${j.info.suffix}${j.trail}`;
+    j.node.nodeValue = first;
+    written.set(j.node, first);
+    j.extra.forEach(t => {
+      if (t.nodeValue) t.nodeValue = '';
+    });
+  }
   raf = requestAnimationFrame(tick);
   return () => {
     cancelAnimationFrame(raf);
@@ -118,18 +127,24 @@ const run = (jobs: Job[], durationMs: number): (() => void) => {
   };
 };
 
-/** Gắn vào khung bao của trang: quét lúc 120ms, 450ms, 1000ms sau khi vào trang (dữ liệu về dần). */
+/**
+ * Gắn vào khung bao của trang: quét ngay khi vào trang rồi theo dõi nội dung mới xuất hiện trong 1,5 giây đầu
+ * (trang tải theo kiểu lazy, dữ liệu về dần) — số mới hiện ra được bắt đầu từ 0 ngay trước khi vẽ lên màn hình.
+ */
 export function useAutoCountUp(ref: RefObject<HTMLElement | null>, enabled = true): void {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = ref.current;
     if (!root || !enabled || prefersReduced()) return;
     const seen = new WeakSet<Text>();
     const stops: Array<() => void> = [];
-    const timers = [120, 450, 1000].map(ms =>
-      window.setTimeout(() => stops.push(run(collect(root, seen), 650)), ms),
-    );
+    const scan = () => stops.push(run(collect(root, seen), 650));
+    scan();
+    const mo = new MutationObserver(() => scan());
+    mo.observe(root, { childList: true, subtree: true });
+    const end = window.setTimeout(() => mo.disconnect(), 1500);
     return () => {
-      timers.forEach(clearTimeout);
+      window.clearTimeout(end);
+      mo.disconnect();
       stops.forEach(s => s());
     };
   }, [ref, enabled]);

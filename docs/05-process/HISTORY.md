@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- Số chạy các trang: quét ngay lúc vào trang + theo dõi nội dung mới trong 1,5s (MutationObserver), số bắt đầu từ 0 trước khi vẽ (hết nháy); đã chạy thử 54 trang trong bản dựng MainContent dữ liệu mẫu — không lỗi, số chạy đúng ở Hàng hóa/Sổ quỹ/NCC/Khách hàng/Chi phí/Doanh thu; POS cố ý không chạy số
+- Files: components/shared/pageCountUp.ts
 - Rà từng trang: Hàng hóa thêm số chạy (CountUpBox); POS cố ý không số chạy (màn thu ngân); hiệu ứng vào trang (enter-auto/panels/cells/rows) đổi từ trượt lên + trễ nối nhau sang mờ nhẹ 0,2s không trễ — đồng nhất với Tổng quan
 - Files: components/MainContent.tsx, index.css
 - Mọi trang (ngoài Tổng quan): số chạy tăng dần 0,65s ở ô thống kê và trong bảng — tự quét sau khi vào trang (3 lần: 0,12s/0,45s/1s), ghi thẳng nút chữ DOM, bỏ qua mã/SĐT/ngày/chữ lẫn số, nhường khi React đổi chữ giữa chừng; tôn trọng 'giảm chuyển động'
