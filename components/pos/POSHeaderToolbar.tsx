@@ -392,7 +392,7 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
               <div
                 key={tab.id}
                 onClick={() => setActiveTabId(tab.id)}
-                className={`h-9 self-center px-5 flex items-center gap-3 rounded-full font-semibold text-sm transition-all cursor-pointer justify-between group ${activeTabId === tab.id ? 'bg-indigo-50 text-indigo-600' : 'bg-transparent text-slate-500 hover:bg-[#F4F5FA] hover:text-slate-800'}`}
+                className={`h-9 self-center px-5 flex items-center gap-3 rounded-full font-semibold text-sm transition-all cursor-pointer justify-between group ${activeTabId === tab.id ? 'bg-indigo-600 text-white shadow-md' : 'bg-[#F4F5FA] text-slate-500 hover:bg-[#E9EBF2] hover:text-slate-800'}`}
                 style={{ minWidth: '153.12px', maxWidth: '153.12px' }}
               >
                 <div className="flex items-center gap-2 min-w-0">
