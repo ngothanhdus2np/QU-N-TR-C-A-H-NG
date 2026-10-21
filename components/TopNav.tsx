@@ -268,7 +268,7 @@ const TopNav: React.FC<TopNavProps> = ({
 
           {/* Bố cục mới: icon cạnh chuông chỉ liệt kê các phong cách của bố cục mới (hiện: Soft UI). */}
           {compact && (
-            <div className="relative topbar-hide-collapsed">
+            <div className="relative topbar-hide-collapsed lg:hidden">
               <button
                 type="button"
                 onClick={() => setShowStylePicker(v => !v)}
@@ -429,7 +429,8 @@ const TopNav: React.FC<TopNavProps> = ({
           )}
 
           {/* Notifications */}
-          <div className="topbar-hide-collapsed">
+          {/* Bố cục mới, máy tính: chuông đã nằm ở chân menu trái nên bỏ ở đây (điện thoại vẫn giữ). */}
+          <div className={`topbar-hide-collapsed ${compact ? 'lg:hidden' : ''}`}>
             <NotificationBell alerts={alerts} syncErrors={syncErrors} />
           </div>
 
