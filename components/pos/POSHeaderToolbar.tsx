@@ -379,15 +379,15 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
         )}
       </div>
 
-      <div className="flex h-11 min-w-0 flex-1 items-end self-end overflow-hidden">
+      <div className="flex h-11 min-w-0 flex-1 items-center self-center overflow-hidden">
         <div
-          className="pos-invoice-tab-scroll flex items-end self-stretch min-w-0 w-full overflow-x-auto overflow-y-hidden"
+          className="pos-invoice-tab-scroll flex items-center self-stretch min-w-0 w-full overflow-x-auto overflow-y-hidden"
           style={{
             scrollbarWidth: 'thin',
             scrollbarColor: '#cbd5e1 #f1f5f9',
           }}
         >
-          <div className="flex items-end self-stretch min-w-max gap-1.5">
+          <div className="flex items-center self-stretch min-w-max gap-1.5">
             {tabs.map(tab => (
               <div
                 key={tab.id}
@@ -423,7 +423,7 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
       {tabs.length >= 5 && (
         <div
           onClick={addNewTab}
-          className="relative flex h-11 w-16 shrink-0 self-end items-center justify-center text-slate-500 hover:text-indigo-600 cursor-pointer transition-all"
+          className="relative flex h-11 w-16 shrink-0 self-center items-center justify-center text-slate-500 hover:text-indigo-600 cursor-pointer transition-all"
           title="Thêm hóa đơn"
         >
           <Plus className="h-5 w-5" />
