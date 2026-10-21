@@ -23,7 +23,9 @@ export const Panel: React.FC<{
       style={{
         background: 'var(--acc-panel, #FFFFFF)',
         backgroundClip: 'padding-box',
-        border: '6px solid rgba(255,255,255,.62)',
+        border: 'var(--acc-edge, 6px solid rgba(255,255,255,.62))',
+        backdropFilter: 'var(--acc-blur, none)',
+        WebkitBackdropFilter: 'var(--acc-blur, none)',
         borderRadius: 24,
         // Khung nổi rõ trên nền: 1 lớp bóng sát + 1 lớp bóng loang rất nhẹ.
         boxShadow: 'var(--acc-shadow, 0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22))',

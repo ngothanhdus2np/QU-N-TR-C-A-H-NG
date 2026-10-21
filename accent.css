@@ -12,7 +12,8 @@ html[data-accent="teal"] {
   --acc-50: #E6F4F3; --acc-100: #D3ECEA; --acc-200: #A9D9D6; --acc-300: #7CC4C0; --acc-400: #55B0AC;
   --acc-500: #2F9E9A; --acc-bar: #7CC4C0; --acc-600: #0F6B6B; --acc-700: #0B5757; --acc-800: #084343; --acc-900: #141B34;
   --acc-glow1: #D2EBE8; --acc-glow2: #DCEBF1; --acc-base: #EDF3F3;
-  --acc-glow3: #C9E8E4; --acc-panel: #FFFFFF;
+  --acc-glow3: #C9E8E4; --acc-panel: rgba(255, 255, 255, 0.58); --acc-blur: blur(18px) saturate(1.5);
+  --acc-edge: 1.5px solid rgba(255, 255, 255, 0.85); --acc-edge-pos: 1.5px solid rgba(255, 255, 255, 0.85);
 }
 /* Than chì + đồng */
 html[data-accent="graphite"] {
@@ -20,7 +21,8 @@ html[data-accent="graphite"] {
   --acc-50: #F5EFE3; --acc-100: #EDE3CF; --acc-200: #E0CFA8; --acc-300: #D2BA82; --acc-400: #C4A25E;
   --acc-500: #B58A3C; --acc-bar: #D4B672; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
   --acc-glow1: #EFE5D0; --acc-glow2: #E4E6EB; --acc-base: #F2F0EB;
-  --acc-glow3: #EBDDBB; --acc-panel: #FFFFFF;
+  --acc-glow3: #EBDDBB; --acc-panel: rgba(255, 255, 255, 0.58); --acc-blur: blur(18px) saturate(1.5);
+  --acc-edge: 1.5px solid rgba(255, 255, 255, 0.85); --acc-edge-pos: 1.5px solid rgba(255, 255, 255, 0.85);
 }
 
 /* Theme "Soft UI" có nền chung riêng (--soft-app-bg): đổi theo bảng màu để Tổng quan/POS không còn vệt tím. */
@@ -39,7 +41,8 @@ html[data-accent="butter"] {
   --acc-50: #F1F2F5; --acc-100: #E8EAEE; --acc-200: #CDD1DA; --acc-300: #B1B7C4; --acc-400: #8D95A6;
   --acc-500: #6B7385; --acc-bar: #AEB4C2; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
   --acc-glow1: #FAF2CD; --acc-glow2: #F6F2E8; --acc-base: #F8F5EB;
-  --acc-glow3: #F9E9A2; --acc-panel: #FFFFFF;
+  --acc-glow3: #F9E9A2; --acc-panel: rgba(255, 255, 255, 0.58); --acc-blur: blur(18px) saturate(1.5);
+  --acc-edge: 1.5px solid rgba(255, 255, 255, 0.85); --acc-edge-pos: 1.5px solid rgba(255, 255, 255, 0.85);
 }
 html[data-accent="butter"][data-theme] {
   --soft-app-bg: radial-gradient(1300px 800px at 100% 0%, rgba(247, 224, 122, 0.6), transparent 65%),
