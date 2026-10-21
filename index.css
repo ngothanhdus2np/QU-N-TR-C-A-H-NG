@@ -1377,6 +1377,15 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
   }
 }
 
+/* Trang Tổng quan (máy tính): ô tìm kiếm thẳng cạnh phải với các ô chỉ tiêu (user chốt 21/10/2026).
+   Cạnh phải khung nội dung = mép phải vùng chính − 64px (đệm 32px của vùng chính + 32px của trang), và khi màn rộng hơn 1400px
+   thì khung nội dung được căn giữa nên cộng thêm nửa phần dư. Nếu đổi đệm/độ rộng tối đa của OwnerOverview thì sửa lại công thức này. */
+@media (min-width: 1024px) {
+  html[data-theme="soft-ui"] .app-topbar[data-aligned="true"] {
+    padding-right: calc(60px + max(0px, (100% - 128px - 1400px) / 2)); /* 60 = 64 − 4px khoảng cách (gap-1) tới ô rỗng giữ khung bảng chọn giao diện */
+  }
+}
+
 /* Trang không phải Tổng quan (bố cục mới, máy tính): dải trên cùng thu về 0 để khung nội dung cao bằng menu trái
    (lề trên 16px = lề trên của menu). Ô tìm, chuông, biểu tượng giao diện, tài khoản ẩn; chuông nằm ở chân menu trái, ⌘K mở hộp tìm nổi. */
 @media (min-width: 1024px) {

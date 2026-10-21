@@ -4,6 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- **Ô tìm kiếm thẳng cạnh phải các ô chỉ tiêu (Tổng quan, máy tính)**: đệm phải của dải trên theo cùng công thức khung nội dung (mép − 64px, màn >1400px căn giữa); đo 1280–2300px khớp đúng. Files: components/TopNav.tsx, index.css
 - **Bỏ biểu tượng giao diện + chuông ở dải trên trang Tổng quan (máy tính)**: chuông đã ở chân menu trái; chọn giao diện/màu trong Cài đặt. Điện thoại vẫn giữ. Files: components/TopNav.tsx
 - **Hiệu ứng xuất hiện cho mọi trang (bản xem thử)**: trang Hàng hóa vào theo lớp (khung lọc → khung bảng → 24 ô/15 dòng đầu nối tiếp); mọi trang khác dùng `EnterWindow` (class `enter-auto` bật 1,5 giây đầu): 10 khối cấp đầu + 15 dòng đầu của mọi bảng hiện nối nhau; số trong `BigNumber` các tab Tổng quan chạy tăng dần (mặc định bật). Tắt khi máy bật giảm chuyển động. Files: components/MainContent.tsx, components/dashboard-ui/components.tsx, components/pos/{GoodsProductsWorkspace,GoodsProductTableBody,GoodsGridView}.tsx, index.css
 - **Chuyển trang mượt (bản xem thử)**: tải sẵn các trang ở nền khi dữ liệu sẵn sàng (`src/lib/lazyPage.ts`, bỏ qua trang nặng như bản đồ kệ 3D và khi bật tiết kiệm dữ liệu); đổi trang dạng "nhẹ" (`startTransition`) giữ trang cũ tới khi trang mới sẵn sàng + thanh tiến trình mảnh nếu chờ >0,15s; trang mới mờ dần + trượt nhẹ 6px (0,18s, tắt khi bật giảm chuyển động); trang không còn dải trên cùng bỏ khoảng đệm 40px phía trên. Files: src/lib/lazyPage.ts, components/MainContent.tsx, App.tsx, index.css, tests/unit/lazyPage.test.ts
