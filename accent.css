@@ -73,3 +73,9 @@ html[data-accent="custom"] .app-topbar input[aria-label="Tìm kiếm trong app"]
   backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-radius: 9999px !important; box-shadow: 0 8px 24px -12px rgba(35, 55, 110, 0.35);
 }
+
+/* Thanh trên (chỗ lời chào + ô tìm kiếm) của bố cục mới: luôn trong suốt, không có khung trắng riêng — mọi bảng màu. */
+html[data-theme="soft-ui"] .app-root header.app-topbar {
+  background: transparent !important; background-color: transparent !important;
+  border: 0 !important; box-shadow: none !important; backdrop-filter: none !important;
+}
