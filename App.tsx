@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useTransition, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import TopNav, { ROLE_LABEL, OPEN_STYLE_POPUP_EVENT } from './components/TopNav';
@@ -128,6 +128,7 @@ const App: React.FC = () => {
   const [managerUnlocked, setManagerUnlocked] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const [navPending, startNav] = useTransition();
 
   // activeTab dẫn xuất trực tiếp từ URL — không cần state riêng
   const rawPath = location.pathname.replace(/^\//, '').trim();
@@ -166,8 +167,20 @@ const App: React.FC = () => {
   const handleSetActiveTab = useCallback((id: string) => {
     const normalized = id === 'dashboard' ? 'overview' : id;
     if (userRole === 'cashier' && !managerUnlocked && normalized !== 'pos') return;
-    navigate(`/${normalized}`);
+    // Chuyển trang dạng "nhẹ": trang cũ vẫn hiện cho tới khi trang mới sẵn sàng (không nháy khung trống).
+    startNav(() => navigate(`/${normalized}`));
   }, [navigate, userRole, managerUnlocked]);
+
+  // Thanh tiến trình mảnh: chỉ hiện nếu chờ chuyển trang quá ~0,15 giây.
+  const [showNavBar, setShowNavBar] = useState(false);
+  useEffect(() => {
+    if (!navPending) {
+      setShowNavBar(false);
+      return;
+    }
+    const t = window.setTimeout(() => setShowNavBar(true), 150);
+    return () => window.clearTimeout(t);
+  }, [navPending]);
 
   const fetchAlerts = useCallback(async () => {
     try {
@@ -413,6 +426,7 @@ const App: React.FC = () => {
         )}
       </main>
     </div>
+      {showNavBar && <div className="nav-progress" role="progressbar" aria-label="Đang chuyển trang" />}
       <BotProgressBar />
       <FloatingCFOChat data={data} messages={chatMessages} setMessages={setChatMessages} />
     </div>

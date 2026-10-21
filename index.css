@@ -1670,3 +1670,27 @@ html[data-theme="soft-ui"] .pos-checkout-btn:hover:not(:disabled) {
 html[data-theme="soft-ui"] .pos-checkout-btn svg {
   color: #fff !important;
 }
+
+/* Chuyển trang mượt (user chốt 21/10/2026): trang mới mờ dần vào + trượt nhẹ lên; tắt khi máy bật "giảm chuyển động". */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}
+/* Thanh tiến trình mảnh ở đỉnh khi chờ chuyển trang lâu (chỉ hiện nếu chờ quá ~0,15 giây). */
+@keyframes nav-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.nav-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 500; overflow: hidden; pointer-events: none; }
+.nav-progress::before { content: ''; position: absolute; inset: 0; width: 40%; background: var(--acc-500, #5F86F2); border-radius: 3px; animation: nav-progress 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::before { animation: none; width: 100%; opacity: .6; }
+}
+/* Trang không còn dải trên cùng: bỏ khoảng đệm 40px phía trên để khung nội dung bắt đầu ngang mép trên menu trái. */
+@media (min-width: 1024px) {
+  html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .page-pad-top { padding-top: 0; }
+}
