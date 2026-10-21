@@ -1709,12 +1709,11 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 /* Trang danh sách xuất hiện theo lớp (user duyệt mẫu 21/10/2026): khung lọc → khung bảng → các ô/dòng đầu nối tiếp nhau.
    Dùng: .enter-panels (cha của 2 khung), .enter-cells (lưới ô, 24 ô đầu), .enter-rows (tbody, 15 dòng đầu). */
 @keyframes enter-rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0.55; }
+  to { opacity: 1; }
 }
-.enter-panels > * { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
-.enter-panels > :nth-child(2) { animation-delay: 90ms; }
-.enter-cells > *, .enter-rows > tr { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 140ms); }
+.enter-panels > * { animation: enter-rise 0.2s ease-out both; }
+.enter-cells > *, .enter-rows > tr { animation: enter-rise 0.2s ease-out both; }
 .enter-cells > :nth-child(n + 25), .enter-rows > tr:nth-child(n + 16) { animation: none; }
   .enter-cells > :nth-child(1) { --i: 0; }
   .enter-cells > :nth-child(2) { --i: 1; }
@@ -1761,8 +1760,8 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 
 /* Hiệu ứng xuất hiện chung cho mọi trang (user duyệt 21/10/2026): các khối cấp đầu của trang hiện nối nhau (10 khối đầu),
    các dòng đầu của mọi bảng (15 dòng) nối tiếp. `enter-auto` do MainContent bật trong 1,5 giây đầu rồi tắt; fill 'backwards' nên không để lại transform. */
-.enter-auto > * > :nth-child(-n + 10) { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 70ms); }
-.enter-auto table tbody > tr:nth-child(-n + 15) { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--r, 0) * 22ms + 160ms); }
+.enter-auto > * > :nth-child(-n + 10) { animation: enter-rise 0.2s ease-out backwards; }
+.enter-auto table tbody > tr:nth-child(-n + 15) { animation: enter-rise 0.2s ease-out backwards; }
   .enter-auto > * > :nth-child(1) { --k: 0; }
   .enter-auto > * > :nth-child(2) { --k: 1; }
   .enter-auto > * > :nth-child(3) { --k: 2; }

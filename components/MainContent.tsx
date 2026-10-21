@@ -174,6 +174,17 @@ const EnterWindow: React.FC<{ className?: string; children: React.ReactNode }> =
   );
 };
 
+/** Khung của trang có hiệu ứng vào trang riêng (page-enter: Hàng hóa…): chỉ thêm số chạy, không đụng hiệu ứng cũ. */
+const CountUpBox: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useAutoCountUp(boxRef);
+  return (
+    <div ref={boxRef} className={className}>
+      {children}
+    </div>
+  );
+};
+
 const MainContent: React.FC<MainContentProps> = ({
   activeTab,
   setActiveTab,
@@ -1373,7 +1384,7 @@ const MainContent: React.FC<MainContentProps> = ({
         </div>
       )}
       {isGoodsActive && (
-        <div className="page-enter h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
+        <CountUpBox className="page-enter h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="goods" moduleName="goods">
             <React.Suspense fallback={<TableSkeleton />}>
               <GoodsInventory
@@ -1401,7 +1412,7 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </React.Suspense>
           </ErrorBoundary>
-        </div>
+        </CountUpBox>
       )}
 
       {isStaffActive && (
