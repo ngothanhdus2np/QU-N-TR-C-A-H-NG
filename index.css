@@ -1364,12 +1364,13 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
   }
   /* Nút Bán hàng cùng hàng, cùng cao với thanh tab Tổng quan / Kinh doanh… (y = 98px → 144px). */
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-sell {
-    margin-top: 28px;
+    /* 21/10 (12:54): app thật, nút cao hơn hàng tab ~19px → hạ xuống; menu giữ nguyên chỗ (47 + 33 = 28 + 52). */
+    margin-top: 47px;
     height: 46px;
     min-height: 46px;
   }
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-nav {
-    margin-top: 52px;
+    margin-top: 33px;
   }
   html[data-theme="soft-ui"] .app-sidebar .app-sidebar-nav {
     margin-bottom: 16px;
