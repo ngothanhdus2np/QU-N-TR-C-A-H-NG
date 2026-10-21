@@ -39,7 +39,8 @@ export const SERIES_COLORS = ['#141B34', '#7C8CF0', '#C9D0F8'];
 /** Nền màn Tổng quan. Theme có lớp "khung nổi" (index.css) đặt biến = trong suốt để thấy nền chung của app. */
 export const SCREEN_BG =
   'var(--overview-screen-bg, radial-gradient(1100px 760px at 0% 100%, var(--acc-glow1, #DCE1FB) 0%, transparent 62%), ' +
-  'radial-gradient(1000px 760px at 100% 100%, var(--acc-glow2, #D9EAF8) 0%, transparent 60%), var(--acc-base, #EEF1F6))';
+  'radial-gradient(1000px 760px at 100% 100%, var(--acc-glow2, #D9EAF8) 0%, transparent 60%), ' +
+  'radial-gradient(1300px 800px at 100% 0%, var(--acc-glow3, transparent) 0%, transparent 65%), var(--acc-base, #EEF1F6))';
 
 /** 186_400_000 → "186,4" (triệu). */
 export const tr = (amount: number, digits = 1) =>

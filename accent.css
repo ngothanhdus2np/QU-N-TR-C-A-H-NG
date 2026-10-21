@@ -4,18 +4,21 @@
   --acc-50: #F1F2FE; --acc-100: #E9ECFD; --acc-200: #C9D0F8; --acc-300: #A9B3F4; --acc-400: #8E9CF2;
   --acc-500: #7C8CF0; --acc-bar: #A3AEF5; --acc-600: #3A47B5; --acc-700: #2F3A98; --acc-800: #232C78; --acc-900: #141B34;
   --acc-glow1: #DCE1FB; --acc-glow2: #D9EAF8; --acc-base: #EEF1F6;
+  --acc-glow3: transparent; --acc-panel: #FFFFFF;
 }
 /* Xanh ngọc */
 html[data-accent="teal"] {
   --acc-50: #E6F4F3; --acc-100: #D3ECEA; --acc-200: #A9D9D6; --acc-300: #7CC4C0; --acc-400: #55B0AC;
   --acc-500: #2F9E9A; --acc-bar: #7CC4C0; --acc-600: #0F6B6B; --acc-700: #0B5757; --acc-800: #084343; --acc-900: #141B34;
   --acc-glow1: #D2EBE8; --acc-glow2: #DCEBF1; --acc-base: #EDF3F3;
+  --acc-glow3: #C9E8E4; --acc-panel: linear-gradient(165deg, #FFFFFF 0%, #F6FBFA 55%, #E4F3F1 100%);
 }
 /* Than chì + đồng */
 html[data-accent="graphite"] {
   --acc-50: #F5EFE3; --acc-100: #EDE3CF; --acc-200: #E0CFA8; --acc-300: #D2BA82; --acc-400: #C4A25E;
   --acc-500: #B58A3C; --acc-bar: #D4B672; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
   --acc-glow1: #EFE5D0; --acc-glow2: #E4E6EB; --acc-base: #F2F0EB;
+  --acc-glow3: #EBDDBB; --acc-panel: linear-gradient(165deg, #FFFFFF 0%, #FCF9F2 55%, #F3EAD6 100%);
 }
 
 /* Theme "Soft UI" có nền chung riêng (--soft-app-bg): đổi theo bảng màu để Tổng quan/POS không còn vệt tím. */
@@ -32,10 +35,11 @@ html[data-accent="graphite"][data-theme] {
 html[data-accent="butter"] {
   --acc-50: #FBF3D2; --acc-100: #F7E9B5; --acc-200: #F2DC8E; --acc-300: #EDCF66; --acc-400: #F0CB4D;
   --acc-500: #F5C938; --acc-bar: #F2D45C; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
-  --acc-glow1: #F7EBC0; --acc-glow2: #F1EEE4; --acc-base: #F6F1E3;
+  --acc-glow1: #F9EDB8; --acc-glow2: #F4EFE0; --acc-base: #F7F3E7;
+  --acc-glow3: #F7E07A; --acc-panel: linear-gradient(165deg, #FFFFFF 0%, #FFFCF0 50%, #FBEFC2 100%);
   --warn: #E8833A; --warn-soft: #FCE6D3; --warn-text: #9A4A14;
 }
 html[data-accent="butter"][data-theme] {
-  --soft-app-bg: radial-gradient(900px 600px at 0% 0%, rgba(247, 235, 192, 0.85), transparent 70%),
-    radial-gradient(900px 600px at 100% 100%, rgba(241, 238, 228, 0.9), transparent 70%), #f6f1e3;
+  --soft-app-bg: radial-gradient(1300px 800px at 100% 0%, rgba(247, 224, 122, 0.85), transparent 65%),
+    radial-gradient(1000px 700px at 0% 100%, rgba(249, 237, 184, 0.9), transparent 65%), #f7f3e7;
 }

@@ -184,8 +184,8 @@ const POSHeaderToolbar: React.FC<POSHeaderToolbarProps> = ({
 
   return (
     <div
-      className="bg-white h-14 flex items-center px-4 gap-2 shrink-0 z-50 rounded-3xl"
-      style={{ display: 'flex', alignItems: 'center', flexShrink: 0, height: '56px', boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)' }}
+      className="h-14 flex items-center px-4 gap-2 shrink-0 z-50 rounded-3xl"
+      style={{ background: 'var(--acc-panel, #FFFFFF)', display: 'flex', alignItems: 'center', flexShrink: 0, height: '56px', boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)' }}
     >
       <div className="relative w-[clamp(320px,34vw,500px)] shrink-0">
         <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center text-slate-400">

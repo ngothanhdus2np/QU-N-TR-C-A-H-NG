@@ -21,7 +21,7 @@ export const Panel: React.FC<{
       aria-labelledby={labelledBy}
       className={className}
       style={{
-        background: '#FFFFFF',
+        background: 'var(--acc-panel, #FFFFFF)',
         backgroundClip: 'padding-box',
         border: '6px solid rgba(255,255,255,.62)',
         borderRadius: 24,

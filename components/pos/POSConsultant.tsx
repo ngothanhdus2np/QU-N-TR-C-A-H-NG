@@ -209,7 +209,7 @@ const POSConsultant: React.FC<POSConsultantProps> = ({
   return (
     <div className={`bg-slate-200/50 transition-all duration-300 ease-in-out ${showConsultant ? (isExpanded ? 'h-[760px]' : 'h-[380px]') : 'h-10'} flex flex-col border-t border-slate-200`}>
       <div
-        className={`bg-white flex items-center px-8 ${viewMode === 'parent' ? 'cursor-pointer hover:bg-slate-50' : ''} transition-all shrink-0 border-b border-slate-200 gap-8 ${showConsultant ? 'h-14' : 'h-10 justify-center'}`}
+        className={`bg-transparent flex items-center px-8 ${viewMode === 'parent' ? 'cursor-pointer hover:bg-slate-50' : ''} transition-all shrink-0 border-b border-slate-200 gap-8 ${showConsultant ? 'h-14' : 'h-10 justify-center'}`}
         onClick={viewMode === 'parent' ? () => setShowConsultant(!showConsultant) : undefined}
       >
         {showConsultant ? (

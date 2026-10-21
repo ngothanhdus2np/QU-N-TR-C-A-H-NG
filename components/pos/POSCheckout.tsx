@@ -508,8 +508,9 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
 
   return (
     <div
-      className="w-[480px] bg-white flex flex-col shrink-0 overflow-hidden relative z-20 rounded-3xl"
+      className="w-[480px] flex flex-col shrink-0 overflow-hidden relative z-20 rounded-3xl"
       style={{
+        background: 'var(--acc-panel, #FFFFFF)',
         boxShadow: '0 1px 2px rgba(20,27,52,.04), 0 12px 32px -18px rgba(20,27,52,.22)',
         width: '480px',
         flexShrink: 0,
@@ -519,7 +520,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
       }}
     >
       {/* Active User Header */}
-      <div className="px-4 h-10 flex items-center justify-between bg-white border-b border-slate-100">
+      <div className="px-4 h-10 flex items-center justify-between border-b border-slate-100">
         <div ref={staffDropdownRef} className="relative flex items-center gap-2 group">
           <button
             type="button"
@@ -1080,7 +1081,7 @@ const POSCheckout: React.FC<POSCheckoutProps> = ({
       </div>
 
       {/* Checkout Button */}
-      <div className="p-4 shrink-0 bg-white border-t border-slate-100">
+      <div className="p-4 shrink-0 border-t border-slate-100">
         <button
           onClick={onCheckout}
           disabled={!hasCheckoutItems || isCheckoutLocked}
