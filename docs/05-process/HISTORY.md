@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- Mọi trang (ngoài Tổng quan): số chạy tăng dần 0,65s ở ô thống kê và trong bảng — tự quét sau khi vào trang (3 lần: 0,12s/0,45s/1s), ghi thẳng nút chữ DOM, bỏ qua mã/SĐT/ngày/chữ lẫn số, nhường khi React đổi chữ giữa chừng; tôn trọng 'giảm chuyển động'
+- Files: components/shared/pageCountUp.ts (mới), components/MainContent.tsx (EnterWindow), tests/unit/pageCountUp.test.ts
 - Tổng quan: chuyển tab mượt ngay từ lần đầu — giữ sẵn 6 trang bằng React `Activity` (dựng sẵn ở nền lúc rảnh, đổi tab chỉ bật/tắt hiển thị), mờ nhẹ 0,15s thay hiệu ứng khung trống + hiện nối nhau, số chạy ghi thẳng DOM (không setState mỗi khung hình), ErrorBoundary không còn remount cả khung khi đổi tab
 - Files: components/overview/OverviewTabs.tsx, overviewChrome.ts, PageHeader.tsx, components/MainContent.tsx, components/shared/useCountUp.ts, components/dashboard-ui/components.tsx, index.css
 - Cài đặt: ba khung (menu app, Thiết lập, nội dung) thẳng mép trên/dưới (CSS `.settings-shell`); phân trang Quản lý tài khoản tách thành khung riêng cố định ở đáy (slot `settings-footer-slot` + createPortal).

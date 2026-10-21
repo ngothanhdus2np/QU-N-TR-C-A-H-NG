@@ -36,6 +36,7 @@ import {
 import { supabase } from '../services/supabase';
 
 import OverviewTabs from './overview/OverviewTabs';
+import { useAutoCountUp } from './shared/pageCountUp';
 import { OVERVIEW_TAB_IDS } from '../constants/navigation';
 import { lazyPage, preloadAllPages } from '../src/lib/lazyPage';
 const HelpCenter = lazyPage(() => import('./help/HelpCenter'));
@@ -164,7 +165,13 @@ const EnterWindow: React.FC<{ className?: string; children: React.ReactNode }> =
     const t = window.setTimeout(() => setOn(false), 1500);
     return () => window.clearTimeout(t);
   }, []);
-  return <div className={`${on ? 'enter-auto ' : ''}${className}`}>{children}</div>;
+  const boxRef = useRef<HTMLDivElement>(null);
+  useAutoCountUp(boxRef);
+  return (
+    <div ref={boxRef} className={`${on ? 'enter-auto ' : ''}${className}`}>
+      {children}
+    </div>
+  );
 };
 
 const MainContent: React.FC<MainContentProps> = ({
