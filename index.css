@@ -1694,3 +1694,56 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 @media (min-width: 1024px) {
   html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .page-pad-top { padding-top: 0; }
 }
+
+/* Trang danh sách xuất hiện theo lớp (user duyệt mẫu 21/10/2026): khung lọc → khung bảng → các ô/dòng đầu nối tiếp nhau.
+   Dùng: .enter-panels (cha của 2 khung), .enter-cells (lưới ô, 24 ô đầu), .enter-rows (tbody, 15 dòng đầu). */
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.enter-panels > * { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.enter-panels > :nth-child(2) { animation-delay: 90ms; }
+.enter-cells > *, .enter-rows > tr { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 140ms); }
+.enter-cells > :nth-child(n + 25), .enter-rows > tr:nth-child(n + 16) { animation: none; }
+  .enter-cells > :nth-child(1) { --i: 0; }
+  .enter-cells > :nth-child(2) { --i: 1; }
+  .enter-cells > :nth-child(3) { --i: 2; }
+  .enter-cells > :nth-child(4) { --i: 3; }
+  .enter-cells > :nth-child(5) { --i: 4; }
+  .enter-cells > :nth-child(6) { --i: 5; }
+  .enter-cells > :nth-child(7) { --i: 6; }
+  .enter-cells > :nth-child(8) { --i: 7; }
+  .enter-cells > :nth-child(9) { --i: 8; }
+  .enter-cells > :nth-child(10) { --i: 9; }
+  .enter-cells > :nth-child(11) { --i: 10; }
+  .enter-cells > :nth-child(12) { --i: 11; }
+  .enter-cells > :nth-child(13) { --i: 12; }
+  .enter-cells > :nth-child(14) { --i: 13; }
+  .enter-cells > :nth-child(15) { --i: 14; }
+  .enter-cells > :nth-child(16) { --i: 15; }
+  .enter-cells > :nth-child(17) { --i: 16; }
+  .enter-cells > :nth-child(18) { --i: 17; }
+  .enter-cells > :nth-child(19) { --i: 18; }
+  .enter-cells > :nth-child(20) { --i: 19; }
+  .enter-cells > :nth-child(21) { --i: 20; }
+  .enter-cells > :nth-child(22) { --i: 21; }
+  .enter-cells > :nth-child(23) { --i: 22; }
+  .enter-cells > :nth-child(24) { --i: 23; }
+  .enter-rows > tr:nth-child(1) { --i: 0; }
+  .enter-rows > tr:nth-child(2) { --i: 1; }
+  .enter-rows > tr:nth-child(3) { --i: 2; }
+  .enter-rows > tr:nth-child(4) { --i: 3; }
+  .enter-rows > tr:nth-child(5) { --i: 4; }
+  .enter-rows > tr:nth-child(6) { --i: 5; }
+  .enter-rows > tr:nth-child(7) { --i: 6; }
+  .enter-rows > tr:nth-child(8) { --i: 7; }
+  .enter-rows > tr:nth-child(9) { --i: 8; }
+  .enter-rows > tr:nth-child(10) { --i: 9; }
+  .enter-rows > tr:nth-child(11) { --i: 10; }
+  .enter-rows > tr:nth-child(12) { --i: 11; }
+  .enter-rows > tr:nth-child(13) { --i: 12; }
+  .enter-rows > tr:nth-child(14) { --i: 13; }
+  .enter-rows > tr:nth-child(15) { --i: 14; }
+@media (prefers-reduced-motion: reduce) {
+  .enter-panels > *, .enter-cells > *, .enter-rows > tr { animation: none; }
+}

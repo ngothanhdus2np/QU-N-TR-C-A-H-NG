@@ -125,7 +125,7 @@ export const GoodsGridView: React.FC<GoodsGridViewProps> = ({
   }
 
   return (
-    <div className="p-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+    <div className="enter-cells p-4 grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
       {products.map((product, index) => {
         const children = product.isParent ? variantsByParentId?.get(product.id) : undefined;
         const firstChildImage = product.isParent && !product.images?.[0]
