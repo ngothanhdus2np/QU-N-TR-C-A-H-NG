@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Eye, EyeOff, ShoppingCart, LayoutDashboard, LogOut } from 'lucide-react';
 import { signIn, signOut } from '../services/auth';
+import { autoShortName, clientBackoffSeconds, normalizeFullName, passwordProblem, resolveNames } from '../src/lib/accountProfile';
 import { triggerCashierTransition } from './LoginTransitionOverlay';
 
 const ROLE_LABEL: Record<string, string> = {
@@ -26,6 +27,14 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Nhập sai nhiều lần: tạm chờ vài giây giữa các lần thử (2, 4, 8… tối đa 60 giây)
+  const [failures, setFailures] = useState(0);
+  const [waitLeft, setWaitLeft] = useState(0);
+  useEffect(() => {
+    if (waitLeft <= 0) return;
+    const t = window.setTimeout(() => setWaitLeft(w => w - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [waitLeft]);
   const [loggedIn, setLoggedIn] = useState<{ displayName: string; role: string } | null>(null);
 
   // Sau khi "trắng hóa" toàn bộ hệ thống, không còn tài khoản nào — hiện màn hình thiết lập
@@ -53,7 +62,9 @@ export default function LoginPage() {
     e.preventDefault();
     setSetupError(null);
     if (!setupEmail.trim()) { setSetupError('Vui lòng nhập email.'); return; }
-    if (setupPassword.length < 6) { setSetupError('Mật khẩu phải có ít nhất 6 ký tự.'); return; }
+    if (normalizeFullName(setupDisplayName).length < 2) { setSetupError('Vui lòng nhập họ và tên đầy đủ.'); return; }
+    const pwProblem = passwordProblem(setupPassword);
+    if (pwProblem) { setSetupError(pwProblem); return; }
     setSetupLoading(true);
     try {
       const res = await fetch('/api/auth/bootstrap-owner', {
@@ -62,7 +73,7 @@ export default function LoginPage() {
         body: JSON.stringify({
           email: setupEmail.trim(),
           password: setupPassword,
-          displayName: setupDisplayName.trim() || undefined,
+          displayName: normalizeFullName(setupDisplayName),
         }),
       });
       const data = await res.json();
@@ -70,7 +81,7 @@ export default function LoginPage() {
       const result = await signIn({ email: setupEmail.trim().toLowerCase(), password: setupPassword });
       if (result.error) throw new Error('Tạo tài khoản thành công nhưng đăng nhập tự động thất bại — vui lòng đăng nhập lại thủ công.');
       setNeedsSetup(false);
-      setLoggedIn({ displayName: setupDisplayName.trim() || setupEmail.split('@')[0], role: 'owner' });
+      setLoggedIn({ displayName: autoShortName(setupDisplayName) || setupEmail.split('@')[0], role: 'owner' });
     } catch (err) {
       setSetupError(err instanceof Error ? err.message : 'Lỗi không xác định');
     } finally {
@@ -89,6 +100,7 @@ export default function LoginPage() {
     const rawPassword = ((fd.get('password') as string) ?? '') || password; // KHÔNG trim — mật khẩu có thể chứa khoảng trắng
     if (!rawInput) { setError('Vui lòng nhập thông tin đăng nhập.'); return; }
     if (!rawPassword) { setError('Vui lòng nhập mật khẩu.'); return; }
+    if (waitLeft > 0) return;
     setIsLoading(true);
     const email = resolveEmail(rawInput);
     const result = await signIn({ email, password: rawPassword });
@@ -97,7 +109,13 @@ export default function LoginPage() {
       const err = result.error as { status?: number; message?: string };
       const msg = (err.message || '').toLowerCase();
       if (err.status === 400 || msg.includes('invalid login credentials')) {
-        setError('Tên đăng nhập hoặc mật khẩu không đúng.');
+        const next = failures + 1;
+        setFailures(next);
+        const wait = clientBackoffSeconds(next);
+        setWaitLeft(wait);
+        setError(wait > 0
+          ? `Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng chờ ${wait} giây rồi thử lại.`
+          : 'Tên đăng nhập hoặc mật khẩu không đúng.');
       } else if (err.status === 429 || msg.includes('rate limit')) {
         setError('Hệ thống đang bận. Vui lòng đợi vài giây rồi thử lại.');
       } else {
@@ -106,13 +124,14 @@ export default function LoginPage() {
       }
       return;
     }
+    setFailures(0);
     const meta = result.user?.user_metadata || {};
     const role = meta.role || 'owner';
     if (role === 'cashier') {
       triggerCashierTransition(() => navigate('/pos'));
       return;
     }
-    const displayName = meta.display_name || result.user?.email?.split('@')[0] || '';
+    const displayName = resolveNames(meta, result.user?.email ?? '').shortName || result.user?.email?.split('@')[0] || '';
     setLoggedIn({ displayName, role });
   };
 
@@ -225,16 +244,20 @@ export default function LoginPage() {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-                    Tên hiển thị
+                    Họ và tên
                   </label>
                   <input
                     type="text"
                     value={setupDisplayName}
                     onChange={e => setSetupDisplayName(e.target.value)}
-                    placeholder="vd: Nguyễn Văn A"
+                    placeholder="vd: Ngô Thành Du"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800 outline-none focus:border-rose-400 focus:bg-white focus:ring-2 focus:ring-rose-100 transition-all"
                     autoComplete="name"
+                    required
                   />
+                  {autoShortName(setupDisplayName) && (
+                    <p className="mt-1 text-xs text-slate-400">Hệ thống sẽ gọi bạn là: <b className="text-slate-600">{autoShortName(setupDisplayName)}</b></p>
+                  )}
                 </div>
 
                 <div>
@@ -326,12 +349,12 @@ export default function LoginPage() {
 
                 <button
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isLoading || waitLeft > 0}
                   className="mt-1 flex h-11 w-full items-center justify-center gap-2 rounded-xl font-semibold text-sm text-white transition-all disabled:opacity-60 active:scale-[0.98]"
                   style={{ background: 'linear-gradient(135deg, #fb7185 0%, #f43f5e 100%)' }}
                 >
                   {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Đăng nhập
+                  {waitLeft > 0 ? `Thử lại sau ${waitLeft} giây` : 'Đăng nhập'}
                 </button>
               </form>
             </>

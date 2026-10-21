@@ -49,6 +49,12 @@ export const greetingWithName = (date: Date, fullName?: string | null): string =
   return name ? `${greetingFor(date)}, ${name}` : greetingFor(date);
 };
 
+/** Như greetingWithName nhưng nhận sẵn tên gọi (không cắt thêm): "Chào buổi chiều, Anh Du". */
+export const greetingWithShortName = (date: Date, shortName?: string | null): string => {
+  const name = (shortName ?? '').trim();
+  return name && !name.includes('@') ? `${greetingFor(date)}, ${name}` : greetingFor(date);
+};
+
 /* ============================================================
    Định dạng tiền
    ============================================================ */

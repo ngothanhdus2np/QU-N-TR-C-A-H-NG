@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, LayoutDashboard, LogOut, Loader2 } from 'lucide-react';
 import { supabase } from '../services/supabase';
+import { resolveNames } from '../src/lib/accountProfile';
 import { signOut } from '../services/auth';
 
 type UserRole = 'cashier' | 'manager' | 'owner';
@@ -23,7 +24,7 @@ export default function LauncherPage() {
       if (!user) { navigate('/login', { replace: true }); return; }
       const meta = user.user_metadata || {};
       setRole((meta.role as UserRole) || 'owner');
-      setDisplayName(meta.display_name || user.email?.split('@')[0] || '');
+      setDisplayName(resolveNames(meta, user.email ?? '').shortName || user.email?.split('@')[0] || '');
       setIsLoading(false);
     });
   }, [navigate]);

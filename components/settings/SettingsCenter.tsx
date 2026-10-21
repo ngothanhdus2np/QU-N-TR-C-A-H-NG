@@ -120,6 +120,7 @@ interface SettingsCenterProps {
   onUpdateInventorySettings: (settings: POSInventorySettings) => Promise<void>;
   products?: POSProduct[];
   userRole?: string;
+  employees?: Array<{ id: string; name: string; position?: string; resignedDate?: string }>;
   shelfAssignments?: ShelfAssignments;
   onUpdateShelfAssignments?: (next: ShelfAssignments) => Promise<void> | void;
 }
@@ -583,6 +584,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
   onUpdateInventorySettings,
   products = [],
   userRole,
+  employees,
   shelfAssignments,
   onUpdateShelfAssignments,
 }) => {
@@ -1758,7 +1760,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                   {activeTab === 'migration' && (
                     <MigrationTab onRefresh={onImportRefresh ?? onRefresh} />
                   )}
-                  {activeTab === 'accounts' && <AccountsTab />}
+                  {activeTab === 'accounts' && <AccountsTab employees={employees} />}
                   {activeTab === 'activityLog' && userRole === 'owner' && <ActivityLogTab />}
                 </Suspense>
               </div>

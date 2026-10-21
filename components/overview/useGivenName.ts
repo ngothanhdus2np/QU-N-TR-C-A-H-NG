@@ -1,6 +1,7 @@
-import { useMyDisplayName } from '../../services/displayName';
+import { useMyAccount } from '../../services/myAccount';
 
-/** Tên hiển thị của tài khoản đang đăng nhập (rỗng khi chưa có). Dùng để chào "Chào buổi chiều, Du". */
+/** Tên gọi của tài khoản đang đăng nhập (rỗng khi chưa có). Dùng để chào "Chào buổi chiều, Du". */
 export function useDisplayName(): string {
-  return useMyDisplayName();
+  const me = useMyAccount();
+  return me.shortName;
 }

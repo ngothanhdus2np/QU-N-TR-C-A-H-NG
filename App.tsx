@@ -21,7 +21,8 @@ import { TOPBAR_TITLE_SLOT_ID } from './components/overview/overviewChrome';
 import './hooks/useFontChoice';
 // Áp màu chính người dùng đã chọn (nền chuyển màu + màu nhấn) ngay khi app nạp.
 import './hooks/useAccentColor';
-import { DISPLAY_NAME_EVENT, readLocalDisplayName } from './services/displayName';
+import { readLocalDisplayName } from './services/displayName';
+import { useMyAccount } from './services/myAccount';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';
@@ -134,23 +135,21 @@ const App: React.FC = () => {
   const rawPath = location.pathname.replace(/^\//, '').trim();
   const activeTab = rawPath === 'dashboard' ? 'overview' : (rawPath || 'pos');
 
-  // Đọc role từ session Supabase
+  // Role + tên lấy từ hồ sơ tài khoản dùng chung (services/myAccount) — đổi tên ở Cài đặt là menu đổi ngay.
+  const myAccount = useMyAccount();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      const meta = session?.user?.user_metadata || {};
-      setUserRole(meta.role || 'owner');
-      setUserDisplayName(meta.display_name || readLocalDisplayName() || session?.user?.email || '');
-    });
-  }, []);
-  // Đổi "Tên hiển thị" ở Cài đặt › Tài khoản thì menu trái đổi ngay.
+    if (!myAccount.loaded) return;
+    setUserRole(myAccount.role || 'owner');
+    setUserDisplayName(myAccount.shortName || myAccount.fullName || readLocalDisplayName() || myAccount.email);
+  }, [myAccount]);
+
+  // Quyền "xem lương": tài khoản không có quyền thì không vào được các trang lương
+  const isPayrollTab = activeTab === 'payroll' || activeTab.startsWith('payroll-');
   useEffect(() => {
-    const onName = (e: Event) => {
-      const next = (e as CustomEvent<string>).detail;
-      if (next) setUserDisplayName(next);
-    };
-    window.addEventListener(DISPLAY_NAME_EVENT, onName);
-    return () => window.removeEventListener(DISPLAY_NAME_EVENT, onName);
-  }, []);
+    if (isPayrollTab && myAccount.loaded && !myAccount.permissions.viewPayroll) {
+      navigate('/overview', { replace: true });
+    }
+  }, [isPayrollTab, myAccount, navigate]);
 
   // Thu ngân: nếu không phải /pos và chưa được unlock → redirect về /pos
   useEffect(() => {
@@ -354,6 +353,7 @@ const App: React.FC = () => {
             <SettingsCenter
               onNavigate={handleSetActiveTab}
               userRole={userRole}
+              employees={data.employees || []}
               activeThemeId={themeId}
               onThemeChange={setThemeId}
               customization={customization}

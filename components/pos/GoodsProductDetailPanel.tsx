@@ -19,6 +19,7 @@ import { adminStoreRequest } from '../../services/adminStoreApi';
 import { InventoryTransaction, POSOrder, POSProduct } from '../../types';
 import { GoodsChannelLinksTab } from './GoodsChannelLinksTab';
 import { supabase } from '../../services/supabase';
+import { useCan } from '../../services/myAccount';
 
 export type DetailTab = 'info' | 'desc' | 'warranty' | 'units' | 'channels';
 
@@ -391,6 +392,7 @@ const StockCardTable: React.FC<{
   noFrame = false,
   hideExportButton = false,
 }) => {
+  const canViewCost = useCan('viewCost');
   const [selectedDocumentRow, setSelectedDocumentRow] = React.useState<StockCardRow | null>(null);
   const rows = React.useMemo(
     () => buildStockCardRows(product, transactions, orders),
@@ -470,7 +472,7 @@ const StockCardTable: React.FC<{
               <th className="px-4 py-3 text-left">Loại giao dịch</th>
               <th className="px-4 py-3 text-left">Đối tác</th>
               <th className="px-4 py-3 text-right">Giá GD</th>
-              <th className="px-4 py-3 text-right">Giá vốn</th>
+              {canViewCost && <th className="px-4 py-3 text-right">Giá vốn</th>}
               <th className="px-4 py-3 text-right">Số lượng</th>
               <th className="px-4 py-3 text-right">Tồn cuối</th>
             </tr>
@@ -513,9 +515,11 @@ const StockCardTable: React.FC<{
                   <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
                     {formatMoney(row.transactionPrice)}
                   </td>
-                  <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                    {formatMoney(row.costPrice)}
-                  </td>
+                  {canViewCost && (
+                    <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
+                      {formatMoney(row.costPrice)}
+                    </td>
+                  )}
                   <td
                     className={`px-4 py-3 text-right font-normal tabular-nums ${
                       row.quantityChange < 0 ? 'text-rose-600' : 'text-emerald-600'
