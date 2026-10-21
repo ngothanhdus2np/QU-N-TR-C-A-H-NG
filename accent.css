@@ -48,3 +48,26 @@ html[data-accent="butter"][data-theme] {
   --soft-app-bg: radial-gradient(1300px 800px at 100% 0%, rgba(247, 224, 122, 0.6), transparent 65%),
     radial-gradient(1000px 700px at 0% 100%, rgba(249, 237, 184, 0.63), transparent 65%), #f8f5eb;
 }
+
+/* Kính xanh: nền xanh đậm bên trái → xám trắng bên phải, khung kính mờ; nhấn xanh dịu như bản thiết kế mẫu. */
+html[data-accent="glass"] {
+  --acc-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 2px 6px rgba(35,55,110,.10), 0 18px 40px -16px rgba(35,55,110,.38);
+  --acc-50: #EEF3FF; --acc-100: #E3EBFD; --acc-200: #C5D4FA; --acc-300: #A3BAF6; --acc-400: #7F9FF2;
+  --acc-500: #5F86F2; --acc-bar: #8AA7F5; --acc-600: #3157D6; --acc-700: #2545AC; --acc-800: #1B3482; --acc-900: #141B34;
+  --acc-glow1: #7F9ED9; --acc-glow2: #E7ECF4; --acc-base: #CBD7EC;
+  --acc-glow3: #F3F5FA; --acc-panel: rgba(255, 255, 255, 0.52); --acc-blur: blur(24px) saturate(1.6);
+  --acc-edge: 1.5px solid rgba(255, 255, 255, 0.75); --acc-edge-pos: 1.5px solid rgba(255, 255, 255, 0.75);
+}
+html[data-accent="glass"][data-theme] {
+  --soft-app-bg: radial-gradient(900px 700px at 0% 100%, rgba(95, 134, 242, 0.45), transparent 70%),
+    linear-gradient(100deg, #5E7FC4 0%, #8EA8DA 26%, #CBD6E9 58%, #E9EDF4 100%);
+}
+/* Thanh trên cùng + ô tìm kiếm của app: trong suốt / kính để lộ nền (chỉ khi chọn Kính xanh). */
+html[data-accent="glass"] .app-topbar {
+  background: transparent !important; border-bottom: 0 !important; box-shadow: none !important;
+}
+html[data-accent="glass"] .app-topbar input[aria-label="Tìm kiếm trong app"] {
+  background: rgba(255, 255, 255, 0.5) !important; border: 1.5px solid rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border-radius: 9999px !important; box-shadow: 0 8px 24px -12px rgba(35, 55, 110, 0.35);
+}
