@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type React from 'react';
 
 /** Đọc số đã định dạng kiểu Việt ("1.284", "3,18") → số + số chữ số thập phân. Không đọc được → null. */
 export const parseViNumber = (s: string): { n: number; dec: number } | null => {
@@ -54,4 +55,45 @@ export function useCountUp(text: string, durationMs = 900): string {
 
 function fmt(v: number, dec: number): string {
   return v.toLocaleString('vi-VN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+/**
+ * Bản nhẹ của useCountUp: ghi thẳng chữ vào DOM mỗi khung hình, KHÔNG setState → React không dựng lại gì trong lúc số chạy
+ * (hết giật khi đổi trang). Chữ đầu tiên (SSR/ban đầu) là số đích để không bị nháy "0".
+ */
+export function useCountUpRef(text: string, durationMs = 700): React.RefObject<HTMLSpanElement | null> {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const fromRef = useRef<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const target = parseViNumber(text);
+    if (!target || prefersReduced()) {
+      el.textContent = text;
+      return;
+    }
+    const from = fromRef.current ?? 0;
+    if (from === target.n) {
+      el.textContent = text;
+      return;
+    }
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - start) / durationMs);
+      const v = from + (target.n - from) * (1 - Math.pow(1 - p, 3));
+      if (p < 1) {
+        el.textContent = fmt(v, target.dec);
+        raf = requestAnimationFrame(tick);
+      } else {
+        fromRef.current = target.n;
+        el.textContent = text;
+      }
+    };
+    el.textContent = fmt(from, target.dec);
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [text, durationMs]);
+  return ref;
 }

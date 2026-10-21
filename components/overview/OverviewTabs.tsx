@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Activity, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OVERVIEW_TABS } from '../../constants/navigation';
 import { C, SCREEN_BG } from '../dashboard-ui/theme';
 import { CardSkeleton } from '../shared/ui/Skeleton';
@@ -102,42 +102,92 @@ export const OverviewTabBar: React.FC<{ activeId: string; onSelect: (id: string)
  * Khung các trang Tổng quan. `barInTopNav` (bố cục mới): thanh chọn trang + nút chọn kỳ nằm chung 1 hàng trong
  * PageHeader của từng trang; bố cục cũ: thanh chọn nằm trên trang như trước.
  * Kỳ xem dùng chung nằm ở từng trang (components/dashboard-ui/PeriodBar.tsx) nên đổi trang vẫn giữ kỳ.
+ *
+ * Giữ sẵn các trang (user chốt 21/10/2026, "mượt ngay từ lần đầu"): trang đang xem hiện ngay; các trang còn lại được dựng
+ * sẵn ở nền lúc máy rảnh (từng trang một) bằng <Activity mode="hidden"> — đổi trang chỉ là bật/tắt hiển thị,
+ * không tải/dựng lại, không có khung trống. Trang chưa kịp dựng sẵn thì dựng như cũ (có khung chờ).
  */
+const idle = (fn: () => void): (() => void) => {
+  const w = window as unknown as {
+    requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number;
+    cancelIdleCallback?: (id: number) => void;
+  };
+  if (w.requestIdleCallback) {
+    const id = w.requestIdleCallback(fn, { timeout: 2500 });
+    return () => w.cancelIdleCallback?.(id);
+  }
+  const id = window.setTimeout(fn, 400);
+  return () => window.clearTimeout(id);
+};
+
 const OverviewTabs: React.FC<{
   activeId: string;
   onSelect: (id: string) => void;
   /** Bố cục mới: thanh chọn trang nằm trong đầu mỗi trang (PageHeader), không vẽ thanh riêng ở đây. */
   barInTopNav?: boolean;
-  children: React.ReactNode;
-}> = ({ activeId, onSelect, barInTopNav = false, children }) => (
-  <OverviewChromeContext.Provider value={{ mode: barInTopNav ? 'toolbar' : 'page', activeId, onSelect }}>
+  renderTab: (id: string) => React.ReactNode;
+}> = ({ activeId, onSelect, barInTopNav = false, renderTab }) => {
+  const [warm, setWarm] = useState<string[]>([activeId]);
+
+  // Trang đang xem luôn nằm trong danh sách dựng sẵn.
+  useEffect(() => {
+    setWarm(w => (w.includes(activeId) ? w : [...w, activeId]));
+  }, [activeId]);
+
+  // Dựng sẵn các trang còn lại ở nền, mỗi lần máy rảnh một trang.
+  useEffect(() => {
+    const next = OVERVIEW_TABS.map(t => t.id).find(id => !warm.includes(id));
+    if (!next) return;
+    let cancelIdle = () => {};
+    const t = window.setTimeout(() => {
+      cancelIdle = idle(() => setWarm(w => (w.includes(next) ? w : [...w, next])));
+    }, warm.length === 1 ? 900 : 250);
+    return () => {
+      window.clearTimeout(t);
+      cancelIdle();
+    };
+  }, [warm]);
+
+  // Trang đang xem được dựng ngay trong lượt này (không chờ effect) để không có 1 khung trống.
+  const ids = warm.includes(activeId) ? warm : [...warm, activeId];
+
+  return (
     <div className="min-h-full" style={{ background: SCREEN_BG }}>
       {!barInTopNav && (
         <div className="px-4 pt-4 md:px-6 lg:px-8">
           <OverviewTabBar activeId={activeId} onSelect={onSelect} className="mx-auto max-w-[1400px]" />
         </div>
       )}
-      {/* Suspense riêng: đổi trang con chỉ chờ phần nội dung, thanh chọn không bị nháy mất. */}
-      <div role="tabpanel" key={activeId} className="ov-enter">
-        <Suspense
-          fallback={
-            <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
-              {barInTopNav && (
-                <div className="md:col-span-2 xl:col-span-4">
-                  <OverviewTabBar activeId={activeId} onSelect={onSelect} className="max-w-full" />
-                </div>
-              )}
-              {Array.from({ length: 8 }).map((_, i) => (
-                <CardSkeleton key={i} />
-              ))}
-            </div>
-          }
-        >
-          {children}
-        </Suspense>
-      </div>
+      {ids.map(id => {
+        const active = id === activeId;
+        return (
+          <Activity key={id} mode={active ? 'visible' : 'hidden'}>
+            <OverviewChromeContext.Provider value={{ mode: barInTopNav ? 'toolbar' : 'page', activeId, onSelect, active }}>
+              <div role="tabpanel" data-active={active} className="ov-pane">
+                {/* Suspense riêng: chỉ phần nội dung chờ, thanh chọn không bị nháy mất. */}
+                <Suspense
+                  fallback={
+                    <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">
+                      {barInTopNav && (
+                        <div className="md:col-span-2 xl:col-span-4">
+                          <OverviewTabBar activeId={activeId} onSelect={onSelect} className="max-w-full" />
+                        </div>
+                      )}
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <CardSkeleton key={i} />
+                      ))}
+                    </div>
+                  }
+                >
+                  {renderTab(id)}
+                </Suspense>
+              </div>
+            </OverviewChromeContext.Provider>
+          </Activity>
+        );
+      })}
     </div>
-  </OverviewChromeContext.Provider>
-);
+  );
+};
 
 export default OverviewTabs;

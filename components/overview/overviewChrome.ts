@@ -10,6 +10,8 @@ export interface OverviewChrome {
   mode: 'toolbar' | 'page';
   activeId: string;
   onSelect: (id: string) => void;
+  /** Trang này đang được xem? Trang giữ sẵn ở nền (ẩn) không được chiếm tiêu đề thanh trên. */
+  active?: boolean;
 }
 
 export const OverviewChromeContext = createContext<OverviewChrome | null>(null);

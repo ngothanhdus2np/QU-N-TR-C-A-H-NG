@@ -1792,16 +1792,9 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
   .enter-auto > * > *, .enter-auto table tbody > tr { animation: none !important; }
 }
 
-/* Chuyển giữa các trang con Tổng quan (user chốt 21/10/2026): thanh chọn + tiêu đề (khối đầu) đứng yên, các khối bên dưới hiện nối nhau. */
-.ov-enter .mx-auto.flex-col > :nth-child(n + 2):nth-child(-n + 9) { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--k, 1) * 60ms); }
-  .ov-enter .mx-auto.flex-col > :nth-child(2) { --k: 1; }
-  .ov-enter .mx-auto.flex-col > :nth-child(3) { --k: 2; }
-  .ov-enter .mx-auto.flex-col > :nth-child(4) { --k: 3; }
-  .ov-enter .mx-auto.flex-col > :nth-child(5) { --k: 4; }
-  .ov-enter .mx-auto.flex-col > :nth-child(6) { --k: 5; }
-  .ov-enter .mx-auto.flex-col > :nth-child(7) { --k: 6; }
-  .ov-enter .mx-auto.flex-col > :nth-child(8) { --k: 7; }
-  .ov-enter .mx-auto.flex-col > :nth-child(9) { --k: 8; }
+/* Chuyển giữa các trang con Tổng quan (user chốt 21/10/2026): trang đã dựng sẵn, chỉ mờ nhẹ 0,15s — không khung trống, không hiện nối nhau. */
+.ov-pane[data-active="true"] { animation: ov-fade 0.15s ease-out; }
+@keyframes ov-fade { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ov-enter .mx-auto.flex-col > * { animation: none !important; }
+  .ov-pane[data-active="true"] { animation: none; }
 }

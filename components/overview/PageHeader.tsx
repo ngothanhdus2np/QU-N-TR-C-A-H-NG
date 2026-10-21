@@ -42,7 +42,8 @@ const PageHeader: React.FC<{
 
   // Tiêu đề nằm ở thanh trên cùng: đẩy vào đúng mép trái của nội dung trang (ô đầu tiên) ở mọi cỡ màn hình.
   const boxRef = useRef<HTMLDivElement>(null);
-  const titleInTopBarNow = !!chrome && chrome.mode !== 'page' && desktop && slot !== null;
+  const isActive = chrome?.active !== false;
+  const titleInTopBarNow = !!chrome && chrome.mode !== 'page' && desktop && slot !== null && isActive;
   useLayoutEffect(() => {
     if (!titleInTopBarNow || !slot || !boxRef.current) return;
     const box = boxRef.current;
@@ -84,7 +85,7 @@ const PageHeader: React.FC<{
   }
 
   // Bố cục mới: tiêu đề ở thanh trên cùng (máy tính) hoặc ngay trên hàng tab (màn nhỏ).
-  const titleInTopBar = desktop && slot !== null;
+  const titleInTopBar = desktop && slot !== null && isActive;
   return (
     <div ref={boxRef} className="flex flex-col gap-2.5">
       {titleInTopBar ? createPortal(<h1 className={TITLE_CLASS}>{title}</h1>, slot) : <h1 className={TITLE_CLASS}>{title}</h1>}

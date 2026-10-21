@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- Tổng quan: chuyển tab mượt ngay từ lần đầu — giữ sẵn 6 trang bằng React `Activity` (dựng sẵn ở nền lúc rảnh, đổi tab chỉ bật/tắt hiển thị), mờ nhẹ 0,15s thay hiệu ứng khung trống + hiện nối nhau, số chạy ghi thẳng DOM (không setState mỗi khung hình), ErrorBoundary không còn remount cả khung khi đổi tab
+- Files: components/overview/OverviewTabs.tsx, overviewChrome.ts, PageHeader.tsx, components/MainContent.tsx, components/shared/useCountUp.ts, components/dashboard-ui/components.tsx, index.css
 - Cài đặt: ba khung (menu app, Thiết lập, nội dung) thẳng mép trên/dưới (CSS `.settings-shell`); phân trang Quản lý tài khoản tách thành khung riêng cố định ở đáy (slot `settings-footer-slot` + createPortal).
 - Files: components/settings/SettingsCenter.tsx, components/settings/settingsFooterSlot.ts, components/settings/tabs/AccountsTab.tsx, index.css
 - Trang Quản lý tài khoản làm lại theo kiểu danh sách Khách hàng: bảng + bấm dòng mở chi tiết (Thông tin / Quyền / Nhật ký), nút Sửa trong chi tiết mở popup, Thêm tài khoản bằng popup, bỏ khung "Thông tin của tôi" (tự sửa qua dòng của mình).

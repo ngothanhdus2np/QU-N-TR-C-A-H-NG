@@ -400,8 +400,8 @@ const MainContent: React.FC<MainContentProps> = ({
       />
     );
 
-    function renderOverviewTab() {
-      switch (activeTab) {
+    function renderOverviewTab(tabId: string) {
+      switch (tabId) {
         case 'overview':
           // Bố cục mới dùng màn Tổng quan mới; bố cục cũ giữ nguyên màn cũ (LAYOUT-SIDEBAR-01).
           return layoutMode === 'sidebar' ? (
@@ -441,9 +441,12 @@ const MainContent: React.FC<MainContentProps> = ({
     // Tổng quan + các trang con (Kinh doanh, Tồn kho, …) nằm chung một trang có thanh chọn trên cùng.
     if (OVERVIEW_TAB_IDS.includes(activeTab)) {
       return (
-        <OverviewTabs activeId={activeTab} onSelect={setActiveTab} barInTopNav={layoutMode === 'sidebar'}>
-          {renderOverviewTab()}
-        </OverviewTabs>
+        <OverviewTabs
+          activeId={activeTab}
+          onSelect={setActiveTab}
+          barInTopNav={layoutMode === 'sidebar'}
+          renderTab={renderOverviewTab}
+        />
       );
     }
 
@@ -1464,7 +1467,7 @@ const MainContent: React.FC<MainContentProps> = ({
             transition={{ duration: 0.18, ease: 'easeOut' }}
             className="h-full"
           >
-            <ErrorBoundary key={activeTab} moduleName={activeTab}>
+            <ErrorBoundary key={OVERVIEW_TAB_IDS.includes(activeTab) ? 'overview-group' : activeTab} moduleName={activeTab}>
               <React.Suspense
                 fallback={
                   <div className="h-full page-pad-top pt-10 pb-5 space-y-8">

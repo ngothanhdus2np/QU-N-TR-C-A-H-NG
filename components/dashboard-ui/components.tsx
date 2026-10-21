@@ -5,7 +5,7 @@ import { marked } from 'marked';
 import { getAuthHeaders } from '../../services/apiService';
 import { getCachedAiResult, hashData, setCachedAiResult } from '../../services/aiCache';
 import { C, pct } from './theme';
-import { useCountUp } from '../shared/useCountUp';
+import { useCountUpRef } from '../shared/useCountUp';
 
 /** Khung trắng 2 lớp (viền mờ) — ô chuẩn của các màn Toàn cảnh. */
 export const Panel: React.FC<{
@@ -86,7 +86,10 @@ export const Tile: React.FC<{
   </Panel>
 );
 
-const CountedText: React.FC<{ value: string }> = ({ value }) => <>{useCountUp(value)}</>;
+const CountedText: React.FC<{ value: string }> = ({ value }) => {
+  const ref = useCountUpRef(value);
+  return <span ref={ref}>{value}</span>;
+};
 
 /** Số chạy tăng dần tới số đích (user chốt 21/10/2026: mọi trang Tổng quan); truyền `animate={false}` để tắt. */
 export const BigNumber: React.FC<{ value: string; unit: string; color?: string; animate?: boolean }> = ({ value, unit, color, animate = true }) => (
