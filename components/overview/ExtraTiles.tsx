@@ -83,7 +83,7 @@ const ExtraTiles: React.FC<Props> = ({
   );
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
       <Link target="business" onNavigate={onNavigate}>
         <BreakEvenTile summary={summary} ordersLoading={ordersLoading} />
       </Link>

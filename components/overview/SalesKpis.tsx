@@ -185,7 +185,7 @@ const SalesKpis: React.FC<{
   const ly3 = compares.find(c => c.range.key === 'ly3')?.figures ?? null;
   const years = [year - 3, year - 2, year - 1, year];
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
       {TILES.map((tile, index) => {
         const value = valueOf(current, tile.key);
         const lyValue = valueOf(ly, tile.key);

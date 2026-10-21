@@ -71,3 +71,13 @@ html[data-accent="glass"] .app-topbar input[aria-label="Tìm kiếm trong app"] 
   backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6);
   border-radius: 9999px !important; box-shadow: 0 8px 24px -12px rgba(35, 55, 110, 0.35);
 }
+/* Menu trái kiểu kính: tấm trong suốt cùng màu nền, mục đang chọn là viên thuốc xanh đậm. */
+html[data-accent="glass"] .app-sidebar .app-sidebar-panel {
+  background: rgba(255, 255, 255, 0.30) !important; border: 1.5px solid rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(26px) saturate(1.6); -webkit-backdrop-filter: blur(26px) saturate(1.6);
+  box-shadow: 0 18px 44px -20px rgba(35, 55, 110, 0.45);
+}
+html[data-accent="glass"] .app-sidebar-nav button[aria-current="page"] {
+  background: var(--acc-500) !important; color: #fff !important; box-shadow: 0 8px 18px -8px rgba(49, 87, 214, 0.7);
+}
+html[data-accent="glass"] .app-sidebar-nav button[aria-current="page"] svg { color: #fff !important; }
