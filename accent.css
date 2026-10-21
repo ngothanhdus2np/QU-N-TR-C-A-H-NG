@@ -31,13 +31,12 @@ html[data-accent="graphite"][data-theme] {
     radial-gradient(900px 600px at 100% 100%, rgba(228, 230, 235, 0.8), transparent 70%), #efede7;
 }
 
-/* Vàng kem (bơ nhạt): chữ/đường là than chì, vàng chỉ để tô; màu "nhắc" chuyển cam đất để không trùng. */
+/* Nền vàng kem: vàng CHỈ ở nền trang; nội dung (chip, cột, tab, nút chọn) dùng xám than trung tính. */
 html[data-accent="butter"] {
-  --acc-50: #FBF3D2; --acc-100: #F7E9B5; --acc-200: #F2DC8E; --acc-300: #EDCF66; --acc-400: #F0CB4D;
-  --acc-500: #F5C938; --acc-bar: #F2D45C; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
+  --acc-50: #F1F2F5; --acc-100: #E8EAEE; --acc-200: #CDD1DA; --acc-300: #B1B7C4; --acc-400: #8D95A6;
+  --acc-500: #6B7385; --acc-bar: #AEB4C2; --acc-600: #2B2F3A; --acc-700: #22262F; --acc-800: #1A1D25; --acc-900: #141B34;
   --acc-glow1: #FAF2CD; --acc-glow2: #F6F2E8; --acc-base: #F8F5EB;
   --acc-glow3: #F9E9A2; --acc-panel: #FFFFFF;
-  --warn: #E8833A; --warn-soft: #FCE6D3; --warn-text: #9A4A14;
 }
 html[data-accent="butter"][data-theme] {
   --soft-app-bg: radial-gradient(1300px 800px at 100% 0%, rgba(247, 224, 122, 0.6), transparent 65%),
