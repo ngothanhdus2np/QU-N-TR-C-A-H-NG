@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- Cài đặt: ba khung (menu app, Thiết lập, nội dung) thẳng mép trên/dưới (CSS `.settings-shell`); phân trang Quản lý tài khoản tách thành khung riêng cố định ở đáy (slot `settings-footer-slot` + createPortal).
+- Files: components/settings/SettingsCenter.tsx, components/settings/settingsFooterSlot.ts, components/settings/tabs/AccountsTab.tsx, index.css
 - Trang Quản lý tài khoản làm lại theo kiểu danh sách Khách hàng: bảng + bấm dòng mở chi tiết (Thông tin / Quyền / Nhật ký), nút Sửa trong chi tiết mở popup, Thêm tài khoản bằng popup, bỏ khung "Thông tin của tôi" (tự sửa qua dòng của mình).
 - Files: components/settings/tabs/AccountsTab.tsx, components/settings/tabs/accounts/{AccountDetail,AccountModals}.tsx, components/settings/tabs/accounts/types.ts
 - Quản lý tài khoản làm lại toàn diện (nhánh smooth-nav, chưa lên app thật): họ tên bắt buộc + tên gọi tự động (chữ cuối, sửa được) dùng chung qua `services/myAccount.ts`; khóa/mở khóa (chỉ xóa tài khoản chưa từng đăng nhập); nhật ký thao tác tài khoản (audit_logs, table `auth_accounts`); mật khẩu tối thiểu 8 + nút tạo ngẫu nhiên + ép đổi lần đầu; đăng xuất từ xa (`sessions_valid_after`); quyền chi tiết (xem giá vốn / xóa đơn / sửa giá / xem lương — đã áp dụng: giá vốn trong thẻ kho, xóa đơn, trang lương; sửa giá chưa áp dụng); liên kết tài khoản ↔ nhân viên; giới hạn đăng nhập sai (máy chủ cho verify-manager + chờ tăng dần ở trang đăng nhập); ghi nhật ký thiết bị lạ.

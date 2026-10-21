@@ -1702,6 +1702,8 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 /* Trang không còn dải trên cùng: bỏ khoảng đệm 40px phía trên để khung nội dung bắt đầu ngang mép trên menu trái. */
 @media (min-width: 1024px) {
   html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .page-pad-top { padding-top: 0; }
+  /* Trang Cài đặt: các khung cao bằng menu trái (trên = mép trên menu, dưới cách đáy 12px như menu). */
+  html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .settings-shell { padding-top: 0; padding-bottom: 12px; }
 }
 
 /* Trang danh sách xuất hiện theo lớp (user duyệt mẫu 21/10/2026): khung lọc → khung bảng → các ô/dòng đầu nối tiếp nhau.

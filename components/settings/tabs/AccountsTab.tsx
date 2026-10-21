@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { History, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { useToast } from '../../ui/Toast';
@@ -5,6 +6,7 @@ import { getAuthHeaders } from '../../../services/apiService';
 import { useMyAccount } from '../../../services/myAccount';
 import { ROLE_INFO, describeAuditEntry, isStaleAccount, relativeTime, type AccountRole } from '../../../src/lib/accountProfile';
 import { ListPagePagination, ListPageTable, ListPageToolbar, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, type TableColumn } from '../../shared';
+import { SETTINGS_FOOTER_SLOT_ID } from '../settingsFooterSlot';
 import { Avatar, ROLE_COLOR } from './accountsParts';
 import AccountDetail from './accounts/AccountDetail';
 import { CreateAccountModal, EditAccountModal, HandoverBox, Modal } from './accounts/AccountModals';
@@ -39,6 +41,8 @@ export default function AccountsTab({ employees = [] }: { employees?: EmployeeLi
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [showAllAudit, setShowAllAudit] = useState(false);
   const [audit, setAudit] = useState<AuditEntry[] | null>(null);
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setFooterSlot(document.getElementById(SETTINGS_FOOTER_SLOT_ID)); return () => setFooterSlot(null); }, []);
 
   const call: ApiCall = useCallback(async (method, path, body) => {
     const res = await fetch(path, {
@@ -238,18 +242,21 @@ export default function AccountsTab({ employees = [] }: { employees?: EmployeeLi
           />
         </div>
 
-        <div className="border-t border-slate-100">
-          <ListPagePagination
-            currentPage={page}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            totalItems={filtered.length}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-          />
-        </div>
       </div>
+
+      {/* Phân trang nằm ở khung riêng cố định dưới đáy trang Cài đặt */}
+      {footerSlot && createPortal(
+        <ListPagePagination
+          currentPage={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+        />,
+        footerSlot
+      )}
 
       <p className="text-[11px] leading-relaxed text-slate-400">
         Tài khoản đã từng đăng nhập không xóa được — hãy khóa để giữ tên trên hóa đơn và nhật ký cũ. Quản lý chỉ thao tác được trên tài khoản thu ngân.
