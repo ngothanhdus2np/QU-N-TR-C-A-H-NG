@@ -153,6 +153,20 @@ interface MainContentProps {
   alerts?: AppAlert[];
 }
 
+/**
+ * Khung bao nội dung trang: bật hiệu ứng xuất hiện theo lớp (class `enter-auto`, xem index.css) trong 1,5 giây đầu
+ * sau khi vào trang rồi tắt — để dữ liệu cập nhật về sau không làm các khối/dòng chớp lại.
+ * Khung nằm trong phần tử được đặt `key` theo trang nên mỗi lần đổi trang là một lần chạy mới.
+ */
+const EnterWindow: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setOn(false), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+  return <div className={`${on ? 'enter-auto ' : ''}${className}`}>{children}</div>;
+};
+
 const MainContent: React.FC<MainContentProps> = ({
   activeTab,
   setActiveTab,
@@ -1381,7 +1395,7 @@ const MainContent: React.FC<MainContentProps> = ({
       )}
 
       {isStaffActive && (
-        <div className="page-enter h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
+        <EnterWindow className="h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="staff" moduleName="staff">
             <React.Suspense fallback={<TableSkeleton />}>
               <StaffManager
@@ -1403,10 +1417,10 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </React.Suspense>
           </ErrorBoundary>
-        </div>
+        </EnterWindow>
       )}
       {isPayrollActive && (
-        <div className="page-enter h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
+        <EnterWindow className="h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="payroll" moduleName="payroll">
             <React.Suspense fallback={<TableSkeleton />}>
               <PayrollManager
@@ -1434,7 +1448,7 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </React.Suspense>
           </ErrorBoundary>
-        </div>
+        </EnterWindow>
       )}
 
       {/* All other tabs */}
@@ -1457,7 +1471,7 @@ const MainContent: React.FC<MainContentProps> = ({
                   </div>
                 }
               >
-                <div className="h-full page-pad-top pt-10 pb-5">{renderContent()}</div>
+                <EnterWindow className="h-full page-pad-top pt-10 pb-5">{renderContent()}</EnterWindow>
               </React.Suspense>
             </ErrorBoundary>
           </motion.div>

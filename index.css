@@ -1747,3 +1747,36 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 @media (prefers-reduced-motion: reduce) {
   .enter-panels > *, .enter-cells > *, .enter-rows > tr { animation: none; }
 }
+
+/* Hiệu ứng xuất hiện chung cho mọi trang (user duyệt 21/10/2026): các khối cấp đầu của trang hiện nối nhau (10 khối đầu),
+   các dòng đầu của mọi bảng (15 dòng) nối tiếp. `enter-auto` do MainContent bật trong 1,5 giây đầu rồi tắt; fill 'backwards' nên không để lại transform. */
+.enter-auto > * > :nth-child(-n + 10) { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 70ms); }
+.enter-auto table tbody > tr:nth-child(-n + 15) { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--r, 0) * 22ms + 160ms); }
+  .enter-auto > * > :nth-child(1) { --k: 0; }
+  .enter-auto > * > :nth-child(2) { --k: 1; }
+  .enter-auto > * > :nth-child(3) { --k: 2; }
+  .enter-auto > * > :nth-child(4) { --k: 3; }
+  .enter-auto > * > :nth-child(5) { --k: 4; }
+  .enter-auto > * > :nth-child(6) { --k: 5; }
+  .enter-auto > * > :nth-child(7) { --k: 6; }
+  .enter-auto > * > :nth-child(8) { --k: 7; }
+  .enter-auto > * > :nth-child(9) { --k: 8; }
+  .enter-auto > * > :nth-child(10) { --k: 9; }
+  .enter-auto table tbody > tr:nth-child(1) { --r: 0; }
+  .enter-auto table tbody > tr:nth-child(2) { --r: 1; }
+  .enter-auto table tbody > tr:nth-child(3) { --r: 2; }
+  .enter-auto table tbody > tr:nth-child(4) { --r: 3; }
+  .enter-auto table tbody > tr:nth-child(5) { --r: 4; }
+  .enter-auto table tbody > tr:nth-child(6) { --r: 5; }
+  .enter-auto table tbody > tr:nth-child(7) { --r: 6; }
+  .enter-auto table tbody > tr:nth-child(8) { --r: 7; }
+  .enter-auto table tbody > tr:nth-child(9) { --r: 8; }
+  .enter-auto table tbody > tr:nth-child(10) { --r: 9; }
+  .enter-auto table tbody > tr:nth-child(11) { --r: 10; }
+  .enter-auto table tbody > tr:nth-child(12) { --r: 11; }
+  .enter-auto table tbody > tr:nth-child(13) { --r: 12; }
+  .enter-auto table tbody > tr:nth-child(14) { --r: 13; }
+  .enter-auto table tbody > tr:nth-child(15) { --r: 14; }
+@media (prefers-reduced-motion: reduce) {
+  .enter-auto > * > *, .enter-auto table tbody > tr { animation: none !important; }
+}
