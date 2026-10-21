@@ -12,7 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { AppData } from '../../types';
-import { addDays, dateKey, greetingWithName } from '../../src/lib/overviewMetrics';
+import { addDays, dateKey, greetingWithShortName } from '../../src/lib/overviewMetrics';
 import { addDaysKey, monthPeriod } from '../../src/lib/periods';
 import { buildBusinessSummary } from '../../src/lib/businessMetrics';
 import { INVENTORY_RULES, buildInventorySnapshot, leafOfPath } from '../../src/lib/inventoryMetrics';
@@ -333,7 +333,7 @@ const OwnerOverview: React.FC<Props> = ({ data, isLoading = false, offlinePendin
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4">
         {/* ---------- Tiêu đề ---------- */}
         <PageHeader
-          title={<>{greetingWithName(now, displayName)}</>}
+          title={<>{greetingWithShortName(now, displayName)}</>}
           sub={
             <>
               <strong className="font-semibold" style={{ color: C.navy }}>

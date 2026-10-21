@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useTransition, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import TopNav, { ROLE_LABEL, OPEN_STYLE_POPUP_EVENT } from './components/TopNav';
@@ -21,7 +21,8 @@ import { TOPBAR_TITLE_SLOT_ID } from './components/overview/overviewChrome';
 import './hooks/useFontChoice';
 // Áp màu chính người dùng đã chọn (nền chuyển màu + màu nhấn) ngay khi app nạp.
 import './hooks/useAccentColor';
-import { DISPLAY_NAME_EVENT, readLocalDisplayName } from './services/displayName';
+import { readLocalDisplayName } from './services/displayName';
+import { useMyAccount } from './services/myAccount';
 import { registerServiceWorker } from './registerServiceWorker';
 import { getCurrentSession, signOut } from './services/auth';
 import { supabase } from './services/supabase';
@@ -128,28 +129,27 @@ const App: React.FC = () => {
   const [managerUnlocked, setManagerUnlocked] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const [navPending, startNav] = useTransition();
 
   // activeTab dẫn xuất trực tiếp từ URL — không cần state riêng
   const rawPath = location.pathname.replace(/^\//, '').trim();
   const activeTab = rawPath === 'dashboard' ? 'overview' : (rawPath || 'pos');
 
-  // Đọc role từ session Supabase
+  // Role + tên lấy từ hồ sơ tài khoản dùng chung (services/myAccount) — đổi tên ở Cài đặt là menu đổi ngay.
+  const myAccount = useMyAccount();
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      const meta = session?.user?.user_metadata || {};
-      setUserRole(meta.role || 'owner');
-      setUserDisplayName(meta.display_name || readLocalDisplayName() || session?.user?.email || '');
-    });
-  }, []);
-  // Đổi "Tên hiển thị" ở Cài đặt › Tài khoản thì menu trái đổi ngay.
+    if (!myAccount.loaded) return;
+    setUserRole(myAccount.role || 'owner');
+    setUserDisplayName(myAccount.shortName || myAccount.fullName || readLocalDisplayName() || myAccount.email);
+  }, [myAccount]);
+
+  // Quyền "xem lương": tài khoản không có quyền thì không vào được các trang lương
+  const isPayrollTab = activeTab === 'payroll' || activeTab.startsWith('payroll-');
   useEffect(() => {
-    const onName = (e: Event) => {
-      const next = (e as CustomEvent<string>).detail;
-      if (next) setUserDisplayName(next);
-    };
-    window.addEventListener(DISPLAY_NAME_EVENT, onName);
-    return () => window.removeEventListener(DISPLAY_NAME_EVENT, onName);
-  }, []);
+    if (isPayrollTab && myAccount.loaded && !myAccount.permissions.viewPayroll) {
+      navigate('/overview', { replace: true });
+    }
+  }, [isPayrollTab, myAccount, navigate]);
 
   // Thu ngân: nếu không phải /pos và chưa được unlock → redirect về /pos
   useEffect(() => {
@@ -166,8 +166,20 @@ const App: React.FC = () => {
   const handleSetActiveTab = useCallback((id: string) => {
     const normalized = id === 'dashboard' ? 'overview' : id;
     if (userRole === 'cashier' && !managerUnlocked && normalized !== 'pos') return;
-    navigate(`/${normalized}`);
+    // Chuyển trang dạng "nhẹ": trang cũ vẫn hiện cho tới khi trang mới sẵn sàng (không nháy khung trống).
+    startNav(() => navigate(`/${normalized}`));
   }, [navigate, userRole, managerUnlocked]);
+
+  // Thanh tiến trình mảnh: chỉ hiện nếu chờ chuyển trang quá ~0,15 giây.
+  const [showNavBar, setShowNavBar] = useState(false);
+  useEffect(() => {
+    if (!navPending) {
+      setShowNavBar(false);
+      return;
+    }
+    const t = window.setTimeout(() => setShowNavBar(true), 150);
+    return () => window.clearTimeout(t);
+  }, [navPending]);
 
   const fetchAlerts = useCallback(async () => {
     try {
@@ -341,6 +353,7 @@ const App: React.FC = () => {
             <SettingsCenter
               onNavigate={handleSetActiveTab}
               userRole={userRole}
+              employees={data.employees || []}
               activeThemeId={themeId}
               onThemeChange={setThemeId}
               customization={customization}
@@ -413,6 +426,7 @@ const App: React.FC = () => {
         )}
       </main>
     </div>
+      {showNavBar && <div className="nav-progress" role="progressbar" aria-label="Đang chuyển trang" />}
       <BotProgressBar />
       <FloatingCFOChat data={data} messages={chatMessages} setMessages={setChatMessages} />
     </div>

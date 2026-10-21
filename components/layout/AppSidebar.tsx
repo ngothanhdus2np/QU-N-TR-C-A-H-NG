@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import NotificationBell from './NotificationBell';
 import type { AppAlert } from '../../types';
 import {
@@ -182,6 +182,29 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [mobileOpen, onCloseMobile]);
 
+  // Ô nổi của mục đang chọn: MỘT phần tử trượt giữa các mục (thay cho nền riêng của từng nút) — user chốt 21/10/2026.
+  const navRef = useRef<HTMLElement>(null);
+  const [indicator, setIndicator] = useState<{ top: number; left: number; width: number; height: number; sub: boolean } | null>(null);
+  const [indicatorGlide, setIndicatorGlide] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setIndicatorGlide(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !el) {
+      setIndicator(null);
+      return;
+    }
+    const next = { top: el.offsetTop, left: el.offsetLeft, width: el.offsetWidth, height: el.offsetHeight, sub: el.dataset.navSub === 'true' };
+    setIndicator(prev =>
+      prev && prev.top === next.top && prev.left === next.left && prev.width === next.width && prev.height === next.height && prev.sub === next.sub
+        ? prev
+        : next
+    );
+  }, [activeId, openSection, collapsed, mobileOpen, sections]);
+
   const select = (id: string) => {
     onSelect(id);
     onCloseMobile();
@@ -190,12 +213,14 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   // Trên điện thoại ngăn kéo luôn hiện đầy đủ chữ, kể cả khi trên máy tính đang thu gọn.
   const isRail = collapsed && !mobileOpen;
 
-  const itemClass = (active: boolean) =>
-    `flex w-full items-center gap-3 rounded-xl text-left text-sm transition-colors ${
+  const itemClass = (active: boolean, inNav = false) =>
+    `${inNav ? 'relative z-10 ' : ''}flex w-full items-center gap-3 rounded-xl text-left text-sm transition-colors ${
       isRail ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
     } ${
       active
-        ? 'bg-white font-semibold text-slate-900 shadow-sm'
+        ? inNav
+          ? 'font-semibold text-slate-900'
+          : 'bg-white font-semibold text-slate-900 shadow-sm'
         : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
     }`;
 
@@ -213,7 +238,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             onClick={() => select(item.id)}
             aria-current={activeId === item.id ? 'page' : undefined}
             title={isRail ? item.label : undefined}
-            className={itemClass(activeId === item.id)}
+            className={itemClass(activeId === item.id, true)}
           >
             <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
             {!isRail && <span className="truncate">{section.title}</span>}
@@ -241,7 +266,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             }
             setOpenSection(prev => (prev === section.title ? null : section.title));
           }}
-          className={`${itemClass(false)} ${containsActive && !isOpen ? 'text-slate-900 font-semibold' : ''}`}
+          className={`${itemClass(false, true)} ${containsActive && !isOpen ? 'text-slate-900 font-semibold' : ''}`}
         >
           <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
           {!isRail && (
@@ -270,9 +295,10 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
                           type="button"
                           onClick={() => select(item.id)}
                           aria-current={active ? 'page' : undefined}
-                          className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors ${
+                          data-nav-sub="true"
+                          className={`relative z-10 flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors ${
                             active
-                              ? 'bg-indigo-50 font-semibold text-indigo-700'
+                              ? 'font-semibold text-indigo-700'
                               : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
                           }`}
                         >
@@ -346,7 +372,22 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
       </button>
 
       {/* Menu */}
-      <nav aria-label="Điều hướng chính" className="app-sidebar-nav -mx-1 min-h-0 flex-1 overflow-y-auto px-1 no-scrollbar">
+      <nav ref={navRef} aria-label="Điều hướng chính" className="app-sidebar-nav relative isolate -mx-1 min-h-0 flex-1 overflow-y-auto px-1 no-scrollbar">
+        {indicator && (
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute z-0 ${indicator.sub ? 'rounded-lg bg-indigo-50' : 'rounded-xl bg-white shadow-sm'}`}
+            style={{
+              top: indicator.top,
+              left: indicator.left,
+              width: indicator.width,
+              height: indicator.height,
+              transition: indicatorGlide
+                ? 'top .32s cubic-bezier(.22,.61,.36,1), left .32s cubic-bezier(.22,.61,.36,1), width .32s cubic-bezier(.22,.61,.36,1), height .32s cubic-bezier(.22,.61,.36,1)'
+                : 'none',
+            }}
+          />
+        )}
         <ul className="space-y-0.5">{sections.map(renderSection)}</ul>
       </nav>
 

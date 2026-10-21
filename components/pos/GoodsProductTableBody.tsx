@@ -70,7 +70,7 @@ const GoodsProductTableBodyBase: React.FC<GoodsProductTableBodyProps> = ({
     : (activeFormTab as DetailTab);
 
   return (
-    <tbody className="divide-y divide-slate-100">
+    <tbody className="enter-rows divide-y divide-slate-100">
       {currentProducts.length === 0 ? (
         <tr>
           <td colSpan={colCount} className="py-20 text-center text-slate-400">

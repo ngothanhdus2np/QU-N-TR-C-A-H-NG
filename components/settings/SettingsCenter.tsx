@@ -51,6 +51,7 @@ import {
 } from 'lucide-react';
 import { AppThemeId, ThemeCustomization } from '../../constants/themes';
 import { SETTINGS_TAB_REQUEST_KEY } from '../../constants/navigation';
+import { SETTINGS_FOOTER_SLOT_ID } from './settingsFooterSlot';
 import {
   DEFAULT_POS_INVENTORY_SETTINGS,
   normalizePOSPaymentSettings,
@@ -120,6 +121,7 @@ interface SettingsCenterProps {
   onUpdateInventorySettings: (settings: POSInventorySettings) => Promise<void>;
   products?: POSProduct[];
   userRole?: string;
+  employees?: Array<{ id: string; name: string; position?: string; resignedDate?: string }>;
   shelfAssignments?: ShelfAssignments;
   onUpdateShelfAssignments?: (next: ShelfAssignments) => Promise<void> | void;
 }
@@ -183,7 +185,7 @@ const SETTINGS_PAGES: Record<
   },
   accounts: {
     label: 'Quản lý tài khoản',
-    description: 'Tạo, sửa mật khẩu và xóa tài khoản đăng nhập',
+    description: 'Tạo, sửa, khóa tài khoản đăng nhập và phân quyền',
     icon: User,
   },
   activityLog: {
@@ -583,6 +585,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
   onUpdateInventorySettings,
   products = [],
   userRole,
+  employees,
   shelfAssignments,
   onUpdateShelfAssignments,
 }) => {
@@ -1695,10 +1698,11 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
   const ActiveIcon = activeTabMeta.icon;
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-4 py-4 md:px-8 bg-slate-50">
+    <div className="settings-shell flex h-full min-h-0 flex-col px-4 py-4 md:px-8 bg-slate-50">
       <div className="flex flex-1 min-h-0 gap-4">
         <SettingsSidebar activeTab={activeTab} setActiveTab={handleSetActiveTab} userRole={userRole} />
 
+        <div className="flex min-w-0 flex-1 flex-col gap-3 min-h-0">
         <div className="flex-1 flex flex-col min-h-0 bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
           <header className="shrink-0 border-b border-slate-100 px-4 py-4 md:px-6">
             <div className="flex items-center gap-2 text-indigo-600 mb-1">
@@ -1758,13 +1762,16 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                   {activeTab === 'migration' && (
                     <MigrationTab onRefresh={onImportRefresh ?? onRefresh} />
                   )}
-                  {activeTab === 'accounts' && <AccountsTab />}
+                  {activeTab === 'accounts' && <AccountsTab employees={employees} />}
                   {activeTab === 'activityLog' && userRole === 'owner' && <ActivityLogTab />}
                 </Suspense>
               </div>
               {activeTab !== 'printTemplates' && <RightAnchor activeTab={activeTab} />}
             </div>
           </main>
+        </div>
+        {/* Khung riêng cố định ở đáy (trang nào cần thì đưa nội dung vào đây, vd phân trang). Trống thì ẩn. */}
+        <div id={SETTINGS_FOOTER_SLOT_ID} className="shrink-0 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm empty:hidden" />
         </div>
       </div>
     </div>

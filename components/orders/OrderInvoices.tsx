@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCan } from '../../services/myAccount';
 import {
   FileText,
   Search,
@@ -61,7 +62,10 @@ function formatOrderDateTime(value: string) {
   });
 }
 
-export default function OrderInvoices({ orders, customers, storeName, storeAddress, storePhone, employees = [], onUpdateSurgical, onDeleteOrders, onEditInPOS, onReturnInPOS }: OrderInvoicesProps) {
+export default function OrderInvoices({ orders, customers, storeName, storeAddress, storePhone, employees = [], onUpdateSurgical, onDeleteOrders: onDeleteOrdersProp, onEditInPOS, onReturnInPOS }: OrderInvoicesProps) {
+  // Quyền chi tiết của tài khoản: không có quyền xóa đơn thì ẩn nút xóa
+  const canDeleteOrders = useCan('deleteOrders');
+  const onDeleteOrders = canDeleteOrders ? onDeleteOrdersProp : undefined;
   const getStaffName = (staffId?: string) => resolveStaffName(staffId, employees);
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState(() => {

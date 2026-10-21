@@ -88,8 +88,8 @@ export const Tile: React.FC<{
 
 const CountedText: React.FC<{ value: string }> = ({ value }) => <>{useCountUp(value)}</>;
 
-/** `animate` = số chạy tăng dần tới số đích (chỉ bật ở trang Toàn cảnh). */
-export const BigNumber: React.FC<{ value: string; unit: string; color?: string; animate?: boolean }> = ({ value, unit, color, animate }) => (
+/** Số chạy tăng dần tới số đích (user chốt 21/10/2026: mọi trang Tổng quan); truyền `animate={false}` để tắt. */
+export const BigNumber: React.FC<{ value: string; unit: string; color?: string; animate?: boolean }> = ({ value, unit, color, animate = true }) => (
   <div className="flex items-baseline gap-1.5">
     <span className="text-[30px] font-light tracking-tight" style={{ color }}>
       {animate ? <CountedText value={value} /> : value}

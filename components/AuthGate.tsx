@@ -3,6 +3,8 @@ import { Navigate } from 'react-router-dom';
 import { supabase } from '../services/supabase';
 import { getCurrentSession, signIn } from '../services/auth';
 import AppLoadingScreen from './AppLoadingScreen';
+import ForcePasswordChange from './ForcePasswordChange';
+import { reportSessionEvent, useMyAccount, verifySessionStillValid } from '../services/myAccount';
 import type { Session } from '@supabase/supabase-js';
 
 interface AuthGateProps {
@@ -30,6 +32,26 @@ export default function AuthGate({ children }: AuthGateProps) {
     (!import.meta.env.PROD && !DEV_AUTOLOGIN) ? ({} as Session) : null
   );
   const [isLoading, setIsLoading] = useState(import.meta.env.PROD || DEV_AUTOLOGIN);
+  const me = useMyAccount();
+  const hasRealSession = !!session?.access_token;
+
+  // Phiên thật: kiểm tra với máy chủ khi mở app, khi quay lại tab và mỗi 5 phút.
+  // Tài khoản bị xóa / bị "đăng xuất từ xa" → đăng xuất ngay. Báo máy chủ để ghi nhận thiết bị lạ.
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (!hasRealSession) return;
+    let alive = true;
+    const check = async () => {
+      const ok = await verifySessionStillValid();
+      if (!ok && alive) await supabase.auth.signOut();
+    };
+    void check();
+    void reportSessionEvent();
+    const onVisible = () => { if (document.visibilityState === 'visible') void check(); };
+    document.addEventListener('visibilitychange', onVisible);
+    const timer = window.setInterval(check, 5 * 60_000);
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer); };
+  }, [hasRealSession, userId]);
 
   useEffect(() => {
     // Luôn đăng ký listener ở mọi môi trường — cần thiết để logout hoạt động trong dev
@@ -86,7 +108,14 @@ export default function AuthGate({ children }: AuthGateProps) {
     <AppLoadingScreen visible={true} stageLabel="Đang kiểm tra đăng nhập..." />
   );
 
-  if (session) return <>{children}</>;
+  if (session) {
+    return (
+      <>
+        {children}
+        {hasRealSession && me.mustChangePassword && <ForcePasswordChange />}
+      </>
+    );
+  }
 
   return <Navigate to="/login" replace />;
 }

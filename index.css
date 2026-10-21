@@ -1377,6 +1377,15 @@ html[data-theme="soft-ui"] .app-sidebar .app-sidebar-panel {
   }
 }
 
+/* Trang Tổng quan (máy tính): ô tìm kiếm thẳng cạnh phải với các ô chỉ tiêu (user chốt 21/10/2026).
+   Cạnh phải khung nội dung = mép phải vùng chính − 64px (đệm 32px của vùng chính + 32px của trang), và khi màn rộng hơn 1400px
+   thì khung nội dung được căn giữa nên cộng thêm nửa phần dư. Nếu đổi đệm/độ rộng tối đa của OwnerOverview thì sửa lại công thức này. */
+@media (min-width: 1024px) {
+  html[data-theme="soft-ui"] .app-topbar[data-aligned="true"] {
+    padding-right: calc(60px + max(0px, (100% - 128px - 1400px) / 2)); /* 60 = 64 − 4px khoảng cách (gap-1) tới ô rỗng giữ khung bảng chọn giao diện */
+  }
+}
+
 /* Trang không phải Tổng quan (bố cục mới, máy tính): dải trên cùng thu về 0 để khung nội dung cao bằng menu trái
    (lề trên 16px = lề trên của menu). Ô tìm, chuông, biểu tượng giao diện, tài khoản ẩn; chuông nằm ở chân menu trái, ⌘K mở hộp tìm nổi. */
 @media (min-width: 1024px) {
@@ -1669,4 +1678,130 @@ html[data-theme="soft-ui"] .pos-checkout-btn:hover:not(:disabled) {
 }
 html[data-theme="soft-ui"] .pos-checkout-btn svg {
   color: #fff !important;
+}
+
+/* Chuyển trang mượt (user chốt 21/10/2026): trang mới mờ dần vào + trượt nhẹ lên; tắt khi máy bật "giảm chuyển động". */
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: page-enter 0.18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter { animation: none; }
+}
+/* Thanh tiến trình mảnh ở đỉnh khi chờ chuyển trang lâu (chỉ hiện nếu chờ quá ~0,15 giây). */
+@keyframes nav-progress {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.nav-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 500; overflow: hidden; pointer-events: none; }
+.nav-progress::before { content: ''; position: absolute; inset: 0; width: 40%; background: var(--acc-500, #5F86F2); border-radius: 3px; animation: nav-progress 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress::before { animation: none; width: 100%; opacity: .6; }
+}
+/* Trang không còn dải trên cùng: bỏ khoảng đệm 40px phía trên để khung nội dung bắt đầu ngang mép trên menu trái. */
+@media (min-width: 1024px) {
+  html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .page-pad-top { padding-top: 0; }
+  /* Trang Cài đặt: các khung cao bằng menu trái (trên = mép trên menu, dưới cách đáy 12px như menu). */
+  html[data-theme="soft-ui"] .app-root:has(.app-topbar[data-collapsed="true"]) .settings-shell { padding-top: 0; padding-bottom: 12px; }
+}
+
+/* Trang danh sách xuất hiện theo lớp (user duyệt mẫu 21/10/2026): khung lọc → khung bảng → các ô/dòng đầu nối tiếp nhau.
+   Dùng: .enter-panels (cha của 2 khung), .enter-cells (lưới ô, 24 ô đầu), .enter-rows (tbody, 15 dòng đầu). */
+@keyframes enter-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.enter-panels > * { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both; }
+.enter-panels > :nth-child(2) { animation-delay: 90ms; }
+.enter-cells > *, .enter-rows > tr { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 22ms + 140ms); }
+.enter-cells > :nth-child(n + 25), .enter-rows > tr:nth-child(n + 16) { animation: none; }
+  .enter-cells > :nth-child(1) { --i: 0; }
+  .enter-cells > :nth-child(2) { --i: 1; }
+  .enter-cells > :nth-child(3) { --i: 2; }
+  .enter-cells > :nth-child(4) { --i: 3; }
+  .enter-cells > :nth-child(5) { --i: 4; }
+  .enter-cells > :nth-child(6) { --i: 5; }
+  .enter-cells > :nth-child(7) { --i: 6; }
+  .enter-cells > :nth-child(8) { --i: 7; }
+  .enter-cells > :nth-child(9) { --i: 8; }
+  .enter-cells > :nth-child(10) { --i: 9; }
+  .enter-cells > :nth-child(11) { --i: 10; }
+  .enter-cells > :nth-child(12) { --i: 11; }
+  .enter-cells > :nth-child(13) { --i: 12; }
+  .enter-cells > :nth-child(14) { --i: 13; }
+  .enter-cells > :nth-child(15) { --i: 14; }
+  .enter-cells > :nth-child(16) { --i: 15; }
+  .enter-cells > :nth-child(17) { --i: 16; }
+  .enter-cells > :nth-child(18) { --i: 17; }
+  .enter-cells > :nth-child(19) { --i: 18; }
+  .enter-cells > :nth-child(20) { --i: 19; }
+  .enter-cells > :nth-child(21) { --i: 20; }
+  .enter-cells > :nth-child(22) { --i: 21; }
+  .enter-cells > :nth-child(23) { --i: 22; }
+  .enter-cells > :nth-child(24) { --i: 23; }
+  .enter-rows > tr:nth-child(1) { --i: 0; }
+  .enter-rows > tr:nth-child(2) { --i: 1; }
+  .enter-rows > tr:nth-child(3) { --i: 2; }
+  .enter-rows > tr:nth-child(4) { --i: 3; }
+  .enter-rows > tr:nth-child(5) { --i: 4; }
+  .enter-rows > tr:nth-child(6) { --i: 5; }
+  .enter-rows > tr:nth-child(7) { --i: 6; }
+  .enter-rows > tr:nth-child(8) { --i: 7; }
+  .enter-rows > tr:nth-child(9) { --i: 8; }
+  .enter-rows > tr:nth-child(10) { --i: 9; }
+  .enter-rows > tr:nth-child(11) { --i: 10; }
+  .enter-rows > tr:nth-child(12) { --i: 11; }
+  .enter-rows > tr:nth-child(13) { --i: 12; }
+  .enter-rows > tr:nth-child(14) { --i: 13; }
+  .enter-rows > tr:nth-child(15) { --i: 14; }
+@media (prefers-reduced-motion: reduce) {
+  .enter-panels > *, .enter-cells > *, .enter-rows > tr { animation: none; }
+}
+
+/* Hiệu ứng xuất hiện chung cho mọi trang (user duyệt 21/10/2026): các khối cấp đầu của trang hiện nối nhau (10 khối đầu),
+   các dòng đầu của mọi bảng (15 dòng) nối tiếp. `enter-auto` do MainContent bật trong 1,5 giây đầu rồi tắt; fill 'backwards' nên không để lại transform. */
+.enter-auto > * > :nth-child(-n + 10) { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--k, 0) * 70ms); }
+.enter-auto table tbody > tr:nth-child(-n + 15) { animation: enter-rise 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--r, 0) * 22ms + 160ms); }
+  .enter-auto > * > :nth-child(1) { --k: 0; }
+  .enter-auto > * > :nth-child(2) { --k: 1; }
+  .enter-auto > * > :nth-child(3) { --k: 2; }
+  .enter-auto > * > :nth-child(4) { --k: 3; }
+  .enter-auto > * > :nth-child(5) { --k: 4; }
+  .enter-auto > * > :nth-child(6) { --k: 5; }
+  .enter-auto > * > :nth-child(7) { --k: 6; }
+  .enter-auto > * > :nth-child(8) { --k: 7; }
+  .enter-auto > * > :nth-child(9) { --k: 8; }
+  .enter-auto > * > :nth-child(10) { --k: 9; }
+  .enter-auto table tbody > tr:nth-child(1) { --r: 0; }
+  .enter-auto table tbody > tr:nth-child(2) { --r: 1; }
+  .enter-auto table tbody > tr:nth-child(3) { --r: 2; }
+  .enter-auto table tbody > tr:nth-child(4) { --r: 3; }
+  .enter-auto table tbody > tr:nth-child(5) { --r: 4; }
+  .enter-auto table tbody > tr:nth-child(6) { --r: 5; }
+  .enter-auto table tbody > tr:nth-child(7) { --r: 6; }
+  .enter-auto table tbody > tr:nth-child(8) { --r: 7; }
+  .enter-auto table tbody > tr:nth-child(9) { --r: 8; }
+  .enter-auto table tbody > tr:nth-child(10) { --r: 9; }
+  .enter-auto table tbody > tr:nth-child(11) { --r: 10; }
+  .enter-auto table tbody > tr:nth-child(12) { --r: 11; }
+  .enter-auto table tbody > tr:nth-child(13) { --r: 12; }
+  .enter-auto table tbody > tr:nth-child(14) { --r: 13; }
+  .enter-auto table tbody > tr:nth-child(15) { --r: 14; }
+@media (prefers-reduced-motion: reduce) {
+  .enter-auto > * > *, .enter-auto table tbody > tr { animation: none !important; }
+}
+
+/* Chuyển giữa các trang con Tổng quan (user chốt 21/10/2026): thanh chọn + tiêu đề (khối đầu) đứng yên, các khối bên dưới hiện nối nhau. */
+.ov-enter .mx-auto.flex-col > :nth-child(n + 2):nth-child(-n + 9) { animation: enter-rise 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; animation-delay: calc(var(--k, 1) * 60ms); }
+  .ov-enter .mx-auto.flex-col > :nth-child(2) { --k: 1; }
+  .ov-enter .mx-auto.flex-col > :nth-child(3) { --k: 2; }
+  .ov-enter .mx-auto.flex-col > :nth-child(4) { --k: 3; }
+  .ov-enter .mx-auto.flex-col > :nth-child(5) { --k: 4; }
+  .ov-enter .mx-auto.flex-col > :nth-child(6) { --k: 5; }
+  .ov-enter .mx-auto.flex-col > :nth-child(7) { --k: 6; }
+  .ov-enter .mx-auto.flex-col > :nth-child(8) { --k: 7; }
+  .ov-enter .mx-auto.flex-col > :nth-child(9) { --k: 8; }
+@media (prefers-reduced-motion: reduce) {
+  .ov-enter .mx-auto.flex-col > * { animation: none !important; }
 }

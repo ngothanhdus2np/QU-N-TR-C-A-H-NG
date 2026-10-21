@@ -1,513 +1,302 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import {
-  Plus, Loader2, Trash2, KeyRound, Eye, EyeOff,
-  ShoppingCart, LayoutDashboard, Crown, RefreshCw, X, Check,
-} from 'lucide-react';
+import { createPortal } from 'react-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { History, Loader2, Plus, RefreshCw } from 'lucide-react';
 import { useToast } from '../../ui/Toast';
 import { getAuthHeaders } from '../../../services/apiService';
-import { saveDisplayName, useMyDisplayName } from '../../../services/displayName';
+import { useMyAccount } from '../../../services/myAccount';
+import { ROLE_INFO, describeAuditEntry, isStaleAccount, relativeTime, type AccountRole } from '../../../src/lib/accountProfile';
+import { ListPagePagination, ListPageTable, ListPageToolbar, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, type TableColumn } from '../../shared';
+import { SETTINGS_FOOTER_SLOT_ID } from '../settingsFooterSlot';
+import { Avatar, ROLE_COLOR } from './accountsParts';
+import AccountDetail from './accounts/AccountDetail';
+import { CreateAccountModal, EditAccountModal, HandoverBox, Modal } from './accounts/AccountModals';
+import { absTime, loginOf, type Account, type ApiCall, type AuditEntry, type EmployeeLite } from './accounts/types';
 
-type UserRole = 'cashier' | 'manager' | 'owner';
+type SortKey = 'name' | 'role' | 'lastSignIn';
+const ROLE_ORDER: Record<AccountRole, number> = { owner: 0, manager: 1, cashier: 2 };
+const selectCls = 'rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 outline-none';
 
-interface Account {
-  id: string;
-  email: string;
-  role: UserRole;
-  displayName: string;
-  createdAt: string;
-  lastSignIn: string | null;
-  banned: boolean;
-}
-
-const ROLE_CONFIG: Record<UserRole, { label: string; color: string; icon: React.ElementType }> = {
-  cashier: { label: 'Thu ngân', color: 'bg-blue-50 text-blue-600 border-blue-100', icon: ShoppingCart },
-  manager: { label: 'Quản lý', color: 'bg-amber-50 text-amber-600 border-amber-100', icon: LayoutDashboard },
-  owner: { label: 'Chủ cửa hàng', color: 'bg-rose-50 text-rose-600 border-rose-100', icon: Crown },
-};
-
-type RegisterRole = 'cashier' | 'manager' | 'owner';
-const ROLE_LABELS: Record<RegisterRole, string> = {
-  cashier: 'Thu ngân',
-  manager: 'Quản lý',
-  owner: 'Chủ cửa hàng',
-};
-
-function formatDate(iso: string | null) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
-
-/** Ô "Tên hiển thị của tôi": gõ một lần, lời chào và menu trái dùng tên này (vd "Chào buổi trưa, Du"). */
-function MyDisplayNameCard() {
+/** Cài đặt › Quản lý tài khoản — danh sách kiểu trang Khách hàng: bấm dòng để xem chi tiết, Sửa trong chi tiết. */
+export default function AccountsTab({ employees = [] }: { employees?: EmployeeLite[] }) {
   const { showToast } = useToast();
-  const current = useMyDisplayName();
-  const [value, setValue] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => setValue(current), [current]);
-  const onSave = async () => {
-    setSaving(true);
-    const { name, remote } = await saveDisplayName(value);
-    setSaving(false);
-    showToast(
-      name
-        ? remote
-          ? `Đã lưu tên hiển thị: ${name}`
-          : `Đã lưu tên "${name}" trên máy này (chưa lưu được lên hệ thống)`
-        : 'Đã xóa tên hiển thị',
-      remote ? 'success' : 'info'
-    );
-  };
-  return (
-    <div className="rounded-2xl border border-slate-100 bg-white p-4">
-      <h3 className="text-sm font-semibold text-slate-800">Tên hiển thị của tôi</h3>
-      <p className="mt-0.5 text-xs text-slate-500">
-        Dùng cho lời chào ở trang Tổng quan, ví dụ "Chào buổi trưa, Du". Tên gọi lấy từ chữ cuối.
-      </p>
-      <div className="mt-3 flex gap-2">
-        <input
-          value={value}
-          onChange={e => setValue(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && !saving && void onSave()}
-          maxLength={60}
-          placeholder="Ví dụ: Ngô Thành Du"
-          aria-label="Tên hiển thị của tôi"
-          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-300"
-        />
-        <button
-          type="button"
-          onClick={() => void onSave()}
-          disabled={saving}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-        >
-          {saving ? 'Đang lưu…' : 'Lưu'}
-        </button>
-      </div>
-    </div>
-  );
-}
+  const me = useMyAccount();
+  const isOwner = me.role === 'owner';
 
-export default function AccountsTab() {
-  const { showToast } = useToast();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [handover, setHandover] = useState<{ login: string; password: string } | null>(null);
 
-  // Form tạo tài khoản
-  const [showForm, setShowForm] = useState(false);
-  const [newRole, setNewRole] = useState<RegisterRole>('cashier');
-  const [newInput, setNewInput] = useState('');
-  const [newDisplayName, setNewDisplayName] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [showNewPw, setShowNewPw] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | AccountRole>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'locked' | 'never'>('all');
+  const [sortKey, setSortKey] = useState<SortKey>('role');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
-  // Đặt lại mật khẩu
-  const [resetId, setResetId] = useState<string | null>(null);
-  const [resetPassword, setResetPasswordVal] = useState('');
-  const [showResetPw, setShowResetPw] = useState(false);
-  const [resetting, setResetting] = useState(false);
-
-  // Đổi chức vụ
-  const [roleEditId, setRoleEditId] = useState<string | null>(null);
-  const [changingRole, setChangingRole] = useState(false);
-
-  // Xóa tài khoản
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [showAllAudit, setShowAllAudit] = useState(false);
+  const [audit, setAudit] = useState<AuditEntry[] | null>(null);
+  const [footerSlot, setFooterSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setFooterSlot(document.getElementById(SETTINGS_FOOTER_SLOT_ID)); return () => setFooterSlot(null); }, []);
+
+  const call: ApiCall = useCallback(async (method, path, body) => {
+    const res = await fetch(path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok, json };
+  }, []);
 
   const loadAccounts = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await fetch('/api/auth/accounts', { headers: await getAuthHeaders() });
-      const json = await res.json();
-      if (res.ok) setAccounts(json.accounts || []);
-      else showToast(json.error || 'Không tải được danh sách tài khoản.', 'error');
+      const r = await call('GET', '/api/auth/accounts');
+      if (r.ok) setAccounts((r.json.accounts as Account[]) || []);
+      else showToast(r.json.error || 'Không tải được danh sách tài khoản.', 'error');
     } catch {
       showToast('Lỗi kết nối server.', 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [showToast]);
+  }, [call, showToast]);
 
-  useEffect(() => { loadAccounts(); }, [loadAccounts]);
-
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newInput.trim() || !newPassword) return;
-    setCreating(true);
+  const loadAudit = useCallback(async () => {
     try {
-      const body: Record<string, string> = {
-        password: newPassword,
-        role: newRole,
-        displayName: newDisplayName.trim() || newInput.trim(),
-      };
-      if (newRole === 'cashier') body.username = newInput.trim();
-      else body.email = newInput.trim();
+      const r = await call('GET', '/api/auth/audit?limit=200');
+      if (r.ok) setAudit((r.json.entries as AuditEntry[]) || []);
+    } catch { /* nhật ký không chặn trang */ }
+  }, [call]);
 
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
-        body: JSON.stringify(body),
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.error || 'Không thể tạo tài khoản.', 'error'); return; }
-      showToast('Tạo tài khoản thành công!', 'success');
-      setShowForm(false);
-      setNewInput('');
-      setNewDisplayName('');
-      setNewPassword('');
-      setNewRole('cashier');
-      loadAccounts();
+  useEffect(() => { void loadAccounts(); }, [loadAccounts]);
+  // Nhật ký tải khi mở chi tiết / nhật ký chung lần đầu
+  useEffect(() => { if ((detailId || showAllAudit) && !audit) void loadAudit(); }, [detailId, showAllAudit, audit, loadAudit]);
+
+  const empById = useMemo(() => new Map(employees.map(e => [e.id, e])), [employees]);
+  const activeEmployees = useMemo(() => employees.filter(e => !e.resignedDate), [employees]);
+  const canManage = (a: Account) => a.id !== me.userId && (isOwner || a.role === 'cashier');
+
+  const refreshAll = useCallback(() => { void loadAccounts(); void loadAudit(); }, [loadAccounts, loadAudit]);
+
+  const act = async (fn: () => ReturnType<ApiCall>, okMsg: string, after?: () => void) => {
+    setBusy(true);
+    try {
+      const r = await fn();
+      if (!r.ok) return showToast(r.json.error || 'Thao tác không thành công.', 'error');
+      showToast(okMsg, 'success');
+      after?.();
+      refreshAll();
     } catch {
       showToast('Lỗi kết nối server.', 'error');
     } finally {
-      setCreating(false);
+      setBusy(false);
     }
   };
 
-  const handleResetPassword = async (id: string) => {
-    if (!resetPassword || resetPassword.length < 6) {
-      showToast('Mật khẩu phải có ít nhất 6 ký tự.', 'error');
-      return;
-    }
-    setResetting(true);
-    try {
-      const res = await fetch(`/api/auth/accounts/${id}/password`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
-        body: JSON.stringify({ password: resetPassword }),
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.error || 'Không thể đổi mật khẩu.', 'error'); return; }
-      showToast('Đã đặt lại mật khẩu.', 'success');
-      setResetId(null);
-      setResetPasswordVal('');
-    } catch {
-      showToast('Lỗi kết nối server.', 'error');
-    } finally {
-      setResetting(false);
-    }
+  const counts = useMemo(() => {
+    const c = { owner: 0, manager: 0, cashier: 0 };
+    accounts.forEach(a => { c[a.role] = (c[a.role] ?? 0) + 1; });
+    return { ...c, locked: accounts.filter(a => a.banned).length, missing: accounts.filter(a => a.missingFullName).length };
+  }, [accounts]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase('vi');
+    const list = accounts.filter(a => {
+      if (roleFilter !== 'all' && a.role !== roleFilter) return false;
+      if (statusFilter === 'active' && a.banned) return false;
+      if (statusFilter === 'locked' && !a.banned) return false;
+      if (statusFilter === 'never' && a.lastSignIn) return false;
+      return !q || [a.fullName, a.shortName, a.email, ROLE_INFO[a.role]?.label].join(' ').toLocaleLowerCase('vi').includes(q);
+    });
+    const dir = sortDir === 'asc' ? 1 : -1;
+    return [...list].sort((x, y) => {
+      if (sortKey === 'role') return (ROLE_ORDER[x.role] - ROLE_ORDER[y.role]) * dir || (x.fullName || x.email).localeCompare(y.fullName || y.email, 'vi');
+      if (sortKey === 'lastSignIn') return ((Date.parse(x.lastSignIn || '') || 0) - (Date.parse(y.lastSignIn || '') || 0)) * dir;
+      return (x.fullName || x.email).localeCompare(y.fullName || y.email, 'vi') * dir;
+    });
+  }, [accounts, search, roleFilter, statusFilter, sortKey, sortDir]);
+
+  useEffect(() => setPage(1), [search, roleFilter, statusFilter, pageSize]);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const paginated = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+  const handleSort = (key: string) => {
+    const k = key as SortKey;
+    if (k === sortKey) setSortDir(d => (d === 'asc' ? 'desc' : 'asc'));
+    else { setSortKey(k); setSortDir('asc'); }
   };
 
-  const handleRoleChange = async (id: string, newRole: UserRole) => {
-    setChangingRole(true);
-    try {
-      const res = await fetch(`/api/auth/accounts/${id}/role`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) },
-        body: JSON.stringify({ role: newRole }),
-      });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.error || 'Không thể đổi chức vụ.', 'error'); return; }
-      showToast('Đã cập nhật chức vụ.', 'success');
-      setRoleEditId(null);
-      loadAccounts();
-    } catch {
-      showToast('Lỗi kết nối server.', 'error');
-    } finally {
-      setChangingRole(false);
-    }
-  };
+  const columns: TableColumn<Account>[] = [
+    {
+      key: 'name', label: 'Họ và tên', sortable: true,
+      render: a => (
+        <div className="flex items-center gap-3 py-0.5">
+          <Avatar name={a.fullName || loginOf(a.email)} role={a.role} locked={a.banned} size={36} />
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className={`truncate text-sm font-medium ${a.banned ? 'text-slate-400' : 'text-slate-800'}`}>{a.fullName || loginOf(a.email)}</span>
+              {a.id === me.userId && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-600">Bạn</span>}
+              {a.missingFullName && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">Chưa có họ tên</span>}
+            </div>
+            {a.fullName && a.shortName && <p className="text-xs text-slate-400">gọi là {a.shortName}</p>}
+          </div>
+        </div>
+      ),
+    },
+    { key: 'login', label: 'Tên đăng nhập', render: a => <span className="block max-w-[9rem] truncate text-sm text-slate-600" title={loginOf(a.email)}>{loginOf(a.email)}</span> },
+    { key: 'role', label: 'Chức vụ', sortable: true, render: a => <span className={`whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${ROLE_COLOR[a.role].chip}`}>{ROLE_INFO[a.role].label}</span> },
+    {
+      key: 'status', label: 'Trạng thái', align: 'center',
+      render: a => a.banned
+        ? <span className="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">Đã khóa</span>
+        : a.mustChangePassword
+          ? <span className="whitespace-nowrap rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-600">Chờ mật khẩu</span>
+          : isStaleAccount(a.lastSignIn, a.createdAt)
+            ? <span className="whitespace-nowrap rounded-full bg-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-orange-600">Lâu không dùng</span>
+            : <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600">Hoạt động</span>,
+    },
+    { key: 'lastSignIn', label: 'Đăng nhập cuối', sortable: true, render: a => <span className="text-sm text-slate-500" title={absTime(a.lastSignIn)}>{a.lastSignIn ? relativeTime(a.lastSignIn) : 'Chưa từng'}</span> },
+  ];
 
-  const handleDelete = async (id: string) => {
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/auth/accounts/${id}`, { method: 'DELETE', headers: await getAuthHeaders() });
-      const json = await res.json();
-      if (!res.ok) { showToast(json.error || 'Không thể xóa tài khoản.', 'error'); return; }
-      showToast('Đã xóa tài khoản.', 'success');
-      setDeleteId(null);
-      loadAccounts();
-    } catch {
-      showToast('Lỗi kết nối server.', 'error');
-    } finally {
-      setDeleting(false);
-    }
-  };
+  const detail = accounts.find(a => a.id === detailId) ?? null;
+  const editing = accounts.find(a => a.id === editId) ?? null;
+  const deleting = accounts.find(a => a.id === deleteId) ?? null;
 
   return (
     <div className="space-y-4">
-      <MyDisplayNameCard />
-      {/* Header + nút thêm */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-sm font-semibold text-slate-800">Danh sách tài khoản</h3>
-          <p className="text-xs text-slate-500 mt-0.5">Quản lý tài khoản đăng nhập cho nhân viên</p>
+      {handover && <HandoverBox login={handover.login} password={handover.password} onClose={() => setHandover(null)} />}
+
+      <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+        <ListPageToolbar
+          searchTerm={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Tìm theo tên hoặc tên đăng nhập…"
+          rightActions={
+            <>
+              <button type="button" onClick={() => setShowAllAudit(true)} className="flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm text-slate-500 hover:bg-slate-100"><History className="h-4 w-4" />Nhật ký</button>
+              <button type="button" onClick={refreshAll} title="Tải lại" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"><RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} /></button>
+              <button type="button" onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white hover:bg-indigo-700"><Plus className="h-4 w-4" />Thêm tài khoản</button>
+            </>
+          }
+        />
+
+        {!isLoading && accounts.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-slate-100 bg-white px-5 py-2 text-xs text-slate-500">
+            <span className="font-medium text-slate-700">
+              {accounts.length} tài khoản: {[counts.owner && `${counts.owner} chủ`, counts.manager && `${counts.manager} quản lý`, counts.cashier && `${counts.cashier} thu ngân`].filter(Boolean).join(', ')}
+            </span>
+            {counts.locked > 0 && <span>{counts.locked} đã khóa</span>}
+            {counts.missing > 0 && <span className="text-amber-700">{counts.missing} chưa có họ tên — mở dòng rồi bấm “Sửa” để điền</span>}
+            <span className="ml-auto flex items-center gap-2">
+              <select value={roleFilter} onChange={e => setRoleFilter(e.target.value as typeof roleFilter)} aria-label="Lọc theo chức vụ" className={selectCls}>
+                <option value="all">Mọi chức vụ</option>
+                {(['owner', 'manager', 'cashier'] as AccountRole[]).map(r => <option key={r} value={r}>{ROLE_INFO[r].label}</option>)}
+              </select>
+              <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as typeof statusFilter)} aria-label="Lọc theo trạng thái" className={selectCls}>
+                <option value="all">Mọi trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="locked">Đã khóa</option>
+                <option value="never">Chưa từng đăng nhập</option>
+              </select>
+            </span>
+          </div>
+        )}
+
+        <div className="overflow-auto">
+          <ListPageTable
+            columns={columns}
+            data={paginated}
+            keyExtractor={a => a.id}
+            sortKey={sortKey}
+            sortDirection={sortDir}
+            onSort={handleSort}
+            isLoading={isLoading}
+            onRowClick={a => setDetailId(prev => (prev === a.id ? null : a.id))}
+            expandedRowId={detail?.id}
+            expandedRowContent={
+              detail ? (
+                <AccountDetail
+                  key={detail.id}
+                  account={detail}
+                  mine={detail.id === me.userId}
+                  canManage={canManage(detail)}
+                  isOwner={isOwner}
+                  employee={detail.employeeId ? empById.get(detail.employeeId) : undefined}
+                  audit={audit}
+                  busy={busy}
+                  onClose={() => setDetailId(null)}
+                  onEdit={() => setEditId(detail.id)}
+                  onToggleLock={() => void act(() => call('PATCH', `/api/auth/accounts/${detail.id}/ban`, { locked: !detail.banned }), detail.banned ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản.')}
+                  onLogoutDevices={() => void act(() => call('POST', `/api/auth/accounts/${detail.id}/logout`), 'Đã đăng xuất mọi thiết bị của tài khoản này.')}
+                  onDelete={() => setDeleteId(detail.id)}
+                />
+              ) : null
+            }
+            emptyState={<p className="text-sm text-slate-400">{accounts.length === 0 ? 'Chưa có tài khoản nào.' : 'Không có tài khoản phù hợp với bộ lọc.'}</p>}
+          />
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={loadAccounts}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-            title="Tải lại"
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowForm(v => !v)}
-            className="flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            Thêm tài khoản
-          </button>
-        </div>
+
       </div>
 
-      {/* Form tạo tài khoản */}
-      {showForm && (
-        <div className="rounded-2xl border border-indigo-100 bg-white p-5 shadow-sm space-y-4" id="accounts-create">
-          <div className="flex items-center justify-between mb-1">
-            <h4 className="text-sm font-bold text-slate-800">Tạo tài khoản mới</h4>
-            <button type="button" onClick={() => setShowForm(false)} className="text-slate-400 hover:text-slate-600">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <form onSubmit={handleCreate} className="space-y-3">
-            {/* Vai trò */}
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5 block">Vai trò</label>
-              <div className="flex gap-2">
-                {(Object.keys(ROLE_LABELS) as RegisterRole[]).map(r => (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => { setNewRole(r); setNewInput(''); }}
-                    className={`flex-1 py-1.5 text-xs rounded-lg border font-medium transition-all ${
-                      newRole === r
-                        ? 'bg-indigo-600 text-white border-indigo-600'
-                        : 'bg-white text-slate-500 border-slate-200 hover:border-indigo-300'
-                    }`}
-                  >
-                    {ROLE_LABELS[r]}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Họ tên */}
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 block">Họ và tên</label>
-              <input
-                type="text"
-                value={newDisplayName}
-                onChange={e => setNewDisplayName(e.target.value)}
-                placeholder="vd: Nguyễn Văn A"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 transition-all"
-              />
-            </div>
-
-            {/* Tên đăng nhập / email */}
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 block">
-                {newRole === 'cashier' ? 'Tên đăng nhập' : 'Email hoặc Số điện thoại'}
-              </label>
-              <input
-                type="text"
-                value={newInput}
-                onChange={e => setNewInput(e.target.value)}
-                placeholder={newRole === 'cashier' ? 'vd: thungan01' : 'vd: 0901234567 hoặc email@gmail.com'}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 transition-all"
-                required
-              />
-            </div>
-
-            {/* Mật khẩu */}
-            <div>
-              <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1 block">Mật khẩu</label>
-              <div className="relative">
-                <input
-                  type={showNewPw ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={e => setNewPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 pr-10 text-sm outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100 transition-all"
-                  required
-                />
-                <button type="button" onClick={() => setShowNewPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                  {showNewPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="flex-1 rounded-xl border border-slate-200 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={creating}
-                className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-colors"
-              >
-                {creating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                Tạo tài khoản
-              </button>
-            </div>
-          </form>
-        </div>
+      {/* Phân trang nằm ở khung riêng cố định dưới đáy trang Cài đặt */}
+      {footerSlot && createPortal(
+        <ListPagePagination
+          currentPage={page}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          totalItems={filtered.length}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+          pageSizeOptions={PAGE_SIZE_OPTIONS}
+        />,
+        footerSlot
       )}
 
-      {/* Danh sách tài khoản */}
-      {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
-        </div>
-      ) : accounts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
-          Chưa có tài khoản nào.
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {accounts.map(acc => {
-            const cfg = ROLE_CONFIG[acc.role] || ROLE_CONFIG.owner;
-            const RoleIcon = cfg.icon;
-            const isResetting = resetId === acc.id;
-            const isDeleting = deleteId === acc.id;
-            const isEditingRole = roleEditId === acc.id;
+      <p className="text-[11px] leading-relaxed text-slate-400">
+        Tài khoản đã từng đăng nhập không xóa được — hãy khóa để giữ tên trên hóa đơn và nhật ký cũ. Quản lý chỉ thao tác được trên tài khoản thu ngân.
+      </p>
 
-            return (
-              <div key={acc.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
-                <div className="flex items-start gap-3">
-                  {/* Avatar */}
-                  <div className="h-9 w-9 rounded-xl bg-slate-100 flex items-center justify-center shrink-0">
-                    <RoleIcon className="h-4 w-4 text-slate-500" />
-                  </div>
+      {showCreate && (
+        <CreateAccountModal isOwner={isOwner} employees={activeEmployees} call={call} onClose={() => setShowCreate(false)}
+          onCreated={(login, password) => { setShowCreate(false); setHandover({ login, password }); refreshAll(); }} />
+      )}
 
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-semibold text-slate-800 truncate">
-                        {acc.displayName}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRoleEditId(isEditingRole ? null : acc.id);
-                          setResetId(null);
-                          setDeleteId(null);
-                        }}
-                        title="Đổi chức vụ"
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border transition-all hover:ring-2 hover:ring-offset-1 ${cfg.color} ${isEditingRole ? 'ring-2 ring-offset-1' : ''}`}
-                      >
-                        {cfg.label}
-                      </button>
-                      {acc.banned && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">
-                          Đã khóa
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-400 mt-0.5 truncate">{acc.email}</p>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Đăng nhập gần nhất: {formatDate(acc.lastSignIn)}
-                    </p>
-                  </div>
+      {editing && (
+        <EditAccountModal key={editing.id} account={editing} isOwner={isOwner} mine={editing.id === me.userId} employees={activeEmployees} call={call}
+          onClose={() => setEditId(null)} onSaved={() => { setEditId(null); refreshAll(); }}
+          onPasswordReset={(login, password) => setHandover({ login, password })} />
+      )}
 
-                  {/* Actions */}
-                  <div className="flex gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => { setResetId(isResetting ? null : acc.id); setResetPasswordVal(''); setDeleteId(null); setRoleEditId(null); }}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-amber-50 hover:text-amber-600 transition-colors"
-                      title="Đặt lại mật khẩu"
-                    >
-                      <KeyRound className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setDeleteId(isDeleting ? null : acc.id); setResetId(null); setRoleEditId(null); }}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500 transition-colors"
-                      title="Xóa tài khoản"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
+      {deleting && (
+        <Modal title="Xóa tài khoản" onClose={() => setDeleteId(null)}
+          footer={<>
+            <button type="button" onClick={() => setDeleteId(null)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Hủy</button>
+            <button type="button" disabled={busy} onClick={() => void act(() => call('DELETE', `/api/auth/accounts/${deleting.id}`), 'Đã xóa tài khoản.', () => { setDeleteId(null); setDetailId(null); })}
+              className="flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm text-white hover:bg-rose-700 disabled:opacity-50">{busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Xóa</button>
+          </>}>
+          <p className="text-sm text-slate-600">Xóa vĩnh viễn tài khoản <b>{deleting.fullName || loginOf(deleting.email)}</b>? Tài khoản chưa từng đăng nhập nên xóa được; thao tác này không thể hoàn tác.</p>
+        </Modal>
+      )}
 
-                {/* Đổi chức vụ */}
-                {isEditingRole && (
-                  <div className="mt-3 pt-3 border-t border-slate-100">
-                    <p className="text-xs text-slate-500 mb-2">Chọn chức vụ mới:</p>
-                    <div className="flex gap-2">
-                      {(Object.keys(ROLE_CONFIG) as UserRole[]).map(r => {
-                        const rc = ROLE_CONFIG[r];
-                        const isCurrentRole = acc.role === r;
-                        return (
-                          <button
-                            key={r}
-                            type="button"
-                            disabled={changingRole || isCurrentRole}
-                            onClick={() => handleRoleChange(acc.id, r)}
-                            className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs rounded-lg border font-medium transition-all disabled:cursor-not-allowed ${
-                              isCurrentRole
-                                ? `${rc.color} opacity-60`
-                                : 'bg-white text-slate-500 border-slate-200 hover:border-indigo-300 hover:text-indigo-600'
-                            }`}
-                          >
-                            {changingRole ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
-                            {isCurrentRole ? '✓ ' : ''}{rc.label}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Form đặt lại mật khẩu */}
-                {isResetting && (
-                  <div className="mt-3 pt-3 border-t border-slate-100 flex gap-2">
-                    <div className="relative flex-1">
-                      <input
-                        type={showResetPw ? 'text' : 'password'}
-                        value={resetPassword}
-                        onChange={e => setResetPasswordVal(e.target.value)}
-                        placeholder="Mật khẩu mới (ít nhất 6 ký tự)"
-                        className="w-full rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 pr-10 text-sm outline-none focus:border-amber-400 focus:bg-white transition-all"
-                      />
-                      <button type="button" onClick={() => setShowResetPw(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-                        {showResetPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleResetPassword(acc.id)}
-                      disabled={resetting}
-                      className="flex items-center gap-1 rounded-xl bg-amber-500 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-600 disabled:opacity-60 transition-colors"
-                    >
-                      {resetting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                      Lưu
-                    </button>
-                    <button type="button" onClick={() => setResetId(null)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50">
-                      Hủy
-                    </button>
-                  </div>
-                )}
-
-                {/* Xác nhận xóa */}
-                {isDeleting && (
-                  <div className="mt-3 pt-3 border-t border-red-100 flex items-center gap-2">
-                    <p className="flex-1 text-xs text-red-600">Xóa tài khoản <strong>{acc.displayName}</strong>? Không thể hoàn tác.</p>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(acc.id)}
-                      disabled={deleting}
-                      className="flex items-center gap-1 rounded-xl bg-red-500 px-3 py-2 text-xs font-semibold text-white hover:bg-red-600 disabled:opacity-60 transition-colors"
-                    >
-                      {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
-                      Xóa
-                    </button>
-                    <button type="button" onClick={() => setDeleteId(null)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-500 hover:bg-slate-50">
-                      Hủy
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      {showAllAudit && (
+        <Modal title="Nhật ký tài khoản" wide onClose={() => setShowAllAudit(false)} footer={<button type="button" onClick={() => setShowAllAudit(false)} className="rounded-lg px-4 py-2 text-sm text-slate-600 hover:bg-slate-100">Đóng</button>}>
+          {!audit ? <p className="text-sm text-slate-400">Đang tải…</p> : audit.length === 0 ? <p className="text-sm text-slate-400">Chưa có thao tác nào được ghi lại.</p> : (
+            <ul className="divide-y divide-slate-100">
+              {audit.map(e => (
+                <li key={e.id} className="flex items-baseline justify-between gap-3 py-2 text-xs">
+                  <span className="text-slate-700">{describeAuditEntry(e)}</span>
+                  <span className="shrink-0 text-slate-400" title={absTime(e.created_at)}>{relativeTime(e.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Modal>
       )}
     </div>
   );

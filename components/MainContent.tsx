@@ -37,58 +37,59 @@ import { supabase } from '../services/supabase';
 
 import OverviewTabs from './overview/OverviewTabs';
 import { OVERVIEW_TAB_IDS } from '../constants/navigation';
-const HelpCenter = React.lazy(() => import('./help/HelpCenter'));
-const OverviewPage = React.lazy(() => import('./overview/OverviewPage'));
+import { lazyPage, preloadAllPages } from '../src/lib/lazyPage';
+const HelpCenter = lazyPage(() => import('./help/HelpCenter'));
+const OverviewPage = lazyPage(() => import('./overview/OverviewPage'));
 // Tổng quan mới (user chốt 19/10/2026): gom số quan trọng + việc cần làm của mọi trang con.
-const OwnerOverview = React.lazy(() => import('./overview/OwnerOverview'));
-const BusinessDashboard = React.lazy(() => import('./business/BusinessDashboard'));
-const InventoryDashboard = React.lazy(() => import('./inventory/InventoryDashboard'));
-const PurchaseOverview = React.lazy(() => import('./overview/PurchaseOverview'));
-const StaffOverview = React.lazy(() => import('./overview/StaffOverview'));
-const CustomerOverview = React.lazy(() => import('./overview/CustomerOverview'));
-const RevenueManager = React.lazy(() => import('./RevenueManager'));
-const ExpenseManager = React.lazy(() => import('./ExpenseManager'));
-const PayrollManager = React.lazy(() => import('./PayrollManager'));
-const StaffManager = React.lazy(() => import('./StaffManager'));
-const ProductGroupManager = React.lazy(() => import('./ProductGroupManager'));
-const PromotionManager = React.lazy(() => import('./PromotionManager'));
-const MarketingManager = React.lazy(() => import('./marketing/MarketingManager'));
-const BrandManager = React.lazy(() => import('./marketing/BrandManager'));
-const POSComputer = React.lazy(() => import('./pos/POSComputer'));
-const GoodsInventory = React.lazy(() => import('./pos/GoodsInventory'));
-const CustomerListPage = React.lazy(() => import('./customers/CustomerListPage'));
-const SupplierContainer = React.lazy(() => import('./suppliers/SupplierContainer'));
-const PurchaseOrdersContainer = React.lazy(() => import('./purchase/PurchaseOrdersContainer'));
-const AuditContainer = React.lazy(() => import('./audit/AuditContainer'));
-const PendingOrdersPage = React.lazy(() => import('./orders/PendingOrdersPage'));
-const OrderInvoices = React.lazy(() => import('./orders/OrderInvoices'));
-const OrderReturns = React.lazy(() => import('./orders/OrderReturns'));
-const OrderRepairs = React.lazy(() => import('./orders/OrderRepairs'));
-const DeliveryPartners = React.lazy(() => import('./orders/DeliveryPartners'));
-const ShippingOrders = React.lazy(() => import('./orders/ShippingOrders'));
-const PurchaseInvoices = React.lazy(() => import('./orders/PurchaseInvoices'));
-const GoodsInternalUse = React.lazy(() => import('./inventory/GoodsInternalUse'));
-const GoodsDisposal = React.lazy(() => import('./inventory/GoodsDisposal'));
-const ShelfMapPage = React.lazy(() => import('./shelf-map/ShelfMapPage'));
-const AnalysisContainer = React.lazy(() => import('./analysis/AnalysisContainer'));
-const CashLedgerPage = React.lazy(() => import('./finance/CashLedgerPage'));
-const EndOfDayReportPage = React.lazy(() => import('./reports/EndOfDayReportPage'));
-const SalesReportPage = React.lazy(() => import('./reports/SalesReportPage'));
-const OrderReportPage = React.lazy(() => import('./reports/OrderReportPage'));
-const GoodsReportPage = React.lazy(() => import('./reports/GoodsReportPage'));
-const CustomerReportPage = React.lazy(() => import('./reports/CustomerReportPage'));
-const SupplierReportPage = React.lazy(() => import('./reports/SupplierReportPage'));
-const StaffReportPage = React.lazy(() => import('./reports/StaffReportPage'));
-const ChannelReportPage = React.lazy(() => import('./reports/ChannelReportPage'));
-const FinanceReportPage = React.lazy(() => import('./reports/FinanceReportPage'));
-const KnowledgeManager = React.lazy(() => import('./KnowledgeManager'));
-const OnlineCatalogPage = React.lazy(() => import('./website/OnlineCatalogPage'));
-const OnlineOrdersPage = React.lazy(() => import('./online/OnlineOrdersPage'));
-const WebsiteProductsPage = React.lazy(() => import('./website/WebsiteProductsPage'));
-const WebsiteOrdersPage = React.lazy(() => import('./website/WebsiteOrdersPage'));
-const WebsiteOperationsPage = React.lazy(() => import('./website/WebsiteOperationsPage'));
-const WebsiteChannelLinksPage = React.lazy(() => import('./website/WebsiteChannelLinksPage'));
-const ShopeeProductsPage = React.lazy(() => import('./website/ShopeeProductsPage'));
+const OwnerOverview = lazyPage(() => import('./overview/OwnerOverview'));
+const BusinessDashboard = lazyPage(() => import('./business/BusinessDashboard'));
+const InventoryDashboard = lazyPage(() => import('./inventory/InventoryDashboard'));
+const PurchaseOverview = lazyPage(() => import('./overview/PurchaseOverview'));
+const StaffOverview = lazyPage(() => import('./overview/StaffOverview'));
+const CustomerOverview = lazyPage(() => import('./overview/CustomerOverview'));
+const RevenueManager = lazyPage(() => import('./RevenueManager'));
+const ExpenseManager = lazyPage(() => import('./ExpenseManager'));
+const PayrollManager = lazyPage(() => import('./PayrollManager'));
+const StaffManager = lazyPage(() => import('./StaffManager'));
+const ProductGroupManager = lazyPage(() => import('./ProductGroupManager'));
+const PromotionManager = lazyPage(() => import('./PromotionManager'));
+const MarketingManager = lazyPage(() => import('./marketing/MarketingManager'));
+const BrandManager = lazyPage(() => import('./marketing/BrandManager'));
+const POSComputer = lazyPage(() => import('./pos/POSComputer'));
+const GoodsInventory = lazyPage(() => import('./pos/GoodsInventory'));
+const CustomerListPage = lazyPage(() => import('./customers/CustomerListPage'));
+const SupplierContainer = lazyPage(() => import('./suppliers/SupplierContainer'));
+const PurchaseOrdersContainer = lazyPage(() => import('./purchase/PurchaseOrdersContainer'));
+const AuditContainer = lazyPage(() => import('./audit/AuditContainer'));
+const PendingOrdersPage = lazyPage(() => import('./orders/PendingOrdersPage'));
+const OrderInvoices = lazyPage(() => import('./orders/OrderInvoices'));
+const OrderReturns = lazyPage(() => import('./orders/OrderReturns'));
+const OrderRepairs = lazyPage(() => import('./orders/OrderRepairs'));
+const DeliveryPartners = lazyPage(() => import('./orders/DeliveryPartners'));
+const ShippingOrders = lazyPage(() => import('./orders/ShippingOrders'));
+const PurchaseInvoices = lazyPage(() => import('./orders/PurchaseInvoices'));
+const GoodsInternalUse = lazyPage(() => import('./inventory/GoodsInternalUse'));
+const GoodsDisposal = lazyPage(() => import('./inventory/GoodsDisposal'));
+const ShelfMapPage = lazyPage(() => import('./shelf-map/ShelfMapPage'), { heavy: true });
+const AnalysisContainer = lazyPage(() => import('./analysis/AnalysisContainer'));
+const CashLedgerPage = lazyPage(() => import('./finance/CashLedgerPage'));
+const EndOfDayReportPage = lazyPage(() => import('./reports/EndOfDayReportPage'));
+const SalesReportPage = lazyPage(() => import('./reports/SalesReportPage'));
+const OrderReportPage = lazyPage(() => import('./reports/OrderReportPage'));
+const GoodsReportPage = lazyPage(() => import('./reports/GoodsReportPage'));
+const CustomerReportPage = lazyPage(() => import('./reports/CustomerReportPage'));
+const SupplierReportPage = lazyPage(() => import('./reports/SupplierReportPage'));
+const StaffReportPage = lazyPage(() => import('./reports/StaffReportPage'));
+const ChannelReportPage = lazyPage(() => import('./reports/ChannelReportPage'));
+const FinanceReportPage = lazyPage(() => import('./reports/FinanceReportPage'));
+const KnowledgeManager = lazyPage(() => import('./KnowledgeManager'));
+const OnlineCatalogPage = lazyPage(() => import('./website/OnlineCatalogPage'));
+const OnlineOrdersPage = lazyPage(() => import('./online/OnlineOrdersPage'));
+const WebsiteProductsPage = lazyPage(() => import('./website/WebsiteProductsPage'));
+const WebsiteOrdersPage = lazyPage(() => import('./website/WebsiteOrdersPage'));
+const WebsiteOperationsPage = lazyPage(() => import('./website/WebsiteOperationsPage'));
+const WebsiteChannelLinksPage = lazyPage(() => import('./website/WebsiteChannelLinksPage'));
+const ShopeeProductsPage = lazyPage(() => import('./website/ShopeeProductsPage'));
 
 interface MainContentProps {
   activeTab: string;
@@ -151,6 +152,20 @@ interface MainContentProps {
   /** Cảnh báo từ /api/alerts — màn Tổng quan mới đưa vào danh sách "Cần bạn xử lý". */
   alerts?: AppAlert[];
 }
+
+/**
+ * Khung bao nội dung trang: bật hiệu ứng xuất hiện theo lớp (class `enter-auto`, xem index.css) trong 1,5 giây đầu
+ * sau khi vào trang rồi tắt — để dữ liệu cập nhật về sau không làm các khối/dòng chớp lại.
+ * Khung nằm trong phần tử được đặt `key` theo trang nên mỗi lần đổi trang là một lần chạy mới.
+ */
+const EnterWindow: React.FC<{ className?: string; children: React.ReactNode }> = ({ className = '', children }) => {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = window.setTimeout(() => setOn(false), 1500);
+    return () => window.clearTimeout(t);
+  }, []);
+  return <div className={`${on ? 'enter-auto ' : ''}${className}`}>{children}</div>;
+};
 
 const MainContent: React.FC<MainContentProps> = ({
   activeTab,
@@ -296,6 +311,11 @@ const MainContent: React.FC<MainContentProps> = ({
   const handleSetActiveTab = (tab: string) => {
     setActiveTab(tab);
   };
+
+  // Tải sẵn các trang ở nền (sau khi dữ liệu sẵn sàng) để bấm sang trang là hiện ngay, không chớp khung chờ.
+  useEffect(() => {
+    if (isDataReady) preloadAllPages();
+  }, [isDataReady]);
 
   const renderContent = () => {
     const renderKnowledgeManager = (
@@ -1343,7 +1363,7 @@ const MainContent: React.FC<MainContentProps> = ({
         </div>
       )}
       {isGoodsActive && (
-        <div className="h-full min-h-0 pt-10 pb-5 flex flex-col">
+        <div className="page-enter h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="goods" moduleName="goods">
             <React.Suspense fallback={<TableSkeleton />}>
               <GoodsInventory
@@ -1375,7 +1395,7 @@ const MainContent: React.FC<MainContentProps> = ({
       )}
 
       {isStaffActive && (
-        <div className="h-full min-h-0 pt-10 pb-5 flex flex-col">
+        <EnterWindow className="h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="staff" moduleName="staff">
             <React.Suspense fallback={<TableSkeleton />}>
               <StaffManager
@@ -1397,10 +1417,10 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </React.Suspense>
           </ErrorBoundary>
-        </div>
+        </EnterWindow>
       )}
       {isPayrollActive && (
-        <div className="h-full min-h-0 pt-10 pb-5 flex flex-col">
+        <EnterWindow className="h-full min-h-0 page-pad-top pt-10 pb-5 flex flex-col">
           <ErrorBoundary key="payroll" moduleName="payroll">
             <React.Suspense fallback={<TableSkeleton />}>
               <PayrollManager
@@ -1428,30 +1448,32 @@ const MainContent: React.FC<MainContentProps> = ({
               />
             </React.Suspense>
           </ErrorBoundary>
-        </div>
+        </EnterWindow>
       )}
 
       {/* All other tabs */}
       {!isPosActive && !isGoodsActive && !isStaffActive && !isPayrollActive && (
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeTab}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            // Các trang con của Tổng quan dùng chung một khung: chuyển giữa chúng thì khung giữ nguyên (thanh chọn không chớp,
+            // ô trắng trượt), chỉ phần nội dung bên dưới hiện nối nhau (.ov-enter).
+            key={OVERVIEW_TAB_IDS.includes(activeTab) ? 'overview-group' : activeTab}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0 } }}
-            transition={{ duration: 0.12, ease: 'easeOut' }}
+            transition={{ duration: 0.18, ease: 'easeOut' }}
             className="h-full"
           >
             <ErrorBoundary key={activeTab} moduleName={activeTab}>
               <React.Suspense
                 fallback={
-                  <div className="h-full pt-10 pb-5 space-y-8">
+                  <div className="h-full page-pad-top pt-10 pb-5 space-y-8">
                     <CardSkeleton />
                     <TableSkeleton />
                   </div>
                 }
               >
-                <div className="h-full pt-10 pb-5">{renderContent()}</div>
+                <EnterWindow className="h-full page-pad-top pt-10 pb-5">{renderContent()}</EnterWindow>
               </React.Suspense>
             </ErrorBoundary>
           </motion.div>
