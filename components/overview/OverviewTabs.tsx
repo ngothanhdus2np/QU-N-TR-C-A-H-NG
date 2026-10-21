@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useRef } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { OVERVIEW_TABS } from '../../constants/navigation';
 import { C, SCREEN_BG } from '../dashboard-ui/theme';
 import { CardSkeleton } from '../shared/ui/Skeleton';
@@ -10,27 +10,70 @@ import { OverviewChromeContext } from './overviewChrome';
  * (không dùng khối xanh đen — để nút chọn kỳ và thanh này không tranh nhau).
  * Điện thoại: vuốt ngang, ô đang xem luôn được cuộn vào khung nhìn.
  */
+/** Vị trí ô trắng lần trước: thanh chọn được vẽ lại mỗi khi đổi trang con, nhớ vị trí cũ để ô trắng TRƯỢT sang vị trí mới thay vì nhảy. */
+let lastPill: { left: number; width: number } | null = null;
+
 export const OverviewTabBar: React.FC<{ activeId: string; onSelect: (id: string) => void; className?: string }> = ({
   activeId,
   onSelect,
   className = '',
 }) => {
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const [pill, setPill] = useState<{ left: number; width: number } | null>(lastPill);
+  const [glide, setGlide] = useState(false);
+
   useEffect(() => {
     activeRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }, [activeId]);
+
+  // Đo ô đang chọn; nếu khác vị trí đang vẽ (vị trí cũ nhớ từ trang trước) thì cho ô trắng trượt sang.
+  useLayoutEffect(() => {
+    const el = activeRef.current;
+    if (!el) return;
+    const next = { left: el.offsetLeft, width: el.offsetWidth };
+    if (!pill) {
+      lastPill = next;
+      setPill(next);
+      return;
+    }
+    if (pill.left === next.left && pill.width === next.width) {
+      lastPill = next;
+      return;
+    }
+    const raf = requestAnimationFrame(() => {
+      setGlide(true);
+      lastPill = next;
+      setPill(next);
+    });
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId]);
 
   return (
     <nav aria-label="Các trang Tổng quan" className={`min-w-0 ${className}`}>
       <div
         role="tablist"
-        className="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="relative flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{
           background: 'rgba(255,255,255,.5)',
           border: '1px solid rgba(255,255,255,.8)',
           backdropFilter: 'blur(12px)',
         }}
       >
+        {/* Ô trắng nổi: một phần tử duy nhất trượt giữa các tab */}
+        {pill && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 top-1 rounded-full"
+            style={{
+              left: pill.left,
+              width: pill.width,
+              background: '#FFFFFF',
+              boxShadow: '0 1px 2px rgba(20,27,52,.06), 0 4px 12px -6px rgba(20,27,52,.22)',
+              transition: glide ? 'left .34s cubic-bezier(.22,.61,.36,1), width .34s cubic-bezier(.22,.61,.36,1)' : 'none',
+            }}
+          />
+        )}
         {OVERVIEW_TABS.map(tab => {
           const active = tab.id === activeId;
           return (
@@ -41,14 +84,10 @@ export const OverviewTabBar: React.FC<{ activeId: string; onSelect: (id: string)
               role="tab"
               aria-selected={active}
               onClick={() => !active && onSelect(tab.id)}
-              className={`h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-slate-400 ${
+              className={`relative z-10 h-9 shrink-0 whitespace-nowrap rounded-full px-4 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-400 ${
                 active ? 'font-semibold' : 'font-medium hover:bg-white/60'
               }`}
-              style={
-                active
-                  ? { background: '#FFFFFF', color: C.navy, boxShadow: '0 1px 2px rgba(20,27,52,.06), 0 4px 12px -6px rgba(20,27,52,.22)' }
-                  : { color: C.text2 }
-              }
+              style={{ color: active ? C.navy : C.text2 }}
             >
               {tab.label}
             </button>
@@ -79,7 +118,7 @@ const OverviewTabs: React.FC<{
         </div>
       )}
       {/* Suspense riêng: đổi trang con chỉ chờ phần nội dung, thanh chọn không bị nháy mất. */}
-      <div role="tabpanel">
+      <div role="tabpanel" key={activeId} className="ov-enter">
         <Suspense
           fallback={
             <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-4">

@@ -1455,7 +1455,9 @@ const MainContent: React.FC<MainContentProps> = ({
       {!isPosActive && !isGoodsActive && !isStaffActive && !isPayrollActive && (
         <AnimatePresence mode="wait">
           <motion.div
-            key={activeTab}
+            // Các trang con của Tổng quan dùng chung một khung: chuyển giữa chúng thì khung giữ nguyên (thanh chọn không chớp,
+            // ô trắng trượt), chỉ phần nội dung bên dưới hiện nối nhau (.ov-enter).
+            key={OVERVIEW_TAB_IDS.includes(activeTab) ? 'overview-group' : activeTab}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: 0 } }}

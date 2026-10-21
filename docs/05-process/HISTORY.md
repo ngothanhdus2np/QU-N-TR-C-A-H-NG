@@ -4,6 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-21
+- **Ô trắng thanh chọn Tổng quan/Kinh doanh… trượt liền mạch (bản xem thử)**: ô trắng là một phần tử riêng, nhớ vị trí lần trước (`lastPill`) nên khi trang con mới vẽ lại thanh chọn thì ô trượt từ vị trí cũ sang mới (0,34s); khung các trang con Tổng quan giữ nguyên khi chuyển giữa chúng (thanh chọn + tiêu đề đứng yên), chỉ các khối bên dưới hiện nối nhau (`.ov-enter`). Files: components/overview/OverviewTabs.tsx, components/MainContent.tsx, index.css
 - **Ô tìm kiếm thẳng cạnh phải các ô chỉ tiêu (Tổng quan, máy tính)**: đệm phải của dải trên theo cùng công thức khung nội dung (mép − 64px, màn >1400px căn giữa); đo 1280–2300px khớp đúng. Files: components/TopNav.tsx, index.css
 - **Bỏ biểu tượng giao diện + chuông ở dải trên trang Tổng quan (máy tính)**: chuông đã ở chân menu trái; chọn giao diện/màu trong Cài đặt. Điện thoại vẫn giữ. Files: components/TopNav.tsx
 - **Hiệu ứng xuất hiện cho mọi trang (bản xem thử)**: trang Hàng hóa vào theo lớp (khung lọc → khung bảng → 24 ô/15 dòng đầu nối tiếp); mọi trang khác dùng `EnterWindow` (class `enter-auto` bật 1,5 giây đầu): 10 khối cấp đầu + 15 dòng đầu của mọi bảng hiện nối nhau; số trong `BigNumber` các tab Tổng quan chạy tăng dần (mặc định bật). Tắt khi máy bật giảm chuyển động. Files: components/MainContent.tsx, components/dashboard-ui/components.tsx, components/pos/{GoodsProductsWorkspace,GoodsProductTableBody,GoodsGridView}.tsx, index.css
