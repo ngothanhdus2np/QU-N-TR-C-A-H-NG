@@ -6,6 +6,7 @@ import { getAuthHeaders } from '../../services/apiService';
 import { getCachedAiResult, hashData, setCachedAiResult } from '../../services/aiCache';
 import { C, pct } from './theme';
 import { useCountUpRef } from '../shared/useCountUp';
+import { useOverviewChrome } from '../overview/overviewChrome';
 
 /** Khung trắng 2 lớp (viền mờ) — ô chuẩn của các màn Toàn cảnh. */
 export const Panel: React.FC<{
@@ -87,7 +88,8 @@ export const Tile: React.FC<{
 );
 
 const CountedText: React.FC<{ value: string }> = ({ value }) => {
-  const ref = useCountUpRef(value);
+  const chrome = useOverviewChrome();
+  const ref = useCountUpRef(value, 700, chrome?.active !== false);
   return <span ref={ref}>{value}</span>;
 };
 

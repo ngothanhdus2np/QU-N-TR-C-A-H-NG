@@ -1792,8 +1792,10 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 }
 
 /* Chuyển giữa các trang con Tổng quan (user chốt 21/10/2026): trang đã dựng sẵn, chỉ mờ nhẹ 0,15s — không khung trống, không hiện nối nhau. */
-.ov-pane[data-active="true"] { animation: ov-fade 0.15s ease-out; }
+.ov-pane-bg { position: absolute; left: 0; right: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+/* Chỉ các khối bên dưới đầu trang (thanh tab + tiêu đề) mờ nhẹ; đầu trang đứng yên nên ô trắng trượt không bị mờ theo. */
+.ov-pane[data-active="true"] .mx-auto.flex-col > :nth-child(n + 2) { animation: ov-fade 0.15s ease-out; }
 @keyframes ov-fade { from { opacity: 0.55; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .ov-pane[data-active="true"] { animation: none; }
+  .ov-pane[data-active="true"] .mx-auto.flex-col > * { animation: none !important; }
 }

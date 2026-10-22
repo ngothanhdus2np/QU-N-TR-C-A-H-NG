@@ -61,13 +61,18 @@ function fmt(v: number, dec: number): string {
  * Bản nhẹ của useCountUp: ghi thẳng chữ vào DOM mỗi khung hình, KHÔNG setState → React không dựng lại gì trong lúc số chạy
  * (hết giật khi đổi trang). Chữ đầu tiên (SSR/ban đầu) là số đích để không bị nháy "0".
  */
-export function useCountUpRef(text: string, durationMs = 700): React.RefObject<HTMLSpanElement | null> {
+export function useCountUpRef(text: string, durationMs = 700, enabledNow = true): React.RefObject<HTMLSpanElement | null> {
   const ref = useRef<HTMLSpanElement | null>(null);
   const fromRef = useRef<number | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const target = parseViNumber(text);
+    // Trang còn ở nền (chưa ai thấy): để số ở 0, chờ tới lúc được bật lên mới chạy.
+    if (!enabledNow && target && fromRef.current === null && !prefersReduced()) {
+      el.textContent = fmt(0, target.dec);
+      return;
+    }
     if (!target || prefersReduced()) {
       el.textContent = text;
       return;
@@ -94,6 +99,6 @@ export function useCountUpRef(text: string, durationMs = 700): React.RefObject<H
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, durationMs]);
+  }, [text, durationMs, enabledNow]);
   return ref;
 }

@@ -133,7 +133,7 @@ const App: React.FC = () => {
 
   // activeTab dẫn xuất trực tiếp từ URL — không cần state riêng
   const rawPath = location.pathname.replace(/^\//, '').trim();
-  const activeTab = rawPath === 'dashboard' ? 'overview' : (rawPath || 'pos');
+  const activeTab = rawPath === 'dashboard' ? 'overview' : (rawPath || (userRole === 'cashier' ? 'pos' : 'overview'));
 
   // Role + tên lấy từ hồ sơ tài khoản dùng chung (services/myAccount) — đổi tên ở Cài đặt là menu đổi ngay.
   const myAccount = useMyAccount();

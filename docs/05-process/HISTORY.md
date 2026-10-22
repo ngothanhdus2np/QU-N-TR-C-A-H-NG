@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-22
+- Sửa chuyển tab Tổng quan theo video user (22/10): ô trắng luôn trượt từ tab VỪA RỒI sang tab mới (trước chỉ trượt lần đầu, sau đó hiện sai chỗ rồi nhảy); trang nền ẩn bằng visibility thay React Activity (không tải lại/không phát lại hiệu ứng khi bật lên); mờ nhẹ chỉ các khối dưới đầu trang (thanh tab không bị mờ); số chạy lần đầu mở mỗi tab, lần sau hiện ngay; mở app mặc định vào Tổng quan (trừ thu ngân vào POS)
+- Files: components/overview/OverviewTabs.tsx, components/shared/useCountUp.ts, components/dashboard-ui/components.tsx, index.css, App.tsx
+
 ### 2026-10-21
 - Menu trái: ô nổi trượt mượt trong cùng bố cục (như ô trắng thanh Tổng quan); khi đổi nhóm đang mở/thu gọn thì ô mờ đi ở chỗ cũ rồi hiện dần ở chỗ mới (trước đây ô biến mất đột ngột và bật ra tại chỗ). Nhánh sidebar-pill, chưa gộp main
 - Files: components/layout/AppSidebar.tsx
