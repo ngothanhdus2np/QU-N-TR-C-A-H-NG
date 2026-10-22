@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-22
+- Menu trái: tiêu đề nhóm (Kho hàng, Nhà cung cấp, Mua hàng) dịch sang trái ngang icon, chữ lớn hơn + đậm, không bấm được (cursor mặc định); hiện cả tiêu đề 'Mua hàng' ở nhóm thứ hai để Nhập hàng/Trả hàng nhập không bị hiểu nhầm thuộc 'Nhà cung cấp'. Nhánh sidebar-headers, chưa gộp main
+- Files: components/layout/AppSidebar.tsx
 - Sửa chuyển tab Tổng quan theo video user (22/10): ô trắng luôn trượt từ tab VỪA RỒI sang tab mới (trước chỉ trượt lần đầu, sau đó hiện sai chỗ rồi nhảy); trang nền ẩn bằng visibility thay React Activity (không tải lại/không phát lại hiệu ứng khi bật lên); mờ nhẹ chỉ các khối dưới đầu trang (thanh tab không bị mờ); số chạy lần đầu mở mỗi tab, lần sau hiện ngay; mở app mặc định vào Tổng quan (trừ thu ngân vào POS)
 - Files: components/overview/OverviewTabs.tsx, components/shared/useCountUp.ts, components/dashboard-ui/components.tsx, index.css, App.tsx
 

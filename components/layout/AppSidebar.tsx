@@ -304,8 +304,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
           <div id={panelId} className="mb-1 mt-0.5 space-y-1 pl-9 pr-1">
             {groupSectionItems(section).map((group, index) => (
               <div key={`${section.title}-${group.header || index}`}>
-                {group.header && group.header !== section.title && (
-                  <p className="px-2 pb-1 pt-2 text-xs font-medium text-slate-500">{group.header}</p>
+                {group.header && !(index === 0 && group.header === section.title) && (
+                  <p className="-ml-8 cursor-default select-none px-2 pb-1 pt-3 text-sm font-semibold text-slate-800">{group.header}</p>
                 )}
                 <ul className="space-y-0.5">
                   {group.items.map(item => {
