@@ -1804,3 +1804,5 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 @keyframes sidebar-rail-sub-in { from { opacity: 0; } to { opacity: 1; } }
 .sidebar-rail-sub { animation: sidebar-rail-sub-in 0.2s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .sidebar-rail-sub { animation: none; } }
+
+.sidebar-rail-tip { animation: sidebar-rail-sub-in 0.15s ease-out both; }

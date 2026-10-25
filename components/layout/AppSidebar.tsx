@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import NotificationBell from './NotificationBell';
 import type { AppAlert } from '../../types';
 import {
@@ -162,6 +163,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     };
   }, [userMenuOpen]);
   // Menu thu gọn: rê chuột vào biểu tượng → các mục con xổ ngay dưới biểu tượng đó (không có bảng riêng).
+  // Trên điện thoại ngăn kéo luôn hiện đầy đủ chữ, kể cả khi trên máy tính đang thu gọn.
+  const isRail = collapsed && !mobileOpen;
   const [railOpen, setRailOpen] = useState<string | null>(null);
   const railTimer = useRef<number | null>(null);
   const clearRailTimer = () => {
@@ -179,6 +182,11 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     railTimer.current = window.setTimeout(() => setRailOpen(null), 160);
   };
   useEffect(() => () => clearRailTimer(), []);
+  // Bảng nhỏ ghi tên mục con khi rê chuột vào icon con (vẽ ra ngoài khung menu vì khung có overflow-hidden).
+  const [railTip, setRailTip] = useState<{ label: string; top: number; left: number } | null>(null);
+  useEffect(() => {
+    if (!isRail) setRailTip(null);
+  }, [isRail]);
 
   const activeSectionTitle = useMemo(
     () => sections.find(section => section.items.some(item => item.id === activeId))?.title ?? null,
@@ -251,7 +259,6 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   };
 
   // Trên điện thoại ngăn kéo luôn hiện đầy đủ chữ, kể cả khi trên máy tính đang thu gọn.
-  const isRail = collapsed && !mobileOpen;
 
   const itemClass = (active: boolean, inNav = false) =>
     `${inNav ? 'relative z-10 ' : ''}flex w-full items-center gap-3 rounded-xl text-left text-sm transition-colors ${
@@ -332,23 +339,37 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             {groupSectionItems(section).map((group, index) => (
               <div key={`${section.title}-${group.header || index}`}>
                 {group.header && !(index === 0 && group.header === section.title) && (
-                  <p className="cursor-default select-none px-0.5 pb-0.5 pt-1.5 text-center text-[10px] font-semibold leading-tight text-slate-500">{group.header}</p>
+                  <div aria-hidden="true" className="mx-3 my-1.5 h-px bg-slate-300/70" />
                 )}
-                {group.items.map(item => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setRailOpen(null);
-                      select(item.id);
-                    }}
-                    className={`block w-full rounded-lg px-1 py-1.5 text-center text-[11px] leading-tight transition-colors ${
-                      activeId === item.id ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+                {group.items.map(item => {
+                  const ItemIcon = item.icon;
+                  const showTip = (e: React.SyntheticEvent<HTMLElement>) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setRailTip({ label: item.label, top: rect.top + rect.height / 2, left: rect.right + 8 });
+                  };
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-label={item.label}
+                      onMouseEnter={showTip}
+                      onFocus={showTip}
+                      onMouseLeave={() => setRailTip(null)}
+                      onBlur={() => setRailTip(null)}
+                      onClick={() => {
+                        setRailTip(null);
+                        setRailOpen(null);
+                        select(item.id);
+                      }}
+                      className={`relative flex w-full items-center justify-center rounded-lg py-2 transition-colors ${
+                        activeId === item.id ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:bg-white/70 hover:text-slate-900'
+                      }`}
+                    >
+                      <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                      {item.badge && <span aria-hidden="true" className="absolute right-3 top-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500" />}
+                    </button>
+                  );
+                })}
               </div>
             ))}
           </div>
@@ -602,8 +623,23 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     </div>
   );
 
+  const railTipNode =
+    isRail && railTip
+      ? createPortal(
+          <div
+            role="tooltip"
+            style={{ position: 'fixed', left: railTip.left, top: railTip.top, transform: 'translateY(-50%)' }}
+            className="sidebar-rail-tip pointer-events-none z-overlay whitespace-nowrap rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-lg"
+          >
+            {railTip.label}
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <>
+      {railTipNode}
       {/* Máy tính: menu cố định bên trái */}
       <aside className="app-sidebar hidden h-full shrink-0 border-r border-slate-200 lg:flex">{panel}</aside>
 

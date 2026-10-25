@@ -4,7 +4,7 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-22
-- Menu thu gọn: rê chuột vào biểu tượng thì các mục con xổ ngay dưới biểu tượng (không có bảng riêng); mục con bấm được, tiêu đề nhóm không bấm
+- Menu thu gọn: rê chuột vào biểu tượng thì các mục con xổ ngay dưới dạng icon; rê vào icon con hiện bảng nhỏ ghi tên; vạch chia thay tiêu đề nhóm
 - Files: components/layout/AppSidebar.tsx, index.css
 - Menu trái: tiêu đề nhóm (Kho hàng, Nhà cung cấp, Mua hàng) dịch sang trái ngang icon, chữ lớn hơn + đậm, không bấm được (cursor mặc định); hiện cả tiêu đề 'Mua hàng' ở nhóm thứ hai để Nhập hàng/Trả hàng nhập không bị hiểu nhầm thuộc 'Nhà cung cấp'. Nhánh sidebar-headers, chưa gộp main
 - Files: components/layout/AppSidebar.tsx
