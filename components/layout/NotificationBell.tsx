@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Bell, CheckCircle2, ChevronDown, PackageX, TrendingDown } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, ChevronDown, PackageX, TrendingDown, X } from 'lucide-react';
 import type { AppAlert } from '../../types';
 import { ALERT_TARGET_PAGE, ALERT_UNIT, alertSubject, groupAlerts } from './notificationGroups';
 
@@ -27,7 +27,16 @@ interface NotificationBellProps {
 const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncErrors, variant = 'icon', rail = false, onNavigate }) => {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null);
+  // Bảng trượt từ mép phải: `open` là ý định mở/đóng, `mounted` giữ bảng trên màn hình đến khi trượt ra xong.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    const t = window.setTimeout(() => setMounted(false), 200);
+    return () => window.clearTimeout(t);
+  }, [open]);
 
   const errorCount = syncErrors?.length ?? 0;
 
@@ -60,14 +69,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     onNavigate(pageId);
   };
 
-  // Dạng dòng ở menu trái: bảng mở ra bên phải menu, đáy bảng ngang đáy nút.
-  const toggle = () => {
-    if (!open && variant === 'row' && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setPos({ left: rect.right + 12, bottom: Math.max(12, window.innerHeight - rect.bottom - 8) });
-    }
-    setOpen(v => !v);
-  };
+  const toggle = () => setOpen(v => !v);
 
   useEffect(() => {
     if (!open) return;
@@ -79,14 +81,24 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
   }, [open]);
 
   const panel = (
-    <div className="max-h-[70vh] w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[2rem] border border-slate-100 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.12)]">
-      <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 p-5">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-[1.75rem] border border-slate-100 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 p-5">
         <h3 className="text-2xs font-semibold uppercase tracking-widest text-slate-800">Thông báo hệ thống</h3>
-        {totalBadge > 0 && (
-          <span className="rounded-full bg-rose-100 px-3 py-1 text-[9px] font-normal uppercase text-rose-600">{totalBadge} cảnh báo</span>
-        )}
+        <div className="flex items-center gap-2">
+          {totalBadge > 0 && (
+            <span className="rounded-full bg-rose-100 px-3 py-1 text-[9px] font-normal uppercase text-rose-600">{totalBadge} cảnh báo</span>
+          )}
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Đóng thông báo"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-slate-700"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
-      <div className="max-h-96 space-y-3 overflow-y-auto p-4">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {totalBadge === 0 ? (
           <div className="py-10 text-center">
             <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
@@ -178,6 +190,25 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     </div>
   );
 
+  const drawer = mounted
+    ? createPortal(
+        <>
+          <div
+            className={`fixed inset-0 z-modal bg-slate-900/15 ${open ? 'notif-backdrop-in' : 'notif-backdrop-out'}`}
+            onClick={() => setOpen(false)}
+          />
+          <div
+            className={`fixed bottom-3 right-3 top-3 z-modal w-[380px] max-w-[calc(100vw-1.5rem)] ${open ? 'notif-drawer-in' : 'notif-drawer-out'}`}
+            role="dialog"
+            aria-label="Thông báo hệ thống"
+          >
+            {panel}
+          </div>
+        </>,
+        document.body
+      )
+    : null;
+
   if (variant === 'row') {
     return (
       <>
@@ -203,16 +234,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
             </span>
           )}
         </button>
-        {open && pos &&
-          createPortal(
-            <>
-              <div className="fixed inset-0 z-modal" onClick={() => setOpen(false)} />
-              <div className="fixed z-modal" style={{ left: pos.left, bottom: pos.bottom }} role="dialog" aria-label="Thông báo hệ thống">
-                {panel}
-              </div>
-            </>,
-            document.body
-          )}
+        {drawer}
       </>
     );
   }
@@ -231,12 +253,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
           </span>
         )}
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-50 mt-2">{panel}</div>
-        </>
-      )}
+      {drawer}
     </div>
   );
 };

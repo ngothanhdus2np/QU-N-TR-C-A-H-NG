@@ -4,6 +4,8 @@
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
 ### 2026-10-22
+- Popup thông báo đổi thành bảng cao trượt từ mép phải (kiểu Trung tâm thông báo macOS), có nút đóng, bấm ra ngoài / Esc để đóng
+- Files: components/layout/NotificationBell.tsx, index.css
 - Popup thông báo: gom cảnh báo cùng loại thành một dòng (Hết hàng: N sản phẩm…), bấm xổ danh sách, bấm mục mở thẳng trang liên quan; số trên chuông đếm theo nhóm
 - Files: components/layout/NotificationBell.tsx, components/layout/notificationGroups.ts, components/layout/AppSidebar.tsx, components/TopNav.tsx, tests/unit/notificationGroups.test.ts
 - Menu thu gọn: rê chuột vào biểu tượng thì các mục con xổ ngay dưới dạng icon; rê vào icon con hiện bảng nhỏ ghi tên; vạch chia thay tiêu đề nhóm
