@@ -1799,3 +1799,8 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 @media (prefers-reduced-motion: reduce) {
   .ov-pane[data-active="true"] .mx-auto.flex-col > * { animation: none !important; }
 }
+
+/* Mục con xổ ngay dưới biểu tượng khi menu thu gọn */
+@keyframes sidebar-rail-sub-in { from { opacity: 0; } to { opacity: 1; } }
+.sidebar-rail-sub { animation: sidebar-rail-sub-in 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .sidebar-rail-sub { animation: none; } }

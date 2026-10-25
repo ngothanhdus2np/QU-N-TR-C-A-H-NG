@@ -161,6 +161,25 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
       document.removeEventListener('keydown', onKey);
     };
   }, [userMenuOpen]);
+  // Menu thu gọn: rê chuột vào biểu tượng → các mục con xổ ngay dưới biểu tượng đó (không có bảng riêng).
+  const [railOpen, setRailOpen] = useState<string | null>(null);
+  const railTimer = useRef<number | null>(null);
+  const clearRailTimer = () => {
+    if (railTimer.current !== null) {
+      window.clearTimeout(railTimer.current);
+      railTimer.current = null;
+    }
+  };
+  const railEnter = (title: string) => {
+    clearRailTimer();
+    railTimer.current = window.setTimeout(() => setRailOpen(title), 120);
+  };
+  const railLeave = () => {
+    clearRailTimer();
+    railTimer.current = window.setTimeout(() => setRailOpen(null), 160);
+  };
+  useEffect(() => () => clearRailTimer(), []);
+
   const activeSectionTitle = useMemo(
     () => sections.find(section => section.items.some(item => item.id === activeId))?.title ?? null,
     [sections, activeId]
@@ -224,7 +243,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
     };
-  }, [activeId, openSection, collapsed, mobileOpen, sections]);
+  }, [activeId, openSection, railOpen, collapsed, mobileOpen, sections]);
 
   const select = (id: string) => {
     onSelect(id);
@@ -271,13 +290,20 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     const isOpen = !isRail && openSection === section.title;
     const panelId = `sidebar-section-${section.title.replace(/\s+/g, '-')}`;
 
+    const railExpanded = isRail && railOpen === section.title;
+
     return (
-      <li key={section.title}>
+      <li
+        key={section.title}
+        onMouseEnter={isRail ? () => railEnter(section.title) : undefined}
+        onMouseLeave={isRail ? railLeave : undefined}
+        onFocus={isRail ? () => railEnter(section.title) : undefined}
+        onBlur={isRail ? railLeave : undefined}
+      >
         <button
           type="button"
-          aria-expanded={isOpen}
+          aria-expanded={isRail ? railExpanded : isOpen}
           aria-controls={isRail ? undefined : panelId}
-          title={isRail ? section.title : undefined}
           onClick={() => {
             if (isRail) {
               // Thu gọn: bấm biểu tượng là mở rộng menu và bung đúng mục đó.
@@ -300,6 +326,33 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             </>
           )}
         </button>
+        {railExpanded && (
+          <div className="sidebar-rail-sub mb-1 mt-0.5 space-y-0.5">
+            <p className="cursor-default select-none px-0.5 pb-0.5 text-center text-[11px] font-semibold leading-tight text-slate-900">{section.title}</p>
+            {groupSectionItems(section).map((group, index) => (
+              <div key={`${section.title}-${group.header || index}`}>
+                {group.header && !(index === 0 && group.header === section.title) && (
+                  <p className="cursor-default select-none px-0.5 pb-0.5 pt-1.5 text-center text-[10px] font-semibold leading-tight text-slate-500">{group.header}</p>
+                )}
+                {group.items.map(item => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setRailOpen(null);
+                      select(item.id);
+                    }}
+                    className={`block w-full rounded-lg px-1 py-1.5 text-center text-[11px] leading-tight transition-colors ${
+                      activeId === item.id ? 'bg-indigo-50 font-semibold text-indigo-700' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
         {isOpen && (
           <div id={panelId} className="mb-1 mt-0.5 space-y-1 pl-9 pr-1">
             {groupSectionItems(section).map((group, index) => (
