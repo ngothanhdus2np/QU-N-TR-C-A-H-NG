@@ -431,7 +431,7 @@ const TopNav: React.FC<TopNavProps> = ({
           {/* Notifications */}
           {/* Bố cục mới, máy tính: chuông đã nằm ở chân menu trái nên bỏ ở đây (điện thoại vẫn giữ). */}
           <div className={`topbar-hide-collapsed ${compact ? 'lg:hidden' : ''}`}>
-            <NotificationBell alerts={alerts} syncErrors={syncErrors} />
+            <NotificationBell alerts={alerts} syncErrors={syncErrors} onNavigate={onSelect} />
           </div>
 
           {/* User */}

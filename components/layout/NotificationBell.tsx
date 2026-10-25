@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Bell, CheckCircle2, PackageX, TrendingDown } from 'lucide-react';
+import { AlertTriangle, Bell, CheckCircle2, ChevronDown, PackageX, TrendingDown } from 'lucide-react';
 import type { AppAlert } from '../../types';
+import { ALERT_TARGET_PAGE, ALERT_UNIT, alertSubject, groupAlerts } from './notificationGroups';
 
 const ALERT_ICONS: Record<string, React.ElementType> = {
   low_stock: PackageX,
@@ -18,16 +19,27 @@ interface NotificationBellProps {
    */
   variant?: 'icon' | 'row';
   rail?: boolean;
+  /** Bấm vào một cảnh báo → mở trang liên quan (hàng hóa, nhà cung cấp…). */
+  onNavigate?: (pageId: string) => void;
 }
 
 /** Chuông thông báo hệ thống: cảnh báo AI (hết hàng, nợ quá hạn, doanh thu giảm) + lỗi đồng bộ. Dùng chung cho thanh trên và menu trái. */
-const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncErrors, variant = 'icon', rail = false }) => {
+const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncErrors, variant = 'icon', rail = false, onNavigate }) => {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null);
 
   const errorCount = syncErrors?.length ?? 0;
-  const totalBadge = errorCount + alerts.length;
+
+  const alertGroups = useMemo(() => groupAlerts(alerts), [alerts]);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const toggleGroup = (key: string) =>
+    setExpanded(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const categorizedErrors = useMemo(() => {
     if (!syncErrors) return {};
@@ -39,6 +51,14 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     });
     return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.length > 0));
   }, [syncErrors]);
+
+  // Số trên chuông = số nhóm cảnh báo + số nhóm lỗi đồng bộ (không đếm từng sản phẩm lẻ).
+  const totalBadge = alertGroups.length + Object.keys(categorizedErrors).length;
+  const goTo = (pageId: string) => {
+    if (!onNavigate) return;
+    setOpen(false);
+    onNavigate(pageId);
+  };
 
   // Dạng dòng ở menu trái: bảng mở ra bên phải menu, đáy bảng ngang đáy nút.
   const toggle = () => {
@@ -77,22 +97,64 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
           </div>
         ) : (
           <>
-            {alerts.length > 0 && (
+            {alertGroups.length > 0 && (
               <div className="space-y-2">
                 <h4 className="px-2 text-[9px] font-semibold uppercase tracking-widest text-slate-400">Cảnh báo AI</h4>
-                {alerts.map(alert => {
-                  const Icon = ALERT_ICONS[alert.type] ?? AlertTriangle;
-                  const isCritical = alert.severity === 'critical';
+                {alertGroups.map(group => {
+                  const Icon = ALERT_ICONS[group.type] ?? AlertTriangle;
+                  const isCritical = group.severity === 'critical';
+                  const tone = isCritical ? 'border-rose-100 bg-rose-50' : 'border-amber-100 bg-amber-50';
+                  const iconTone = isCritical ? 'text-rose-500' : 'text-amber-500';
+                  const target = ALERT_TARGET_PAGE[group.type];
+                  if (group.alerts.length === 1) {
+                    const alert = group.alerts[0];
+                    return (
+                      <button
+                        key={group.key}
+                        type="button"
+                        onClick={() => goTo(target)}
+                        className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left ${tone}`}
+                      >
+                        <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconTone}`} />
+                        <div>
+                          <p className="text-xs font-normal text-slate-800">{alert.title}</p>
+                          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{alert.message}</p>
+                        </div>
+                      </button>
+                    );
+                  }
+                  const isOpen = expanded.has(group.key);
                   return (
-                    <div
-                      key={alert.id}
-                      className={`flex items-start gap-3 rounded-2xl border p-4 ${isCritical ? 'border-rose-100 bg-rose-50' : 'border-amber-100 bg-amber-50'}`}
-                    >
-                      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${isCritical ? 'text-rose-500' : 'text-amber-500'}`} />
-                      <div>
-                        <p className="text-xs font-normal text-slate-800">{alert.title}</p>
-                        <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{alert.message}</p>
-                      </div>
+                    <div key={group.key} className={`rounded-2xl border ${tone}`}>
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(group.key)}
+                        aria-expanded={isOpen}
+                        className="flex w-full items-center gap-3 p-4 text-left"
+                      >
+                        <Icon className={`h-4 w-4 shrink-0 ${iconTone}`} />
+                        <span className="flex-1 text-xs font-medium text-slate-800">
+                          {group.label}: {group.alerts.length} {ALERT_UNIT[group.type]}
+                        </span>
+                        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+                      </button>
+                      {isOpen && (
+                        <ul className="max-h-60 space-y-0.5 overflow-y-auto border-t border-white/70 px-2 pb-2 pt-1.5">
+                          {group.alerts.map(alert => (
+                            <li key={alert.id}>
+                              <button
+                                type="button"
+                                onClick={() => goTo(target)}
+                                title={alert.message}
+                                className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-white/70"
+                              >
+                                <span className="block truncate text-xs text-slate-800">{alertSubject(alert)}</span>
+                                <span className="block truncate text-[11px] text-slate-500">{alert.message}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   );
                 })}

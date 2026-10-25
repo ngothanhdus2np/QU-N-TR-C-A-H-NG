@@ -513,7 +513,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             </span>
           )}
         </button>
-        <NotificationBell alerts={alerts} syncErrors={syncErrors} variant="row" rail={isRail} />
+        <NotificationBell alerts={alerts} syncErrors={syncErrors} variant="row" rail={isRail} onNavigate={select} />
         <button
           type="button"
           onClick={() => select('help')}
