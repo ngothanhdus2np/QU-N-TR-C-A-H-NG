@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-10-25
+- Thêm nút "Đọc tất cả" trung tâm thông báo: nhớ trạng thái đã đọc theo nhóm (localStorage), nhóm đã đọc mờ đi, badge chuông chỉ đếm nhóm chưa đọc, bấm "Đọc tất cả" xóa hết badge; nhóm có mục mới tự chuyển lại chưa đọc
+- Files: components/layout/NotificationBell.tsx
+
 ### 2026-10-22
 - Popup thông báo đổi thành Trung tâm thông báo kiểu macOS: thẻ kính mờ nổi trượt từ mép phải, cùng loại xếp chồng bấm bung ra, có "Vừa xong"; bấm ra ngoài / Esc / X để đóng
 - Files: components/layout/NotificationBell.tsx, index.css
