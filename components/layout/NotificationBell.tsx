@@ -80,111 +80,134 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     return () => document.removeEventListener('keydown', onKey);
   }, [open]);
 
+  // Kiểu Trung tâm thông báo của macOS: các thẻ kính mờ nổi riêng; cùng loại thì xếp chồng, bấm để bung ra.
+  type NotifItem = { id: string; title: string; body: string; onClick?: () => void };
+  type NotifGroup = { key: string; Icon: React.ElementType; tone: string; title: string; summary: string; items: NotifItem[] };
+
+  const notifGroups: NotifGroup[] = [
+    ...alertGroups.map<NotifGroup>(group => {
+      const target = ALERT_TARGET_PAGE[group.type];
+      const names = group.alerts.map(alertSubject);
+      const shown = names.slice(0, 2).join(', ');
+      const rest = names.length - 2;
+      return {
+        key: group.key,
+        Icon: ALERT_ICONS[group.type] ?? AlertTriangle,
+        tone: group.severity === 'critical' ? 'bg-rose-500' : group.type === 'overdue_debt' ? 'bg-orange-500' : group.type === 'revenue_drop' ? 'bg-indigo-500' : 'bg-amber-500',
+        title: group.alerts.length === 1 ? group.alerts[0].title : group.label,
+        summary:
+          group.alerts.length === 1
+            ? group.alerts[0].message
+            : `${group.alerts.length} ${ALERT_UNIT[group.type]}: ${shown}${rest > 0 ? ` và ${rest} ${ALERT_UNIT[group.type]} khác` : ''}`,
+        items: group.alerts.map(alert => ({
+          id: alert.id,
+          title: group.alerts.length === 1 ? alert.title : alertSubject(alert),
+          body: alert.message,
+          onClick: () => goTo(target),
+        })),
+      };
+    }),
+    ...Object.entries(categorizedErrors).map<NotifGroup>(([cat, errs]) => ({
+      key: `err|${cat}`,
+      Icon: AlertTriangle,
+      tone: 'bg-slate-600',
+      title: errs.length === 1 ? cat : `Lỗi đồng bộ · ${cat}`,
+      summary: errs.length === 1 ? (errs as string[])[0] : `${errs.length} lỗi: ${(errs as string[])[0]}`,
+      items: (errs as string[]).map((err, k) => ({ id: `${cat}-${k}`, title: cat, body: err })),
+    })),
+  ];
+
+  const cardBase = 'rounded-2xl border border-white/70 bg-white/80 shadow-[0_8px_24px_rgba(15,23,42,0.14)] backdrop-blur-xl';
+  const iconTile = (Icon: React.ElementType, tone: string, small = false) => (
+    <span className={`flex shrink-0 items-center justify-center text-white ${tone} ${small ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-xl'}`}>
+      <Icon className={small ? 'h-4 w-4' : 'h-5 w-5'} aria-hidden="true" />
+    </span>
+  );
+
   const panel = (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-[1.75rem] border border-slate-100 bg-white shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50 p-5">
-        <h3 className="text-2xs font-semibold uppercase tracking-widest text-slate-800">Thông báo hệ thống</h3>
-        <div className="flex items-center gap-2">
-          {totalBadge > 0 && (
-            <span className="rounded-full bg-rose-100 px-3 py-1 text-[9px] font-normal uppercase text-rose-600">{totalBadge} cảnh báo</span>
-          )}
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Đóng thông báo"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-slate-700"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
+    <div className="flex h-full w-full flex-col">
+      <div className="flex shrink-0 items-center justify-between px-1 pb-3 pt-1">
+        <h3 className="rounded-full bg-slate-900/40 px-3 py-1 text-sm font-semibold text-white backdrop-blur-md">Trung tâm thông báo</h3>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Đóng thông báo"
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/70 text-slate-600 shadow backdrop-blur-md hover:bg-white"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        {totalBadge === 0 ? (
-          <div className="py-10 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
-              <CheckCircle2 className="h-7 w-7 text-emerald-500" />
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-4 no-scrollbar">
+        {notifGroups.length === 0 ? (
+          <div className={`flex items-center gap-3 p-3 ${cardBase}`}>
+            {iconTile(CheckCircle2, 'bg-emerald-500')}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-900">Tất cả đều ổn!</p>
+              <p className="text-xs text-slate-600">Không có sự cố nào.</p>
             </div>
-            <p className="text-sm font-normal text-slate-800">Tất cả đều ổn!</p>
-            <p className="mt-1 text-xs text-slate-400">Không có sự cố nào.</p>
           </div>
         ) : (
-          <>
-            {alertGroups.length > 0 && (
-              <div className="space-y-2">
-                <h4 className="px-2 text-[9px] font-semibold uppercase tracking-widest text-slate-400">Cảnh báo AI</h4>
-                {alertGroups.map(group => {
-                  const Icon = ALERT_ICONS[group.type] ?? AlertTriangle;
-                  const isCritical = group.severity === 'critical';
-                  const tone = isCritical ? 'border-rose-100 bg-rose-50' : 'border-amber-100 bg-amber-50';
-                  const iconTone = isCritical ? 'text-rose-500' : 'text-amber-500';
-                  const target = ALERT_TARGET_PAGE[group.type];
-                  if (group.alerts.length === 1) {
-                    const alert = group.alerts[0];
-                    return (
-                      <button
-                        key={group.key}
-                        type="button"
-                        onClick={() => goTo(target)}
-                        className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left ${tone}`}
-                      >
-                        <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconTone}`} />
-                        <div>
-                          <p className="text-xs font-normal text-slate-800">{alert.title}</p>
-                          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{alert.message}</p>
-                        </div>
-                      </button>
-                    );
-                  }
-                  const isOpen = expanded.has(group.key);
-                  return (
-                    <div key={group.key} className={`rounded-2xl border ${tone}`}>
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(group.key)}
-                        aria-expanded={isOpen}
-                        className="flex w-full items-center gap-3 p-4 text-left"
-                      >
-                        <Icon className={`h-4 w-4 shrink-0 ${iconTone}`} />
-                        <span className="flex-1 text-xs font-medium text-slate-800">
-                          {group.label}: {group.alerts.length} {ALERT_UNIT[group.type]}
+          notifGroups.map(group => {
+            const multi = group.items.length > 1;
+            const isOpen = expanded.has(group.key);
+            if (multi && isOpen) {
+              return (
+                <div key={group.key} className="space-y-2">
+                  <div className={`flex items-center gap-3 p-3 ${cardBase}`}>
+                    {iconTile(group.Icon, group.tone)}
+                    <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{group.title} · {group.items.length}</p>
+                    <button type="button" onClick={() => toggleGroup(group.key)} className="shrink-0 rounded-full bg-slate-900/10 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-900/20">
+                      Thu gọn
+                    </button>
+                  </div>
+                  {group.items.map(item => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={item.onClick}
+                      disabled={!item.onClick}
+                      className={`notif-card-in flex w-full items-start gap-3 p-3 text-left ${cardBase}`}
+                    >
+                      {iconTile(group.Icon, group.tone, true)}
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-slate-900">{item.title}</span>
+                          <span className="shrink-0 text-[11px] text-slate-500">Vừa xong</span>
                         </span>
-                        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
-                      </button>
-                      {isOpen && (
-                        <ul className="max-h-60 space-y-0.5 overflow-y-auto border-t border-white/70 px-2 pb-2 pt-1.5">
-                          {group.alerts.map(alert => (
-                            <li key={alert.id}>
-                              <button
-                                type="button"
-                                onClick={() => goTo(target)}
-                                title={alert.message}
-                                className="block w-full rounded-lg px-2 py-1.5 text-left hover:bg-white/70"
-                              >
-                                <span className="block truncate text-xs text-slate-800">{alertSubject(alert)}</span>
-                                <span className="block truncate text-[11px] text-slate-500">{alert.message}</span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            {errorCount > 0 &&
-              Object.entries(categorizedErrors).map(([cat, errs]) => (
-                <div key={cat} className="space-y-2">
-                  <h4 className="px-2 text-[9px] font-semibold uppercase tracking-widest text-slate-400">{cat}</h4>
-                  {(errs as string[]).map((err, i) => (
-                    <div key={i} className="flex items-start gap-3 rounded-2xl border border-slate-100 bg-white p-4">
-                      <div className="mt-1.5 h-2 w-2 shrink-0 animate-pulse rounded-full bg-rose-500" />
-                      <p className="text-xs font-normal leading-relaxed text-slate-600">{err}</p>
-                    </div>
+                        <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-slate-700">{item.body}</span>
+                      </span>
+                    </button>
                   ))}
                 </div>
-              ))}
-          </>
+              );
+            }
+            const Wrapper: React.ElementType = 'button';
+            return (
+              <div key={group.key} className={`relative ${multi ? 'mb-5' : ''}`}>
+                {multi && (
+                  <>
+                    <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-8 rounded-2xl border border-white/70 bg-white/70 shadow-[0_6px_16px_rgba(15,23,42,0.12)] backdrop-blur-xl" />
+                    <span aria-hidden="true" className="absolute inset-x-6 -bottom-3.5 h-8 rounded-2xl border border-white/60 bg-white/50 shadow-[0_6px_16px_rgba(15,23,42,0.10)] backdrop-blur-xl" />
+                  </>
+                )}
+                <Wrapper
+                  type="button"
+                  onClick={multi ? () => toggleGroup(group.key) : group.items[0].onClick}
+                  aria-expanded={multi ? false : undefined}
+                  className={`notif-card-in relative flex w-full items-start gap-3 p-3 text-left ${cardBase}`}
+                >
+                  {iconTile(group.Icon, group.tone)}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-900">{group.title}</span>
+                      <span className="shrink-0 text-[11px] text-slate-500">Vừa xong</span>
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-xs leading-snug text-slate-700">{group.summary}</span>
+                  </span>
+                </Wrapper>
+              </div>
+            );
+          })
         )}
       </div>
     </div>
@@ -194,7 +217,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     ? createPortal(
         <>
           <div
-            className={`fixed inset-0 z-modal bg-slate-900/15 ${open ? 'notif-backdrop-in' : 'notif-backdrop-out'}`}
+            className="fixed inset-0 z-modal"
             onClick={() => setOpen(false)}
           />
           <div

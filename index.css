@@ -1817,3 +1817,5 @@ html[data-theme="soft-ui"] .pos-checkout-btn svg {
 .notif-backdrop-in { animation: notif-backdrop-in 0.2s ease-out both; }
 .notif-backdrop-out { animation: notif-backdrop-out 0.2s ease-in both; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .notif-drawer-in, .notif-drawer-out, .notif-backdrop-in, .notif-backdrop-out { animation: none; } }
+
+.notif-card-in { animation: notif-backdrop-in 0.2s ease-out both; }
