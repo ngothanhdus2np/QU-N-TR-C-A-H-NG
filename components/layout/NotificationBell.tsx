@@ -61,8 +61,28 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     return Object.fromEntries(Object.entries(cats).filter(([, v]) => v.length > 0));
   }, [syncErrors]);
 
-  // Số trên chuông = số nhóm cảnh báo + số nhóm lỗi đồng bộ (không đếm từng sản phẩm lẻ).
-  const totalBadge = alertGroups.length + Object.keys(categorizedErrors).length;
+  // "Đã đọc": nhớ số mục của từng nhóm lúc đã đọc (lưu trên máy này). Nhóm mới hoặc nhóm có thêm mục thì tính là chưa đọc.
+  const READ_KEY = 'cfo-notif-read';
+  const [readCounts, setReadCounts] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem(READ_KEY);
+      return raw ? (JSON.parse(raw) as Record<string, number>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const saveRead = (next: Record<string, number>) => {
+    setReadCounts(next);
+    try {
+      localStorage.setItem(READ_KEY, JSON.stringify(next));
+    } catch {
+      /* bỏ qua: chỉ mất việc nhớ trạng thái đã đọc */
+    }
+  };
+  const markRead = (key: string, count: number) => {
+    if ((readCounts[key] ?? 0) >= count) return;
+    saveRead({ ...readCounts, [key]: count });
+  };
   const goTo = (pageId: string) => {
     if (!onNavigate) return;
     setOpen(false);
@@ -103,7 +123,10 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
           id: alert.id,
           title: group.alerts.length === 1 ? alert.title : alertSubject(alert),
           body: alert.message,
-          onClick: () => goTo(target),
+          onClick: () => {
+            markRead(group.key, group.alerts.length);
+            goTo(target);
+          },
         })),
       };
     }),
@@ -117,6 +140,17 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     })),
   ];
 
+  const isUnread = (group: NotifGroup) => (readCounts[group.key] ?? 0) < group.items.length;
+  // Số trên chuông = số nhóm CHƯA ĐỌC (không đếm từng sản phẩm lẻ).
+  const totalBadge = notifGroups.filter(isUnread).length;
+  const markAllRead = () => {
+    const next = { ...readCounts };
+    notifGroups.forEach(group => {
+      next[group.key] = group.items.length;
+    });
+    saveRead(next);
+  };
+
   const cardBase = 'rounded-2xl border border-white/70 bg-white/80 shadow-[0_8px_24px_rgba(15,23,42,0.14)] backdrop-blur-xl';
   const iconTile = (Icon: React.ElementType, tone: string, small = false) => (
     <span className={`flex shrink-0 items-center justify-center text-white ${tone} ${small ? 'h-8 w-8 rounded-lg' : 'h-10 w-10 rounded-xl'}`}>
@@ -128,14 +162,24 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
     <div className="flex h-full w-full flex-col">
       <div className="flex shrink-0 items-center justify-between px-1 pb-3 pt-1">
         <h3 className="rounded-full bg-slate-900/40 px-3 py-1 text-sm font-semibold text-white backdrop-blur-md">Trung tâm thông báo</h3>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Đóng thông báo"
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-white/70 text-slate-600 shadow backdrop-blur-md hover:bg-white"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={markAllRead}
+            disabled={totalBadge === 0}
+            className="rounded-full bg-white/70 px-3 py-1 text-xs font-medium text-slate-700 shadow backdrop-blur-md hover:bg-white disabled:cursor-default disabled:opacity-50 disabled:hover:bg-white/70"
+          >
+            Đọc tất cả
+          </button>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Đóng thông báo"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/70 text-slate-600 shadow backdrop-blur-md hover:bg-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-1 pb-4 no-scrollbar">
         {notifGroups.length === 0 ? (
@@ -152,7 +196,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
             const isOpen = expanded.has(group.key);
             if (multi && isOpen) {
               return (
-                <div key={group.key} className="space-y-2">
+                <div key={group.key} className={`space-y-2 transition-opacity ${isUnread(group) ? '' : 'opacity-60'}`}>
                   <div className={`flex items-center gap-3 p-3 ${cardBase}`}>
                     {iconTile(group.Icon, group.tone)}
                     <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">{group.title} · {group.items.length}</p>
@@ -183,7 +227,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
             }
             const Wrapper: React.ElementType = 'button';
             return (
-              <div key={group.key} className={`relative ${multi ? 'mb-5' : ''}`}>
+              <div key={group.key} className={`relative transition-opacity ${multi ? 'mb-5' : ''} ${isUnread(group) ? '' : 'opacity-60'}`}>
                 {multi && (
                   <>
                     <span aria-hidden="true" className="absolute inset-x-3 -bottom-2 h-8 rounded-2xl border border-white/70 bg-white/70 shadow-[0_6px_16px_rgba(15,23,42,0.12)] backdrop-blur-xl" />
@@ -192,7 +236,11 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
                 )}
                 <Wrapper
                   type="button"
-                  onClick={multi ? () => toggleGroup(group.key) : group.items[0].onClick}
+                  onClick={() => {
+                    markRead(group.key, group.items.length);
+                    if (multi) toggleGroup(group.key);
+                    else group.items[0].onClick?.();
+                  }}
                   aria-expanded={multi ? false : undefined}
                   className={`notif-card-in relative flex w-full items-start gap-3 p-3 text-left ${cardBase}`}
                 >
