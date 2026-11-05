@@ -53,6 +53,7 @@ import {
   Activity,
   BellRing,
   BookOpen,
+  TrendingUp,
 } from 'lucide-react';
 import { AppThemeId, ThemeCustomization } from '../../constants/themes';
 import { SETTINGS_TAB_REQUEST_KEY } from '../../constants/navigation';
@@ -105,6 +106,8 @@ type SettingsTab =
   | 'sysOverview'
   | 'sysOrder'
   | 'sysSales'
+  | 'sysStock'
+  | 'sysRevenue'
   | 'sysJobs'
   | 'sysErrors'
   | 'sysDictionary';
@@ -220,6 +223,16 @@ const SETTINGS_PAGES: Record<
     description: 'Đèn cho việc ghi đơn, hủy/trả, cộng điểm khách, và kiểm tra số liệu có lệch không',
     icon: ShoppingCart,
   },
+  sysStock: {
+    label: 'Tồn kho',
+    description: 'Số tồn thay đổi ở những chỗ nào, và chỗ nào hỏng thì chủ không biết',
+    icon: Package,
+  },
+  sysRevenue: {
+    label: 'Doanh thu',
+    description: 'Doanh thu được cộng vào đâu, đọc ra sao, và các phép đối chiếu số liệu',
+    icon: TrendingUp,
+  },
   sysJobs: {
     label: 'Việc máy chủ tự chạy',
     description: 'Bảy việc iMac tự làm theo giờ, việc nào đang lỗi sẽ đổi màu',
@@ -244,7 +257,7 @@ const SETTINGS_GROUPS: { title: string; items: SettingsTab[] }[] = [
   { title: 'Tiện ích', items: ['notifications', 'integrations'] },
   { title: 'Dữ liệu', items: ['sync', 'security', 'migration'] },
   { title: 'Tài khoản', items: ['accounts', 'activityLog'] },
-  { title: 'Sơ đồ hệ thống', items: ['sysOverview', 'sysOrder', 'sysSales', 'sysJobs', 'sysErrors', 'sysDictionary'] },
+  { title: 'Sơ đồ hệ thống', items: ['sysOverview', 'sysOrder', 'sysSales', 'sysStock', 'sysRevenue', 'sysJobs', 'sysErrors', 'sysDictionary'] },
 ];
 
 const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
@@ -293,6 +306,8 @@ const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
   sysOverview: [],
   sysOrder: [],
   sysSales: [],
+  sysStock: [],
+  sysRevenue: [],
   sysJobs: [],
   sysErrors: [],
   sysDictionary: [],
@@ -462,7 +477,7 @@ const SettingsTabLoader = () => (
 
 // Tab chỉ dành cho chủ cửa hàng (owner) — ẩn khỏi nav với role khác để tránh bấm vào rồi
 // nhận 403 (backend /api/data/audit-logs cũng chặn owner-only, xem routes/data.ts).
-const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog', 'sysOverview', 'sysOrder', 'sysSales', 'sysJobs', 'sysErrors', 'sysDictionary']);
+const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog', 'sysOverview', 'sysOrder', 'sysSales', 'sysStock', 'sysRevenue', 'sysJobs', 'sysErrors', 'sysDictionary']);
 const isTabVisible = (tab: SettingsTab, role?: string) =>
   !OWNER_ONLY_TABS.has(tab) || role === 'owner';
 
@@ -1746,6 +1761,8 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
     tab === 'sysOverview' ||
     tab === 'sysOrder' ||
     tab === 'sysSales' ||
+    tab === 'sysStock' ||
+    tab === 'sysRevenue' ||
     tab === 'sysJobs' ||
     tab === 'sysErrors' ||
     tab === 'sysDictionary';
@@ -1822,6 +1839,8 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                   {activeTab === 'sysOverview' && userRole === 'owner' && <SystemMapTab page="overview" />}
                   {activeTab === 'sysOrder' && userRole === 'owner' && <SystemMapTab page="order" />}
                   {activeTab === 'sysSales' && userRole === 'owner' && <SystemMapTab page="sales" />}
+                  {activeTab === 'sysStock' && userRole === 'owner' && <SystemMapTab page="stock" />}
+                  {activeTab === 'sysRevenue' && userRole === 'owner' && <SystemMapTab page="revenue" />}
                   {activeTab === 'sysJobs' && userRole === 'owner' && <SystemMapTab page="jobs" />}
                   {activeTab === 'sysErrors' && userRole === 'owner' && <SystemMapTab page="errors" />}
                   {activeTab === 'sysDictionary' && userRole === 'owner' && <SystemMapTab page="dictionary" />}

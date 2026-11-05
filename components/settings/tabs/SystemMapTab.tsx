@@ -5,6 +5,8 @@
  */
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { apiService } from '../../../services/apiService';
+import SwimlaneDiagram, { type LampView } from './SwimlaneDiagram';
+import { S2, S6, S7, S8 } from './systemMapLaneData';
 import {
   TASKS,
   formatVnTime,
@@ -13,7 +15,7 @@ import {
   type LampState,
 } from '../../../src/lib/taskRegistry';
 
-export type SystemMapPage = 'overview' | 'order' | 'sales' | 'jobs' | 'errors' | 'dictionary';
+export type SystemMapPage = 'overview' | 'order' | 'sales' | 'stock' | 'revenue' | 'jobs' | 'errors' | 'dictionary';
 
 // ───────────────────────── Dữ liệu trạng thái ─────────────────────────
 
@@ -318,46 +320,60 @@ const OverviewPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) =
 
 // ───────────────────────── Trang 2: Một đơn hàng đi đâu ─────────────────────────
 
-const OrderPage: React.FC = () => {
-  const T = TONES;
+/** Đổi mã đèn → chữ + màu sống cho sơ đồ làn bơi */
+function useResolveLamp(lampById: Map<string, Lamp>) {
+  return (id: string): LampView => {
+    const lamp = lampById.get(id);
+    const ui = LAMP_UI[lamp?.state ?? 'nodata'];
+    const extra = lamp && lamp.state !== 'ok' && lamp.state !== 'nodata' ? `: ${lamp.summary}` : '';
+    return { text: `${ui.glyph} ${ui.label}${extra}`, color: ui.color };
+  };
+}
+
+const LaneLegend: React.FC = () => (
+  <Legend items={[
+    { name: 'Nhân viên / máy bán hàng', tone: TONES.teal },
+    { name: 'iMac', tone: TONES.coral },
+    { name: 'Chỗ cần lưu ý', tone: TONES.amber },
+    { name: 'Lỗi tiềm ẩn', tone: TONES.error },
+    { name: 'Hình thoi = chỗ rẽ nhánh', tone: TONES.gray },
+  ]} />
+);
+
+const OrderPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
+  const resolve = useResolveLamp(lampById);
   return (
     <Card>
       <p className="m-0 text-slate-600">
-        Từ lúc nhân viên bấm Thanh toán đến lúc đơn nằm trong sổ sách. Đọc từ trên xuống, từ trái sang phải. Ô vàng là chỗ có chuyện. Đèn trạng thái cho từng bước sẽ thêm ở giai đoạn sau.
+        Từ lúc nhân viên bấm Thanh toán đến lúc đơn nằm trong sổ sách. Đọc từ trên xuống: mỗi cột là nơi việc diễn ra, hình thoi là chỗ có thể dừng. Đèn ở cột mô tả là đèn thật.
       </p>
-      <Legend items={[{ name: 'Trên máy bán hàng', tone: T.teal }, { name: 'Trên iMac', tone: T.coral }, { name: 'Chỗ cần lưu ý', tone: T.amber }]} />
-      <Canvas w={960} h={740}>
-        <Band y={0} h={250} fill="#f8fafc" border="#e2e8f0" label="Trên máy bán hàng" labelColor="#475569" />
-        <Band y={280} h={250} fill="#FEF2F2" border="#FECACA" label="Trên iMac" labelColor="#991B1B" />
-        <Band y={560} h={160} fill="#f8fafc" border="#e2e8f0" label="Trên máy bán hàng, bước cuối" labelColor="#475569" />
+      <LaneLegend />
+      <SwimlaneDiagram sections={S2} resolveLamp={resolve} />
+      <p className="m-0 text-sm text-slate-600">
+        <b>Còn thao tác khác?</b> Nhiều thao tác nhập, sửa dữ liệu được cất vào sổ tạm và tự gửi lại khi có mạng, tối đa 5 lần. Riêng việc bán hàng không dùng sổ tạm: mất mạng thì báo lỗi ngay.
+      </p>
+    </Card>
+  );
+};
 
-        <Arrow x={294} y={84} len={50} dir="right" />
-        <Arrow x={615} y={84} len={50} dir="right" />
-        <Arrow x={480} y={116} len={47} dir="down" color="#EF9F27" />
-        <Arrow x={751} y={116} len={47} dir="down" color="#EF9F27" />
-        <Arrow x={886} y={116} len={239} dir="down" />
-        <Arrow x={685} y={402} len={51} dir="left" />
-        <Arrow x={354} y={480} len={131} dir="down" />
-        <Label x={770} y={256} w={104} align="right">qua internet</Label>
-        <Label x={366} y={536} w={120}>đơn đã ghi xong</Label>
+const StockPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
+  const resolve = useResolveLamp(lampById);
+  return (
+    <Card>
+      <p className="m-0 text-slate-600">Số tồn thay đổi ở những chỗ nào, và chỗ nào hỏng thì chủ không biết. Chưa có phép đối chiếu tồn đầy đủ: hiện chỉ có phép tồn âm (C2), chạy ở trang Bán hàng.</p>
+      <LaneLegend />
+      <SwimlaneDiagram sections={S7} resolveLamp={resolve} />
+    </Card>
+  );
+};
 
-        <Box x={24} y={52} w={270} h={64} tone={T.teal}><b>1. Nhân viên bấm Thanh toán</b><br /><Sub tone={T.teal}>sau khi chọn giày và khách</Sub></Box>
-        <Box x={345} y={52} w={270} h={64} tone={T.teal}><b>2. App kiểm tra tồn kho</b><br /><Sub tone={T.teal}>xem hàng có đủ để bán không</Sub></Box>
-        <Box x={666} y={52} w={270} h={64} tone={T.teal}><b>3. Gửi đơn lên iMac</b><br /><Sub tone={T.teal}>bước này bắt buộc phải có mạng</Sub></Box>
-
-        <Box x={345} y={164} w={270} h={72} tone={T.amber}><b>Hàng không đủ: dừng</b><br /><Sub tone={T.amber}>báo “Không đủ tồn kho”, trừ khi cửa hàng cho bán âm kho</Sub></Box>
-        <Box x={666} y={164} w={170} h={72} tone={T.amber}><b>Mất mạng</b><br /><Sub tone={T.amber}>báo lỗi, đơn chưa được tạo</Sub></Box>
-
-        <Box x={736} y={356} w={200} h={92} tone={T.coral}><b>4. Kiểm tra thẻ đăng nhập</b><br /><Sub tone={T.coral}>đúng nhân viên mới được đi tiếp</Sub></Box>
-        <Box x={24} y={324} w={660} h={156} tone={T.coral} align="left">
-          <b>5. Kho sổ sách ghi một lần trọn gói</b><br />
-          Lưu đơn hàng<br />Ghi phiếu xuất kho và trừ tồn<br />Ghi công nợ, nếu khách mua nợ<br />Cộng dồn doanh thu của ngày<br />
-          <Sub tone={T.coral}>Một việc lỗi (ví dụ tồn kho âm) thì hoàn tác cả bốn. iMac tự kiểm tra tồn kho lần nữa.</Sub>
-        </Box>
-
-        <Box x={24} y={612} w={660} h={72} tone={T.teal}><b>6. App cập nhật màn hình cho khớp</b><br /><Sub tone={T.teal}>rồi cộng điểm, xét hạng khách. Bước này riêng: lỗi cũng không mất đơn đã ghi</Sub></Box>
-        <Box x={712} y={588} w={224} h={112} tone={T.amber} align="left"><b>Còn thao tác khác?</b><br /><Sub tone={T.amber}>Nhiều thao tác nhập, sửa dữ liệu được cất vào sổ tạm và tự gửi lại khi có mạng, tối đa 5 lần.</Sub></Box>
-      </Canvas>
+const RevenuePage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
+  const resolve = useResolveLamp(lampById);
+  return (
+    <Card>
+      <p className="m-0 text-slate-600">Đèn xanh chỉ nghĩa là việc chạy không báo lỗi, chưa nghĩa là số đúng. Trang này cho thấy doanh thu đi đâu; các phép đối chiếu C1–C5 chạy ở trang Bán hàng, bấm "Chạy kiểm tra ngay".</p>
+      <LaneLegend />
+      <SwimlaneDiagram sections={S8} resolveLamp={resolve} />
     </Card>
   );
 };
@@ -514,14 +530,8 @@ const JobsPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
 interface CheckFinding { id: string; title: string; count: number; samples: string[]; certainty: string; alert: boolean }
 interface CheckResult { findings: CheckFinding[]; scannedOrders: number; truncated: boolean }
 
-const SALES_STEPS: { id: string; note: string }[] = [
-  { id: 'pos-place-order', note: 'Nhân viên bấm Thanh toán → iMac ghi đơn, trừ kho, cộng doanh thu trong một lượt.' },
-  { id: 'pos-void', note: 'Xóa đơn, sửa đơn, hủy phiếu trả: hoàn kho và đảo doanh thu trong một lượt.' },
-  { id: 'pos-customer-points', note: 'Máy bán hàng cộng điểm cho khách sau khi đơn đã lưu. Lỗi ở đây trước đây không ai biết.' },
-  { id: 'data-check', note: 'Mỗi đêm đối chiếu đơn, doanh thu ngày và tồn kho. Chỉ đọc, không sửa gì.' },
-];
-
 const SalesPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
+  const resolve = useResolveLamp(lampById);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -541,25 +551,10 @@ const SalesPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
   return (
     <Card>
       <p className="m-0 text-slate-600">
-        Các bước của việc bán hàng và hủy/trả, mỗi bước một đèn. Đèn xanh chỉ nghĩa là bước đó chạy không báo lỗi, chưa chắc số liệu đã đúng. Muốn biết số có lệch không, bấm "Chạy kiểm tra ngay".
+        Các bước của việc bán hàng, hủy và trả. Đèn xanh chỉ nghĩa là bước đó chạy không báo lỗi, chưa chắc số liệu đã đúng. Muốn biết số có lệch không, bấm "Chạy kiểm tra ngay".
       </p>
-      <div className="flex flex-col gap-3">
-        {SALES_STEPS.map(step => {
-          const def = getTaskDef(step.id);
-          const lamp = lampById.get(step.id);
-          const tone = toneFor(TONES.gray, lamp);
-          const ui = LAMP_UI[lamp?.state ?? 'nodata'];
-          return (
-            <div key={step.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{ background: tone.bg, border: `1px solid ${tone.border}`, color: tone.text }}>
-              <div className="min-w-[240px] flex-1">
-                <div className="font-bold">{def?.title}</div>
-                <div className="text-xs" style={{ color: tone.sub }}>{step.note}</div>
-              </div>
-              <div className="text-xs font-semibold" style={{ color: ui.color }}>{ui.glyph} {ui.label}{lamp && lamp.state !== 'ok' && lamp.state !== 'nodata' ? `: ${lamp.summary}` : ''}</div>
-            </div>
-          );
-        })}
-      </div>
+      <LaneLegend />
+      <SwimlaneDiagram sections={S6} resolveLamp={resolve} />
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -683,13 +678,15 @@ const SystemMapTab: React.FC<{ page: SystemMapPage }> = ({ page }) => {
     <div className="flex flex-col gap-5">
       <StatusBanner status={status} error={error} />
       {page === 'overview' && <OverviewPage lampById={lampById} />}
-      {page === 'order' && <OrderPage />}
+      {page === 'order' && <OrderPage lampById={lampById} />}
+      {page === 'stock' && <StockPage lampById={lampById} />}
+      {page === 'revenue' && <RevenuePage lampById={lampById} />}
       {page === 'sales' && <SalesPage lampById={lampById} />}
       {page === 'jobs' && <JobsPage lampById={lampById} />}
       {page === 'errors' && <ErrorsPage />}
       {page === 'dictionary' && <DictionaryPage />}
       <p className="m-0 px-1 text-xs text-slate-500">
-        Sơ đồ viết tay theo code ngày 05/11/2026. Danh sách việc và đèn lấy từ sổ đăng ký tác vụ (src/lib/taskRegistry.ts).
+        Sơ đồ viết theo code ngày 05/11/2026 (trang 2, Bán hàng, Tồn kho, Doanh thu sinh từ bản thiết kế đã duyệt). Danh sách việc và đèn lấy từ sổ đăng ký tác vụ (src/lib/taskRegistry.ts).
       </p>
     </div>
   );
