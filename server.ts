@@ -49,15 +49,23 @@ import { createAdminStoreRouter } from './routes/adminStore';
 import { createBrandAssetsRouter } from './routes/brandAssets';
 import { createShopeeProductsCrudRouter } from './routes/shopeeProductsCrud';
 import { createShopeeSyncRouter } from './routes/shopeeSync';
-import { createInventoryOutSyncRouter, runInventoryOutSync } from './routes/inventoryOutSync';
-import { createInventoryRouter, runInventorySummaryJob } from './routes/inventorySummary';
+import { createInventoryOutSyncRouter, runInventoryOutSync, SHOP_BOT_COUNT as OUT_SYNC_BOT_COUNT } from './routes/inventoryOutSync';
+import { createInventoryRouter, runInventorySummaryJob, consumeSummaryWarnings } from './routes/inventorySummary';
 import { createOverviewRouter } from './routes/overviewSummary';
 import { createSalesFiguresRouter, supabaseSource } from './routes/salesFigures';
 import { runSalesDayJob } from './routes/salesDaySummary';
 import { createSystemRouter } from './routes/system';
 import { initSystemEvents, recordTaskEvent, runTracked } from './services/systemEvents';
+import {
+  botServiceStatus,
+  summarizeAdsSpend,
+  summarizeFbAutopost,
+  summarizeInventorySummary,
+  summarizeOutSync,
+  summarizeSalesDay,
+} from './services/jobSummaries';
 import { isZaloConfigured, sendZaloMessage } from './services/zaloService';
-import { createAdsSpendSyncRouter, runAdsSpendSync } from './routes/adsSpendSync';
+import { createAdsSpendSyncRouter, runAdsSpendSync, SHOP_BOT_COUNT as ADS_SYNC_BOT_COUNT } from './routes/adsSpendSync';
 import { createPosMobileRouter } from './routes/posMobile';
 import { errorHandler } from './services/errorTracking';
 
@@ -717,7 +725,7 @@ async function startServer() {
     });
 
     setInterval(() => {
-      runTracked('fb-autopost', () => facebookRoutes.runAutoPostScheduler()).catch(e => {
+      runTracked('fb-autopost', () => facebookRoutes.runAutoPostScheduler(), summarizeFbAutopost).catch(e => {
         console.error('[Scheduler] Unhandled error:', e);
       });
 
@@ -729,13 +737,10 @@ async function startServer() {
     const INVENTORY_SYNC_INTERVAL = 10 * 60 * 1000; // 10 phút
     setInterval(() => {
       runTracked('inventory-out-sync', () => runInventoryOutSync(supabase), r => {
-        // Bot Shopee im lặng/lỗi → đèn "Bot Shopee" vàng (không phải lỗi của việc kéo đơn)
-        recordTaskEvent(
-          'svc-shopee-bot',
-          r.botErrors.length > 0 ? 'warn' : 'ok',
-          r.botErrors.length > 0 ? r.botErrors.join('; ') : null
-        );
-        return { status: 'ok', work: r.inserted > 0 || r.updated > 0, message: `+${r.inserted} mới, ${r.updated} cập nhật` };
+        // Một bot im → đèn "Bot Shopee" vàng; tất cả bot im → đỏ (và việc kéo đơn cũng lỗi)
+        const bot = botServiceStatus(r.botErrors, OUT_SYNC_BOT_COUNT);
+        recordTaskEvent('svc-shopee-bot', bot.status, bot.message);
+        return summarizeOutSync(r, OUT_SYNC_BOT_COUNT);
       }).then(r => {
         if (r.inserted > 0 || r.updated > 0) {
           console.log(`[Auto-sync xuất kho] +${r.inserted} mới, ${r.updated} cập nhật trạng thái`);
@@ -751,8 +756,8 @@ async function startServer() {
     const INVENTORY_SUMMARY_INTERVAL = 10 * 60 * 1000;
     const runInventorySummary = () =>
       runTracked('inventory-summary', () => runInventorySummaryJob(supabase), r =>
-        // null = việc trước còn đang chạy, bị bỏ qua → không ghi
-        r === null ? null : { status: 'ok', work: !!(r?.snapshot || r?.recomputed) }
+        // Lấy cảnh báo "nuốt lỗi có chủ đích" (bảng Mua hàng/Khách hàng) → vàng thay vì xanh giả
+        summarizeInventorySummary(r, r === null ? [] : consumeSummaryWarnings())
       )
         .then(r => {
           if (r?.snapshot) console.log(`[Tồn kho] Đã chốt ngày ${r.snapshot.day}${r.snapshot.late ? ' (chốt muộn)' : ''}`);
@@ -764,9 +769,7 @@ async function startServer() {
 
     // Bảng tổng theo ngày cho 6 ô Tổng quan (OVERVIEW-SERVER-02): lần đầu tính lại lịch sử, sau đó chỉ tính ngày có đơn mới.
     const runSalesDay = () =>
-      runTracked('sales-day', () => runSalesDayJob(supabase, supabaseSource(supabase)), r =>
-        ({ status: 'ok', work: !!(r?.backfilledMonths || r?.rebuilt) })
-      )
+      runTracked('sales-day', () => runSalesDayJob(supabase, supabaseSource(supabase)), summarizeSalesDay)
         .then(r => {
           if (r?.backfilledMonths) console.log(`[Doanh thu ngày] Đã tính lại ${r.backfilledMonths} tháng lịch sử`);
           else if (r?.rebuilt) console.log('[Doanh thu ngày] Đã tính lại 62 ngày gần nhất');
@@ -777,11 +780,8 @@ async function startServer() {
 
     const ADS_SPEND_SYNC_INTERVAL = 30 * 60 * 1000; // 30 phút
     setInterval(() => {
-      runTracked('ads-spend-sync', () => runAdsSpendSync(supabase), r =>
-        r.errors.length > 0
-          ? { status: 'warn', message: r.errors.join('; ') }
-          : { status: 'ok', work: r.updatedOrders > 0 || r.transactionsSaved > 0 }
-      ).then(r => {
+      runTracked('ads-spend-sync', () => runAdsSpendSync(supabase), r => summarizeAdsSpend(r, ADS_SYNC_BOT_COUNT))
+      .then(r => {
         if (r.updatedOrders > 0) {
           console.log(`[Auto-sync tiền QC] Đã phân bổ ads_cost cho ${r.updatedOrders} đơn (${r.updatedDays} ngày)`);
         }

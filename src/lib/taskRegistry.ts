@@ -164,6 +164,7 @@ export const TASKS: TaskDef[] = [
     advice: 'Mở lại bot Shopee đang im lặng trên iMac.',
     staleAfterMin: 90,
     tracked: true,
+    alertable: false, // việc "Kéo đơn xuất kho" đã nhắn Zalo khi tất cả bot im — tránh nhắn đôi
   },
   {
     id: 'svc-claude',

@@ -162,7 +162,17 @@ export async function recomputeMonth(store: SummaryStore, month: string, todayKe
     await store.replaceOrderMonth(buildOrderMonthRow(orders, products, month));
   } catch (err) {
     console.error(`[Overview] supplier/order summary ${month} failed:`, err);
+    // Cố ý không chặn số Tồn kho — nhưng báo lên sổ sự kiện để đèn không xanh giả (SYSTEM-MAP-01)
+    runWarnings.push(`Tháng ${month}: không cập nhật được bảng tổng hợp Mua hàng/Khách hàng (${err instanceof Error ? err.message : String(err)})`);
   }
+}
+
+// Cảnh báo "nuốt lỗi có chủ đích" trong một nhịp chạy; server.ts lấy ra bằng consumeSummaryWarnings().
+let runWarnings: string[] = [];
+export function consumeSummaryWarnings(): string[] {
+  const out = runWarnings;
+  runWarnings = [];
+  return out;
 }
 
 export interface TickResult {

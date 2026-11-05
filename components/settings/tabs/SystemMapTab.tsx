@@ -527,8 +527,8 @@ const ErrorsPage: React.FC = () => {
         <Arrow x={294} y={98} len={50} dir="right" />
         <Arrow x={615} y={98} len={50} dir="right" />
         <Arrow x={480} y={140} len={59} dir="down" />
-        <Arrow x={444} y={416} len={72} dir="right" />
         <Label x={492} y={160} w={190}>lỗi nặng hoặc lặp 3 lần</Label>
+        <Label x={24} y={452} w={900}>Khi iMac tắt, script bên trái và cảnh báo Zalo của app đều im vì cùng nằm trên iMac — nên cần người canh đứng ngoài.</Label>
 
         <Box x={24} y={56} w={270} h={84} tone={T.coral}><b>Một việc gặp lỗi</b><br /><Sub tone={T.coral}>việc chạy ngầm hoặc cuộc gọi dịch vụ ngoài</Sub></Box>
         <Box x={345} y={56} w={270} h={84} tone={{ ...T.coral, border: '#C2410C' }} dashed><b>Sổ sự kiện trên iMac</b><br /><Sub tone={T.coral}>ghi lại, che mật khẩu, giữ 30 ngày</Sub></Box>
@@ -536,7 +536,7 @@ const ErrorsPage: React.FC = () => {
         <Box x={345} y={200} w={270} h={84} tone={{ ...T.purple, border: '#7F77DD' }} dashed><b>Zalo nhắn cho chủ</b><br /><Sub tone={T.purple}>tin ngắn, ghi rõ việc nào bị lỗi</Sub></Box>
 
         <Box x={24} y={376} w={420} h={72} tone={T.gray}><b>Script canh sức khỏe (đã có sẵn)</b><br /><Sub tone={T.gray}>chạy trên iMac mỗi 5 phút, nhắn Zalo nếu app im 2 lần</Sub></Box>
-        <Box x={516} y={376} w={420} h={72} tone={T.amber}><b>iMac tắt hoặc mất điện: cả hai im lặng</b><br /><Sub tone={T.amber}>cần một dịch vụ canh từ bên ngoài internet</Sub></Box>
+        <Box x={516} y={376} w={420} h={72} tone={T.gray} dashed><b>GitHub canh từ bên ngoài (mới)</b><br /><Sub tone={T.gray}>15 phút gọi app 1 lần; im thì gửi email, và Zalo nếu bạn khai báo. Có tác dụng sau khi gộp vào main</Sub></Box>
       </Canvas>
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
         <b>Khi nào app nhắn Zalo:</b> một việc lỗi <b>3 lần liên tiếp</b>, hoặc lỗi nặng ngay lần đầu. Mỗi việc không bị nhắn lại trong 6 giờ (lỗi nặng: 1 giờ). Báo lỗi Zalo/Email thì không nhắn bằng chính Zalo để khỏi lặp vô hạn.

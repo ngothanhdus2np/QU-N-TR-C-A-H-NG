@@ -7,6 +7,9 @@ const SHOP_BOTS = [
   { port: 3002, platform: 'Shopee 2' },
 ];
 
+/** Số bot Shopee — để sổ sự kiện biết "tất cả bot cùng im" (lỗi) khác "một bot im" (cần chú ý). */
+export const SHOP_BOT_COUNT = SHOP_BOTS.length;
+
 // Bot trả status bằng tiếng Việt (scrape từ UI Shopee)
 const STATUS_MAP: Record<string, string> = {
   'Đã giao': 'OK',
