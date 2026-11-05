@@ -48,6 +48,11 @@ import {
   Star,
   Info,
   LayoutGrid,
+  Network,
+  Workflow,
+  Activity,
+  BellRing,
+  BookOpen,
 } from 'lucide-react';
 import { AppThemeId, ThemeCustomization } from '../../constants/themes';
 import { SETTINGS_TAB_REQUEST_KEY } from '../../constants/navigation';
@@ -79,6 +84,7 @@ const MigrationTab = lazy(() => import('./tabs/MigrationTab'));
 const AccountsTab = lazy(() => import('./tabs/AccountsTab'));
 const ShelfTab = lazy(() => import('./tabs/ShelfTab'));
 const ActivityLogTab = lazy(() => import('../audit/ActivityLogPage'));
+const SystemMapTab = lazy(() => import('./tabs/SystemMapTab'));
 
 type SettingsTab =
   | 'store'
@@ -95,7 +101,12 @@ type SettingsTab =
   | 'migration'
   | 'security'
   | 'accounts'
-  | 'activityLog';
+  | 'activityLog'
+  | 'sysOverview'
+  | 'sysOrder'
+  | 'sysJobs'
+  | 'sysErrors'
+  | 'sysDictionary';
 
 interface SettingsCenterProps {
   onNavigate: (id: string) => void;
@@ -193,6 +204,31 @@ const SETTINGS_PAGES: Record<
     description: 'Ai đã thêm/sửa/xóa dữ liệu gì trong hệ thống — chỉ chủ cửa hàng xem được',
     icon: History,
   },
+  sysOverview: {
+    label: 'Bức tranh tổng thể',
+    description: 'Các phần của app nói chuyện với nhau thế nào, và phần nào đang gặp chuyện — chỉ chủ cửa hàng xem được',
+    icon: Network,
+  },
+  sysOrder: {
+    label: 'Một đơn hàng đi đâu',
+    description: 'Từ lúc nhân viên bấm Thanh toán đến lúc đơn nằm trong sổ sách',
+    icon: Workflow,
+  },
+  sysJobs: {
+    label: 'Việc máy chủ tự chạy',
+    description: 'Bảy việc iMac tự làm theo giờ, việc nào đang lỗi sẽ đổi màu',
+    icon: Activity,
+  },
+  sysErrors: {
+    label: 'Khi có lỗi, bạn được báo thế nào',
+    description: 'Lỗi được ghi lại ở đâu, đèn đổi màu ra sao và khi nào app nhắn Zalo cho bạn',
+    icon: BellRing,
+  },
+  sysDictionary: {
+    label: 'Từ điển',
+    description: 'Tên kỹ thuật và nghĩa đời thường của từng phần trong app',
+    icon: BookOpen,
+  },
 };
 
 const SETTINGS_GROUPS: { title: string; items: SettingsTab[] }[] = [
@@ -202,6 +238,7 @@ const SETTINGS_GROUPS: { title: string; items: SettingsTab[] }[] = [
   { title: 'Tiện ích', items: ['notifications', 'integrations'] },
   { title: 'Dữ liệu', items: ['sync', 'security', 'migration'] },
   { title: 'Tài khoản', items: ['accounts', 'activityLog'] },
+  { title: 'Sơ đồ hệ thống', items: ['sysOverview', 'sysOrder', 'sysJobs', 'sysErrors', 'sysDictionary'] },
 ];
 
 const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
@@ -247,6 +284,11 @@ const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
     { id: 'accounts-create', label: 'Tạo tài khoản' },
   ],
   activityLog: [],
+  sysOverview: [],
+  sysOrder: [],
+  sysJobs: [],
+  sysErrors: [],
+  sysDictionary: [],
 };
 
 const getPageMeta = (tab: SettingsTab) => SETTINGS_PAGES[tab] || SETTINGS_PAGES.store;
@@ -413,7 +455,7 @@ const SettingsTabLoader = () => (
 
 // Tab chỉ dành cho chủ cửa hàng (owner) — ẩn khỏi nav với role khác để tránh bấm vào rồi
 // nhận 403 (backend /api/data/audit-logs cũng chặn owner-only, xem routes/data.ts).
-const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog']);
+const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog', 'sysOverview', 'sysOrder', 'sysJobs', 'sysErrors', 'sysDictionary']);
 const isTabVisible = (tab: SettingsTab, role?: string) =>
   !OWNER_ONLY_TABS.has(tab) || role === 'owner';
 
@@ -1693,7 +1735,12 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
     tab === 'appearance' ||
     tab === 'migration' ||
     tab === 'accounts' ||
-    tab === 'activityLog';
+    tab === 'activityLog' ||
+    tab === 'sysOverview' ||
+    tab === 'sysOrder' ||
+    tab === 'sysJobs' ||
+    tab === 'sysErrors' ||
+    tab === 'sysDictionary';
 
   const ActiveIcon = activeTabMeta.icon;
 
@@ -1764,6 +1811,11 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                   )}
                   {activeTab === 'accounts' && <AccountsTab employees={employees} />}
                   {activeTab === 'activityLog' && userRole === 'owner' && <ActivityLogTab />}
+                  {activeTab === 'sysOverview' && userRole === 'owner' && <SystemMapTab page="overview" />}
+                  {activeTab === 'sysOrder' && userRole === 'owner' && <SystemMapTab page="order" />}
+                  {activeTab === 'sysJobs' && userRole === 'owner' && <SystemMapTab page="jobs" />}
+                  {activeTab === 'sysErrors' && userRole === 'owner' && <SystemMapTab page="errors" />}
+                  {activeTab === 'sysDictionary' && userRole === 'owner' && <SystemMapTab page="dictionary" />}
                 </Suspense>
               </div>
               {activeTab !== 'printTemplates' && <RightAnchor activeTab={activeTab} />}

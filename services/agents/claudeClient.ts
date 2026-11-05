@@ -7,6 +7,23 @@ import type {
   MessageParam,
 } from '@anthropic-ai/sdk/resources/messages';
 
+import { errMessage, recordTaskEvent } from '../systemEvents';
+
+// Ghi kết quả mỗi lần gọi Claude vào sổ sự kiện (đèn "Claude AI" trên trang Sơ đồ hệ thống).
+// Lỗi do dữ liệu đầu vào (4xx khác 401/403/429) chỉ tính là "cần chú ý", không phải lỗi dịch vụ.
+async function tracked<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    const r = await fn();
+    recordTaskEvent('svc-claude', 'ok');
+    return r;
+  } catch (e) {
+    const status = (e as { status?: number } | null)?.status;
+    const serious = status === undefined || status === 401 || status === 403 || status === 429 || status >= 500;
+    recordTaskEvent('svc-claude', serious ? 'error' : 'warn', errMessage(e), { status });
+    throw e;
+  }
+}
+
 // Singleton — tái sử dụng connection, không tạo mới mỗi request
 let _client: Anthropic | null = null;
 
@@ -30,13 +47,13 @@ export interface ClaudeCallParams {
 export async function callClaude(params: ClaudeCallParams): Promise<string> {
   const client = getClient();
 
-  const response = await client.messages.create({
+  const response = await tracked(() => client.messages.create({
     model: params.model ?? 'claude-haiku-4-5',
     max_tokens: params.maxTokens ?? 2048,
     temperature: params.temperature ?? 0.3,
     system: params.system,
     messages: [{ role: 'user', content: params.userMessage }],
-  });
+  }));
 
   const u = response.usage;
   console.error(`[Claude] in=${u.input_tokens} out=${u.output_tokens}`);
@@ -79,7 +96,7 @@ export async function callClaudeChat(params: ClaudeChatParams): Promise<ContentB
     createParams.tools = tools as MessageCreateParamsNonStreaming['tools'];
   }
 
-  const response = await client.messages.create(createParams);
+  const response = await tracked(() => client.messages.create(createParams));
 
   const u = response.usage;
   console.error(`[Claude/chat] in=${u.input_tokens} out=${u.output_tokens} cache_read=${u.cache_read_input_tokens ?? 0} cache_write=${u.cache_creation_input_tokens ?? 0}`);
@@ -113,7 +130,7 @@ export async function callClaudeWithFile(params: ClaudeFileCallParams): Promise<
   };
 
   if (isImage) {
-    const response = await client.messages.create({
+    const response = await tracked(() => client.messages.create({
       ...baseParams,
       messages: [{
         role: 'user',
@@ -122,7 +139,7 @@ export async function callClaudeWithFile(params: ClaudeFileCallParams): Promise<
           { type: 'text', text: params.textPrompt },
         ],
       }],
-    });
+    }));
     const u = response.usage;
     console.error(`[Claude/file] in=${u.input_tokens} out=${u.output_tokens}`);
     const block = response.content[0];
@@ -130,7 +147,7 @@ export async function callClaudeWithFile(params: ClaudeFileCallParams): Promise<
     return block.text;
   } else {
     // PDF requires beta
-    const response = await client.beta.messages.create({
+    const response = await tracked(() => client.beta.messages.create({
       ...baseParams,
       messages: [{
         role: 'user',
@@ -140,7 +157,7 @@ export async function callClaudeWithFile(params: ClaudeFileCallParams): Promise<
         ] satisfies ContentBlockParam[],
       }],
       betas: ['pdfs-2024-09-25'],
-    });
+    }));
     const u = response.usage;
     console.error(`[Claude/file] in=${u.input_tokens} out=${u.output_tokens}`);
     const block = response.content[0];

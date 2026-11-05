@@ -818,6 +818,14 @@ export const apiService = {
     return { data: json?.data || [] };
   },
 
+  // Trạng thái đèn của các việc chạy ngầm + dịch vụ (SYSTEM-MAP-01) — chỉ owner, xem routes/system.ts
+  async fetchSystemStatus(): Promise<{ now: string; lamps: any[]; counts: Record<string, number> }> {
+    const res = await fetch('/api/system/status', { headers: await getAuthHeaders() });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.error || `Không thể tải trạng thái hệ thống (${res.status})`);
+    return json.data;
+  },
+
   // Lấy một trang dữ liệu từ bất kỳ bảng nào (dùng cho lazy load / load thêm)
   async fetchTablePage(tableName: string, limit = 100, offset = 0) {
     const { data, error, count } = await supabase

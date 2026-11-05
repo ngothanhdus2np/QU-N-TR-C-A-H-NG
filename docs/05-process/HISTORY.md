@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-05
+- **Sơ đồ hệ thống giai đoạn 0 (SYSTEM-MAP-01, nhánh `feat/he-thong-so-do`, bản xem thử, chưa gộp `main`)**: Cài đặt thêm nhóm "Sơ đồ hệ thống" (chỉ chủ) gồm 5 trang (Bức tranh tổng thể, Một đơn hàng đi đâu, Việc máy chủ tự chạy, Khi có lỗi bạn được báo thế nào, Từ điển); ô "Tình trạng hiện tại" hiện ở đầu cả 5 trang, tự làm mới 10 giây. Sổ đăng ký tác vụ (`src/lib/taskRegistry.ts`: 7 việc chạy ngầm + 7 dịch vụ, quy tắc đèn ●/▲/✕/○, quy tắc nhắn Zalo). Sổ sự kiện `system_events` (migration 048, giữ 30 ngày): 7 việc chạy ngầm + Claude AI + Zalo + Email + Bot Shopee tự ghi kết quả, ghi kiểu "bắn rồi quên" (không chặn việc chính), che mật khẩu/token bằng `redact`. Lỗi liên tiếp 3 lần (hoặc lỗi nặng) → nhắn Zalo cho chủ, không nhắn lại trong 6 giờ. Route `GET /api/system/status` (owner-only).
+- Lưu ý: `sendZaloMessage` giờ GHI SỔ khi Zalo trả mã lỗi trong body HTTP 200 (mã hết hạn) nhưng vẫn không ném lỗi như trước. Chưa verify trên trình duyệt (phiên không có công cụ preview).
+- Files: supabase_migrations/048_system_events.sql, supabase_setup.sql, src/lib/taskRegistry.ts, services/systemEvents.ts, services/errorTracking.ts (export redact), services/zaloService.ts, services/emailService.ts, services/agents/claudeClient.ts, services/apiService.ts, routes/system.ts, routes/notifications.ts, server.ts, components/settings/SettingsCenter.tsx, components/settings/tabs/SystemMapTab.tsx, tests/unit/taskRegistry.test.ts, tests/unit/systemEvents.test.ts
+
 ### 2026-10-25
 - Thêm nút "Đọc tất cả" trung tâm thông báo: nhớ trạng thái đã đọc theo nhóm (localStorage), nhóm đã đọc mờ đi, badge chuông chỉ đếm nhóm chưa đọc, bấm "Đọc tất cả" xóa hết badge; nhóm có mục mới tự chuyển lại chưa đọc
 - Files: components/layout/NotificationBell.tsx

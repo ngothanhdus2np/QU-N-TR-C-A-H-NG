@@ -9,6 +9,7 @@ import {
   formatAlertZaloMessage,
 } from '../services/zaloService';
 import { checkAllAlerts, loadAlertConfig, saveAlertConfig } from '../services/agents/alertAgent';
+import { errMessage, recordTaskEvent } from '../services/systemEvents';
 
 // [FIX] Lỗi PostgrestError từ supabase.rpc()/query không phải instance Error chuẩn —
 // nhánh cũ chỉ bắt `instanceof Error` nên mất hết message thật, rơi về "Unknown error".
@@ -176,16 +177,21 @@ export async function runNotificationScheduler(supabase: SupabaseClient) {
     generateEODReport(supabase, today)
       .then(async () => {
         const report = await getEODReport(supabase, today);
-        if (!report) return;
+        if (!report) {
+          recordTaskEvent('eod-report', 'warn', 'Báo cáo đã tạo nhưng không đọc lại được để gửi');
+          return;
+        }
         if (isEmailConfigured()) {
           await sendEodEmail(report.date, report.summary);
         }
         if (isZaloConfigured()) {
           await sendZaloMessage(formatEodZaloMessage(report.date, report.summary));
         }
+        recordTaskEvent('eod-report', 'ok', `Đã gửi báo cáo ngày ${report.date}`, null, { work: true });
       })
       .catch(e => {
         console.error('[EOD Agent] Lỗi tạo/gửi báo cáo:', e);
+        recordTaskEvent('eod-report', 'error', errMessage(e), { error: errMessage(e) });
       });
   }
 
@@ -193,6 +199,7 @@ export async function runNotificationScheduler(supabase: SupabaseClient) {
     checkAllAlerts(supabase)
       .then(async alerts => {
         const criticalAlerts = alerts.filter(a => a.severity === 'critical');
+        recordTaskEvent('smart-alerts', 'ok', `Có ${criticalAlerts.length} cảnh báo nghiêm trọng`, null, { work: true });
         if (criticalAlerts.length === 0) return;
 
         const ALERT_NOTIFY_KEY = 'alert-last-notified';
@@ -231,6 +238,9 @@ export async function runNotificationScheduler(supabase: SupabaseClient) {
           ).catch(e => console.error('[Alert Email]', e.message));
         }
       })
-      .catch(e => console.error('[Alert Check]', e.message));
+      .catch(e => {
+        console.error('[Alert Check]', e.message);
+        recordTaskEvent('smart-alerts', 'error', errMessage(e), { error: errMessage(e) });
+      });
   }
 }

@@ -7,6 +7,16 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
+
+> Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.
+> - [ ] Deploy bản xem thử → xem 5 trang trên app thật, sửa chỗ lệch. Migration 048 tự áp dụng khi deploy (nhớ kiểm tra).
+> - [ ] Sau deploy: bấm "gửi thử Zalo" ở Cài đặt › Thông báo để chắc kênh cảnh báo còn sống (mã Zalo là mã cố định, không tự làm mới).
+> - [ ] Lúc mới deploy đèn Claude AI / Zalo / Email sẽ "chưa có dữ liệu" tới khi có lần dùng thật.
+> - [ ] **Giai đoạn 1** (bán hàng, tồn kho, doanh thu): đèn từng bước của đơn hàng. **Giai đoạn 2** (nhập hàng, KiotViet, Shopee). **Giai đoạn 3** (phần còn lại). Mỗi giai đoạn: đọc code → vẽ → user duyệt → mới code.
+> - [ ] Khoảng trống chưa lấp: iMac tắt/mất điện thì không ai báo (script canh sức khỏe chạy ngay trên iMac) → cần dịch vụ canh từ bên ngoài internet. Báo cáo 21:00 bị bỏ qua nếu iMac tắt đúng phút đó.
+> - [ ] Chờ user quyết: có thêm quy tắc vào `.claude/rules/workflow.md` ("thêm tác vụ chạy ngầm mới → phải đăng ký vào `src/lib/taskRegistry.ts`") hay không.
+
 ### [x] 🟡 SOFT-UI-01 — Phong cách Soft UI + Tổng quan mới + bố cục mới mặc định *(code xong 2026-10-20, đã gộp `main`; chờ user chạy DEPLOY-LEN-IMAC.command để lên app thật)*
 
 > Chi tiết: HISTORY.md 2026-10-20, FORMULAS.md §20. Việc còn lại sau khi lên app thật:
