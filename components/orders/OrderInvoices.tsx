@@ -62,7 +62,7 @@ function formatOrderDateTime(value: string) {
   });
 }
 
-export default function OrderInvoices({ orders, customers, storeName, storeAddress, storePhone, employees = [], onUpdateSurgical, onDeleteOrders: onDeleteOrdersProp, onEditInPOS, onReturnInPOS }: OrderInvoicesProps) {
+export default function OrderInvoices({ orders, customers, storeName, storeAddress, storePhone, employees = [], onDeleteOrders: onDeleteOrdersProp, onEditInPOS, onReturnInPOS }: OrderInvoicesProps) {
   // Quyền chi tiết của tài khoản: không có quyền xóa đơn thì ẩn nút xóa
   const canDeleteOrders = useCan('deleteOrders');
   const onDeleteOrders = canDeleteOrders ? onDeleteOrdersProp : undefined;
@@ -236,13 +236,6 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
     });
   };
 
-  const persistOrder = async (order: AppData['posOrders'][number]) => {
-    setPageOrders(prev => prev.map(item => (item.id === order.id ? order : item)));
-    if (onUpdateSurgical) {
-      await onUpdateSurgical([{ key: 'posOrders', item: order, isDelete: false }]);
-    }
-  };
-
   const exportOrders = (rows: AppData['posOrders'], fileName: string) => {
     const csvRows = [
       [
@@ -382,14 +375,36 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
     exportOrders([order], `hoa-don-${order.orderCode}-${todayStr}.csv`);
   };
 
+  // Nút "Hủy" nhanh đi cùng đường với nút Xóa đơn (onDeleteOrders → RPC delete_pos_order_tx):
+  // hoàn kho, đảo doanh thu/điểm/nợ khách, đặt đơn "đã hủy" và GIỮ lại dòng đơn. Trước đây nút này chỉ
+  // đổi chữ trạng thái nên kho và doanh thu vẫn như chưa hủy, và không kiểm tra quyền xóa đơn.
   const handleCancelInvoice = async (order: AppData['posOrders'][number]) => {
     if (order.status === 'cancelled') {
       alert('Hóa đơn này đã hủy.');
       return;
     }
-    if (!window.confirm(`Hủy hóa đơn ${order.orderCode}?`)) return;
+    if (order.isReturn) {
+      alert('Phiếu trả hàng được hủy ở mục Trả hàng.');
+      return;
+    }
+    if (!onDeleteOrders) {
+      alert('Tài khoản của bạn không có quyền hủy hóa đơn.');
+      return;
+    }
+    if (
+      !window.confirm(
+        `Hủy hóa đơn ${order.orderCode}?\n\nSẽ hoàn lại tồn kho, trừ khỏi doanh thu ngày bán và đảo điểm, nợ của khách. Hóa đơn vẫn được giữ lại với trạng thái "đã hủy".`
+      )
+    ) {
+      return;
+    }
     try {
-      await persistOrder({ ...order, status: 'cancelled' });
+      const { failures } = await onDeleteOrders([order.id]);
+      if (failures.length > 0) {
+        alert(`Hủy hóa đơn thất bại: ${failures[0].error}`);
+        return;
+      }
+      setPageOrders(prev => prev.map(item => (item.id === order.id ? { ...item, status: 'cancelled' } : item)));
     } catch (err) {
       console.error('[OrderInvoices] handleCancelInvoice failed', err);
       alert('Hủy hóa đơn thất bại. Vui lòng thử lại.');
@@ -626,6 +641,7 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
 
             <div className="flex items-center justify-between border-t border-slate-200 px-5 py-3">
               <div className="flex items-center gap-5">
+                {onDeleteOrders && !order.isReturn && (
                 <button
                   onClick={() => handleCancelInvoice(order)}
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-rose-600"
@@ -633,6 +649,7 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
                   <Trash2 className="h-4 w-4" />
                   Hủy
                 </button>
+                )}
                 <button
                   onClick={() => handleCopyInvoice(order)}
                   className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-slate-900"
