@@ -10,6 +10,7 @@ import {
   AppDataSurgicalUpdate,
 } from '../types';
 import { auditService } from './auditService';
+import { reportClientError } from './clientErrorReport';
 import { getCurrentStaffId } from '../components/shared/staff';
 import { buildPosSalesRecordUpsertsForDate } from '../src/lib/posSalesAttribution';
 import { getReturnedQuantitiesForOrder } from '../src/lib/returnGuards';
@@ -369,6 +370,7 @@ export async function processPlaceOrder({
       await updateSurgical([{ key: 'posCustomers', item: updatedCustomer }]);
     } catch (customerErr) {
       console.error('[processPlaceOrder] Cập nhật khách hàng thất bại (non-critical):', customerErr);
+      reportClientError('pos-customer-points', customerErr);
     }
   }
 
@@ -650,6 +652,7 @@ export async function deletePosOrder({
     }
   } catch (e) {
     console.error('[deletePosOrder] Đảo thống kê khách hàng thất bại (non-critical):', e);
+    reportClientError('pos-customer-points', e);
   }
 
   // Audit log: RPC đã tự ghi (best-effort) bên trong transaction — không ghi trùng ở client.
@@ -783,6 +786,7 @@ export async function processCancelReturn({
     }
   } catch (e) {
     console.error('[processCancelReturn] Khôi phục khách hàng thất bại (non-critical):', e);
+    reportClientError('pos-customer-points', e);
   }
 
   // 5) (best-effort) tính lại doanh số NV ngày phiếu — không nằm trong RPC, vẫn qua mạng thật
@@ -899,6 +903,7 @@ export async function processCancelLegacyReturnTransaction({
     }
   } catch (e) {
     console.error('[processCancelLegacyReturnTransaction] Khôi phục khách hàng thất bại (non-critical):', e);
+    reportClientError('pos-customer-points', e);
   }
 
   // Bước 5: audit log

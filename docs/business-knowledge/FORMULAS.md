@@ -1580,3 +1580,17 @@ Cùng số, cùng dòng phụ với trang gốc (các trang con giữ nguyên ô
 | Tiền nằm trong hàng | Tồn kho | Không | `buildInventorySnapshot().stockCost` |
 | Size trên kệ | Tồn kho | Không | `buildInventorySnapshot().size` |
 | Nhân viên bán được | Nhân viên | Có | `computeStaffSales` (Σ doanh số NV; % trên doanh thu cửa hàng khi số bán phủ hết kỳ) |
+
+## 25. KIỂM TRA SỐ LIỆU HẰNG ĐÊM (CHỈ ĐỌC) — thêm 2026-11-05 (chế độ xem thử, chờ duyệt)
+
+Mục đích: tìm số liệu lệch giữa đơn hàng, doanh thu ngày, tồn kho. KHÔNG sửa dữ liệu. Chạy ~02:00 giờ VN và khi chủ bấm "Chạy kiểm tra ngay". Cửa sổ: 45 ngày gần nhất, đọc tối đa 2000 đơn.
+**Source**: `services/dataChecks.ts` (các hàm `check*`), `services/dataCheckJob.ts` (truy vấn).
+**Trạng thái**: mọi phép đang ở chế độ xem thử (`ALERT_CHECK_IDS` trống) → chỉ ghi sổ + hiện trên trang, KHÔNG làm đèn vàng/Zalo. Chủ xem kết quả thật rồi mới thêm mã vào `ALERT_CHECK_IDS`.
+
+- **C1 Doanh thu ngày**: với mỗi ngày (giờ VN) trong cửa sổ, trừ ngày đầu: Σ `total_amount` của đơn KHÔNG phải phiếu trả và KHÔNG `cancelled` ≈ `revenue_records.total_gross_revenue` của ngày đó. Dung sai = max(1.000đ, 0,5% tổng đơn). [Ước đoán] chưa đối chiếu với dữ liệu thật (đơn nhập từ kênh khác có thể không đi qua `revenue_records`).
+- **C2 Tồn âm**: `pos_products.stock < 0`. Lưu ý bán lố tồn có chủ đích (`allowSellOutOfStock`) cũng sẽ hiện ở đây.
+- **C3 Tổng đơn**: Σ `items[].total` (hoặc `price × quantity` nếu thiếu `total`) ≈ `total_amount`, lệch quá 1đ. Bỏ phiếu trả và đơn hủy. [Ước đoán] chưa rõ `total_amount` đã trừ giảm giá dòng hay chưa.
+- **C4 Phiếu trả thiếu phiếu kho**: phiếu trả (`is_return`, chưa hủy) không có `inventory_transactions.reference_id` tương ứng.
+- **C5 Đơn hủy mà kho vẫn trừ**: đơn `cancelled` mà còn `inventory_transactions` cùng `reference_id` chưa `cancelled` (status NULL tính là còn hiệu lực). Nguyên nhân dự kiến: nút "Hủy" nhanh trong danh sách hóa đơn chỉ đổi trạng thái, không hoàn kho.
+- Nguồn dữ liệu: bảng `pos_orders`, `revenue_records`, `pos_products`, `inventory_transactions` (qua máy chủ, service role).
+

@@ -21,8 +21,8 @@ const ev = (status: SystemEventRow['status'], minutesAgo: number, message: strin
 const def = (id: string) => TASKS.find(t => t.id === id)!;
 
 describe('taskRegistry — sổ đăng ký', () => {
-  it('có đủ 7 việc chạy ngầm và mã không trùng', () => {
-    expect(TASKS.filter(t => t.kind === 'job')).toHaveLength(7);
+  it('có đủ 8 việc chạy ngầm (7 việc + kiểm tra số liệu) và mã không trùng', () => {
+    expect(TASKS.filter(t => t.kind === 'job')).toHaveLength(8);
     expect(new Set(TASKS.map(t => t.id)).size).toBe(TASKS.length);
   });
   it('mỗi việc đang theo dõi có đủ câu mô tả cho người không biết code', () => {

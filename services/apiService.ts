@@ -826,6 +826,14 @@ export const apiService = {
     return json.data;
   },
 
+  // Chạy kiểm tra số liệu ngay (chỉ đọc, chỉ owner) — routes/system.ts
+  async runDataCheck(): Promise<{ findings: any[]; scannedOrders: number; truncated: boolean }> {
+    const res = await fetch('/api/system/data-check', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await getAuthHeaders()) }, body: '{}' });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json?.error || `Không chạy được kiểm tra số liệu (${res.status})`);
+    return json.data;
+  },
+
   // Lấy một trang dữ liệu từ bất kỳ bảng nào (dùng cho lazy load / load thêm)
   async fetchTablePage(tableName: string, limit = 100, offset = 0) {
     const { data, error, count } = await supabase

@@ -56,6 +56,8 @@ import { createSalesFiguresRouter, supabaseSource } from './routes/salesFigures'
 import { runSalesDayJob } from './routes/salesDaySummary';
 import { createSystemRouter } from './routes/system';
 import { initSystemEvents, recordTaskEvent, runTracked } from './services/systemEvents';
+import { runDataChecks } from './services/dataCheckJob';
+import { dueDataCheckKey, summarizeDataChecks } from './services/dataChecks';
 import {
   botServiceStatus,
   summarizeAdsSpend,
@@ -777,6 +779,16 @@ async function startServer() {
         .catch(e => console.error('[Doanh thu ngày] Lỗi tính bảng tổng:', e));
     setTimeout(runSalesDay, 90_000);
     setInterval(runSalesDay, INVENTORY_SUMMARY_INTERVAL);
+
+    // Kiểm tra số liệu hằng đêm (~02:00 giờ VN, CHỈ ĐỌC). Cứ 10 phút xem tới giờ chưa; mỗi ngày chạy một lần.
+    let lastDataCheckKey: string | null = null;
+    setInterval(() => {
+      const key = dueDataCheckKey(new Date(), lastDataCheckKey);
+      if (!key) return;
+      lastDataCheckKey = key;
+      runTracked('data-check', () => runDataChecks(supabase), summarizeDataChecks)
+        .catch(e => console.error('[Kiểm tra số liệu] Lỗi:', e));
+    }, 10 * 60 * 1000);
 
     const ADS_SPEND_SYNC_INTERVAL = 30 * 60 * 1000; // 30 phút
     setInterval(() => {

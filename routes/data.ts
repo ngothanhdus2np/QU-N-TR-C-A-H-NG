@@ -1,5 +1,6 @@
 import { Router, RequestHandler, Request } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
+import { recordTaskEvent, errMessage } from '../services/systemEvents';
 import { buildCostHistoryBySku, findHistoricalCostBySku } from '../src/lib/costHistoryLookup';
 
 type Actor = { id: string; name: string; role: string };
@@ -76,6 +77,14 @@ const CONFIG_KEYS = new Set([
 // (kể cả lỗi nghiệp vụ như "không đủ tồn kho") đều rơi về "Unknown error", mất hết message
 // thật. Áp dụng cùng pattern đã có sẵn ở routes/import.ts.
 import { getErrorMessage } from './errorMessage';
+
+// Lỗi do người dùng (hết hàng, giỏ trống, gửi trùng) KHÔNG phải sự cố hệ thống → chỉ vàng, không đỏ/Zalo.
+const USER_CAUSED = /STOCK_WOULD_BE_NEGATIVE|EMPTY_CART|ORDER_ALREADY_EXISTS/;
+const recordPosResult = (taskId: 'pos-place-order' | 'pos-void', error: unknown, what: string) => {
+  if (!error) { recordTaskEvent(taskId, 'ok', null, undefined, { work: true }); return; }
+  const msg = errMessage(error);
+  recordTaskEvent(taskId, USER_CAUSED.test(msg) ? 'warn' : 'error', `${what}: ${msg}`, { what });
+};
 
 const writeErrorResponse = (
   res: Parameters<RequestHandler>[1],
@@ -965,8 +974,10 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         p_actor_name: actor?.name ?? null,
       });
       if (error) throw error;
+      recordPosResult('pos-void', null, 'Xóa đơn');
       res.json({ ok: true });
     } catch (error: unknown) {
+      recordPosResult('pos-void', error, 'Xóa đơn');
       console.error(`[DataRoute] delete pos order tx failed [${orderId}]:`, error);
       writeErrorResponse(res, 'Không thể xóa đơn hàng', error);
     }
@@ -986,8 +997,10 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         p_actor_name: actor?.name ?? null,
       });
       if (error) throw error;
+      recordPosResult('pos-void', null, 'Hủy phiếu trả');
       res.json({ ok: true });
     } catch (error: unknown) {
+      recordPosResult('pos-void', error, 'Hủy phiếu trả');
       console.error(`[DataRoute] cancel pos return tx failed [${returnOrderId}]:`, error);
       writeErrorResponse(res, 'Không thể hủy phiếu trả hàng', error);
     }
@@ -1016,8 +1029,10 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         p_actor_name: actor?.name ?? null,
       });
       if (error) throw error;
+      recordPosResult('pos-void', null, 'Sửa đơn');
       res.json({ ok: true });
     } catch (error: unknown) {
+      recordPosResult('pos-void', error, 'Sửa đơn');
       console.error(`[DataRoute] edit pos order tx failed [${orderId}]:`, error);
       writeErrorResponse(res, 'Không thể sửa đơn hàng', error);
     }
@@ -1044,8 +1059,10 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         p_actor_name: actor?.name ?? null,
       });
       if (error) throw error;
+      recordPosResult('pos-place-order', null, 'Ghi đơn');
       res.json({ ok: true });
     } catch (error: unknown) {
+      recordPosResult('pos-place-order', error, 'Ghi đơn');
       console.error(`[DataRoute] place pos order tx failed [${order.id}]:`, error);
       writeErrorResponse(res, 'Không thể tạo đơn hàng', error);
     }

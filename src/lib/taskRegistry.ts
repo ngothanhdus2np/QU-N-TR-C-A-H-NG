@@ -133,6 +133,18 @@ export const TASKS: TaskDef[] = [
     tracked: true,
   },
 
+  {
+    id: 'data-check',
+    kind: 'job',
+    title: 'Kiểm tra số liệu hằng đêm',
+    schedule: 'Hằng ngày khoảng 02:00',
+    description: 'Đối chiếu đơn hàng, doanh thu ngày và tồn kho để tìm số liệu lệch. Chỉ đọc, không sửa gì.',
+    impact: 'Số liệu lệch (đơn đã hủy mà kho vẫn bị trừ, doanh thu không khớp đơn…) có thể chưa được phát hiện.',
+    advice: 'Vào Sơ đồ hệ thống › Bán hàng, bấm "Chạy kiểm tra ngay". Nếu vẫn lỗi, gửi chi tiết cho người kỹ thuật.',
+    staleAfterMin: 27 * 60,
+    tracked: true,
+  },
+
   // ───── Dịch vụ / thành phần ─────
   {
     id: 'svc-server',
@@ -198,6 +210,36 @@ export const TASKS: TaskDef[] = [
     tracked: true,
     combine: ['svc-zalo', 'svc-email'],
     alertable: false,
+  },
+  {
+    id: 'pos-place-order',
+    kind: 'service',
+    title: 'Ghi đơn bán hàng',
+    schedule: 'Mỗi lần nhân viên bấm Thanh toán',
+    description: 'iMac tạo đơn, trừ kho, cộng doanh thu trong một lượt.',
+    impact: 'Đơn bán không được ghi; nhân viên thấy báo lỗi và phải bấm lại.',
+    advice: 'Kiểm tra đèn "Kho sổ sách". Nếu lỗi lặp lại, gửi chi tiết cho người kỹ thuật.',
+    tracked: true,
+  },
+  {
+    id: 'pos-void',
+    kind: 'service',
+    title: 'Xóa / sửa / hủy phiếu trả',
+    schedule: 'Mỗi lần có người xóa đơn, sửa đơn, hủy phiếu trả',
+    description: 'iMac hoàn kho, đảo doanh thu và cập nhật đơn trong một lượt.',
+    impact: 'Thao tác không được thực hiện; số liệu giữ nguyên như cũ.',
+    advice: 'Thử lại sau ít phút. Nếu lỗi lặp lại, gửi chi tiết cho người kỹ thuật.',
+    tracked: true,
+  },
+  {
+    id: 'pos-customer-points',
+    kind: 'service',
+    title: 'Cộng điểm cho khách',
+    schedule: 'Sau mỗi đơn có khách',
+    description: 'Máy bán hàng tự cộng điểm và chi tiêu cho khách sau khi đơn đã lưu.',
+    impact: 'Đơn đã lưu đúng nhưng điểm hoặc tổng chi tiêu của khách có thể thiếu.',
+    advice: 'Mở khách đó, kiểm tra điểm và cộng bù nếu cần. Nếu lặp lại, gửi chi tiết cho người kỹ thuật.',
+    tracked: true,
   },
   {
     id: 'svc-r2',

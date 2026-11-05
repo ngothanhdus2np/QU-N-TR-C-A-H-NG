@@ -1,6 +1,6 @@
 /**
- * Cài đặt › Sơ đồ hệ thống (SYSTEM-MAP-01) — 5 trang, chỉ chủ cửa hàng.
- * Ô "Tình trạng hiện tại" hiện ở đầu CẢ 5 trang. Đèn lấy từ /api/system/status (làm mới mỗi 10 giây).
+ * Cài đặt › Sơ đồ hệ thống (SYSTEM-MAP-01) — 6 trang, chỉ chủ cửa hàng.
+ * Ô "Tình trạng hiện tại" hiện ở đầu CẢ 6 trang. Đèn lấy từ /api/system/status (làm mới mỗi 10 giây).
  * Nội dung chữ viết cho người không biết lập trình; tên kỹ thuật nằm ở trang Từ điển.
  */
 import React, { useEffect, useId, useMemo, useState } from 'react';
@@ -13,7 +13,7 @@ import {
   type LampState,
 } from '../../../src/lib/taskRegistry';
 
-export type SystemMapPage = 'overview' | 'order' | 'jobs' | 'errors' | 'dictionary';
+export type SystemMapPage = 'overview' | 'order' | 'sales' | 'jobs' | 'errors' | 'dictionary';
 
 // ───────────────────────── Dữ liệu trạng thái ─────────────────────────
 
@@ -509,6 +509,102 @@ const JobsPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
   );
 };
 
+// ───────────────────────── Trang: Bán hàng và kiểm tra số liệu (giai đoạn 1) ─────────────────────────
+
+interface CheckFinding { id: string; title: string; count: number; samples: string[]; certainty: string; alert: boolean }
+interface CheckResult { findings: CheckFinding[]; scannedOrders: number; truncated: boolean }
+
+const SALES_STEPS: { id: string; note: string }[] = [
+  { id: 'pos-place-order', note: 'Nhân viên bấm Thanh toán → iMac ghi đơn, trừ kho, cộng doanh thu trong một lượt.' },
+  { id: 'pos-void', note: 'Xóa đơn, sửa đơn, hủy phiếu trả: hoàn kho và đảo doanh thu trong một lượt.' },
+  { id: 'pos-customer-points', note: 'Máy bán hàng cộng điểm cho khách sau khi đơn đã lưu. Lỗi ở đây trước đây không ai biết.' },
+  { id: 'data-check', note: 'Mỗi đêm đối chiếu đơn, doanh thu ngày và tồn kho. Chỉ đọc, không sửa gì.' },
+];
+
+const SalesPage: React.FC<{ lampById: Map<string, Lamp> }> = ({ lampById }) => {
+  const [running, setRunning] = useState(false);
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  const run = async () => {
+    setRunning(true);
+    setErr(null);
+    try {
+      setResult(await apiService.runDataCheck());
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Không chạy được kiểm tra');
+    } finally {
+      setRunning(false);
+    }
+  };
+
+  return (
+    <Card>
+      <p className="m-0 text-slate-600">
+        Các bước của việc bán hàng và hủy/trả, mỗi bước một đèn. Đèn xanh chỉ nghĩa là bước đó chạy không báo lỗi, chưa chắc số liệu đã đúng. Muốn biết số có lệch không, bấm "Chạy kiểm tra ngay".
+      </p>
+      <div className="flex flex-col gap-3">
+        {SALES_STEPS.map(step => {
+          const def = getTaskDef(step.id);
+          const lamp = lampById.get(step.id);
+          const tone = toneFor(TONES.gray, lamp);
+          const ui = LAMP_UI[lamp?.state ?? 'nodata'];
+          return (
+            <div key={step.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl p-4" style={{ background: tone.bg, border: `1px solid ${tone.border}`, color: tone.text }}>
+              <div className="min-w-[240px] flex-1">
+                <div className="font-bold">{def?.title}</div>
+                <div className="text-xs" style={{ color: tone.sub }}>{step.note}</div>
+              </div>
+              <div className="text-xs font-semibold" style={{ color: ui.color }}>{ui.glyph} {ui.label}{lamp && lamp.state !== 'ok' && lamp.state !== 'nodata' ? `: ${lamp.summary}` : ''}</div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="font-bold text-slate-800">Kiểm tra số liệu</div>
+            <div className="text-xs text-slate-500">Đang ở chế độ xem thử: kết quả chỉ hiện ở đây, chưa làm đèn vàng hay nhắn Zalo cho tới khi bạn duyệt.</div>
+          </div>
+          <button
+            type="button"
+            onClick={run}
+            disabled={running}
+            className="h-9 rounded-lg bg-slate-800 px-4 text-sm font-bold text-white disabled:opacity-50"
+          >
+            {running ? 'Đang kiểm tra…' : 'Chạy kiểm tra ngay'}
+          </button>
+        </div>
+        {err && <div className="text-sm text-red-700">{err}</div>}
+        {result && (
+          <div className="flex flex-col gap-2">
+            <div className="text-xs text-slate-600">
+              Đã đọc {result.scannedOrders} đơn gần đây{result.truncated ? ' (chạm giới hạn 2000 đơn: kết quả chỉ phủ phần mới nhất)' : ''}.
+            </div>
+            {result.findings.map(f => (
+              <div key={f.id} className="rounded-lg border bg-white p-3 text-sm" style={{ borderColor: f.count > 0 ? '#D97706' : '#e2e8f0' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <b>{f.id} · {f.title}</b>
+                  <span className="text-xs font-semibold" style={{ color: f.count > 0 ? '#92400E' : '#166534' }}>
+                    {f.count > 0 ? `${f.count} mục cần xem` : 'Chưa thấy lệch'} · công thức: {f.certainty}
+                  </span>
+                </div>
+                {f.samples.length > 0 && (
+                  <ul className="m-0 mt-2 list-disc pl-5 text-xs text-slate-600">
+                    {f.samples.map((x, i) => <li key={i}>{x}</li>)}
+                  </ul>
+                )}
+              </div>
+            ))}
+            <div className="text-xs text-slate-500">Mục nào ghi "ước đoán" có thể báo nhầm vì công thức chưa được đối chiếu với dữ liệu thật. Hãy xem ví dụ rồi cho biết số nào đúng, số nào sai.</div>
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+};
+
 // ───────────────────────── Trang 4: Khi có lỗi, bạn được báo thế nào ─────────────────────────
 
 const ErrorsPage: React.FC = () => {
@@ -588,6 +684,7 @@ const SystemMapTab: React.FC<{ page: SystemMapPage }> = ({ page }) => {
       <StatusBanner status={status} error={error} />
       {page === 'overview' && <OverviewPage lampById={lampById} />}
       {page === 'order' && <OrderPage />}
+      {page === 'sales' && <SalesPage lampById={lampById} />}
       {page === 'jobs' && <JobsPage lampById={lampById} />}
       {page === 'errors' && <ErrorsPage />}
       {page === 'dictionary' && <DictionaryPage />}
