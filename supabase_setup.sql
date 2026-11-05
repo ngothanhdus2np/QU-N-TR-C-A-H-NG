@@ -2652,3 +2652,20 @@ ALTER TABLE public.sales_day_summary ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "sales_day_summary_read" ON public.sales_day_summary;
 CREATE POLICY "sales_day_summary_read" ON public.sales_day_summary FOR SELECT TO authenticated USING (true);
 REVOKE ALL ON public.sales_day_summary FROM anon;
+
+-- === 048_system_events.sql (SYSTEM-MAP-01) ===
+CREATE TABLE IF NOT EXISTS public.system_events (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id TEXT NOT NULL,                       -- mã việc/dịch vụ, vd 'inventory-summary', 'svc-zalo'
+  status TEXT NOT NULL CHECK (status IN ('ok', 'warn', 'error')),
+  message TEXT,                                -- câu ngắn, đã cắt tối đa 500 ký tự
+  detail JSONB,                                -- chi tiết kỹ thuật đã che mật khẩu/token
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_system_events_task_created ON public.system_events (task_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_system_events_created ON public.system_events (created_at DESC);
+
+ALTER TABLE public.system_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.system_events FROM anon;
+REVOKE ALL ON public.system_events FROM authenticated;

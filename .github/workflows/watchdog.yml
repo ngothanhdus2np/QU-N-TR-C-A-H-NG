@@ -1,0 +1,56 @@
+name: Canh app từ bên ngoài
+
+# Canh CFO Brain từ máy chủ của GitHub (KHÔNG phải iMac) — bắt được cả trường hợp iMac tắt / mất điện / mất mạng,
+# là lúc script canh sức khỏe và cảnh báo Zalo của app đều im vì cùng nằm trên iMac.
+#
+# Cách hoạt động: 15 phút gọi /health một lần (thử 3 lần cách nhau 20 giây để tránh báo nhầm do rớt mạng thoáng qua).
+# Không phản hồi 200 → workflow BÁO LỖI → GitHub gửi email cho bạn (và tab Actions hiện dấu đỏ).
+# Nếu đã khai báo 2 secrets ZALO_OA_ACCESS_TOKEN + ZALO_FOLLOWER_ID trong repo → nhắn thêm Zalo.
+#
+# LƯU Ý: GitHub chỉ chạy lịch (cron) cho workflow nằm ở nhánh mặc định (main) → file này chỉ có tác dụng SAU KHI gộp vào main.
+# GitHub có thể trễ vài phút với lịch cron, và tạm dừng workflow lịch nếu repo công khai không có hoạt động 60 ngày.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Gọi /health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEALTH_URL: ${{ vars.CFOBRAIN_HEALTH_URL || 'https://app.phucsang.com.vn/health' }}
+      ZALO_OA_ACCESS_TOKEN: ${{ secrets.ZALO_OA_ACCESS_TOKEN }}
+      ZALO_FOLLOWER_ID: ${{ secrets.ZALO_FOLLOWER_ID }}
+    steps:
+      - name: Kiểm tra app còn sống
+        id: probe
+        run: |
+          code="000"
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -m 15 "$HEALTH_URL" || echo "000")
+            echo "Lần $attempt: HTTP $code"
+            if [ "$code" = "200" ]; then
+              echo "App khỏe."
+              exit 0
+            fi
+            [ "$attempt" -lt 3 ] && sleep 20
+          done
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "::error title=CFO Brain không phản hồi::$HEALTH_URL trả HTTP $code sau 3 lần thử"
+          exit 1
+
+      - name: Nhắn Zalo (nếu đã khai báo secrets)
+        if: failure() && env.ZALO_OA_ACCESS_TOKEN != '' && env.ZALO_FOLLOWER_ID != ''
+        run: |
+          code="${{ steps.probe.outputs.code }}"
+          msg="🚨 CFO Brain KHÔNG phản hồi từ bên ngoài (HTTP ${code:-000}). iMac có thể đã tắt, mất điện hoặc mất mạng — kiểm tra ngay."
+          payload=$(jq -n --arg uid "$ZALO_FOLLOWER_ID" --arg text "$msg" '{recipient:{user_id:$uid},message:{text:$text}}')
+          curl -s -m 15 -X POST "https://openapi.zalo.me/v2.0/oa/message" \
+            -H "access_token: $ZALO_OA_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$payload" || true

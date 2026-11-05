@@ -19,7 +19,7 @@ interface ErrorContext {
 // trường này trong body (audit 2026-07-10 mục J: errorHandler log cả req.body thô).
 const SENSITIVE_KEYS = /password|token|secret|apikey|api_key|access_token|refresh_token|authorization|jwt|service_role/i;
 
-function redact(value: unknown, depth = 0): unknown {
+export function redact(value: unknown, depth = 0): unknown {
   if (depth > 5 || value == null) return value;
   if (Array.isArray(value)) return value.map(v => redact(v, depth + 1));
   if (typeof value === 'object') {

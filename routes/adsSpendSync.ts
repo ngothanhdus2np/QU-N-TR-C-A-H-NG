@@ -8,6 +8,9 @@ const SHOP_BOTS = [
   { port: 3002, platform: 'Shopee 2' },
 ];
 
+/** Số bot Shopee — để sổ sự kiện biết "tất cả bot cùng im" (lỗi) khác "một bot im" (cần chú ý). */
+export const SHOP_BOT_COUNT = SHOP_BOTS.length;
+
 // Đơn "hiệu quả" = đã giao hoặc đang giao — khớp đúng tiêu chí đã chốt trong
 // components/revenue/useShopeeInventoryOut.ts (isEffectiveOrder). Trước đây dùng
 // shopee_ads_fee > 0 nhưng field đó đồng bộ trễ vài ngày do Shopee quyết toán chậm,

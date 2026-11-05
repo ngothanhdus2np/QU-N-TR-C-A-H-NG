@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { errMessage, recordTaskEvent } from './systemEvents';
 
 const ZALO_API_URL = 'https://openapi.zalo.me/v2.0/oa/message';
 
@@ -23,19 +24,32 @@ export async function sendZaloMessage(text: string): Promise<void> {
   
   const config = getZaloConfig();
 
-  await axios.post(
-    ZALO_API_URL,
-    {
-      recipient: { user_id: config.userId },
-      message: { text },
-    },
-    {
-      headers: {
-        'access_token': config.token,
-        'Content-Type': 'application/json',
+  try {
+    const res = await axios.post(
+      ZALO_API_URL,
+      {
+        recipient: { user_id: config.userId },
+        message: { text },
       },
+      {
+        headers: {
+          'access_token': config.token,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+    // Zalo thường trả HTTP 200 kèm { error: <số khác 0>, message } khi mã hết hạn / sai người nhận.
+    // Chỉ GHI SỔ để đèn trên Sơ đồ hệ thống đổi màu — không ném lỗi, giữ nguyên hành vi cũ của nơi gọi.
+    const body = res?.data as { error?: unknown; message?: unknown } | undefined;
+    if (body && typeof body.error === 'number' && body.error !== 0) {
+      recordTaskEvent('svc-zalo', 'error', `Zalo từ chối (mã ${body.error}): ${String(body.message ?? '')}`, { error: body.error, message: body.message });
+    } else {
+      recordTaskEvent('svc-zalo', 'ok');
     }
-  );
+  } catch (e) {
+    recordTaskEvent('svc-zalo', 'error', errMessage(e));
+    throw e;
+  }
 }
 
 export function formatEodZaloMessage(date: string, summary: string): string {

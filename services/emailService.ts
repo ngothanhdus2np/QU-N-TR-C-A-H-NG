@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { errMessage, recordTaskEvent } from './systemEvents';
 
 interface EmailConfig {
   user: string;
@@ -61,13 +62,19 @@ export async function sendEodEmail(date: string, summary: string): Promise<void>
 </body>
 </html>`;
 
-  await transporter.sendMail({
-    from: `"CFO Brain" <${config.user}>`,
-    to: config.to,
-    subject,
-    html,
-    text: `Báo cáo cuối ngày ${date}\n\n${summary}`,
-  });
+  try {
+    await transporter.sendMail({
+      from: `"CFO Brain" <${config.user}>`,
+      to: config.to,
+      subject,
+      html,
+      text: `Báo cáo cuối ngày ${date}\n\n${summary}`,
+    });
+    recordTaskEvent('svc-email', 'ok');
+  } catch (e) {
+    recordTaskEvent('svc-email', 'error', errMessage(e));
+    throw e;
+  }
 }
 
 export function isEmailConfigured(): boolean {

@@ -194,16 +194,19 @@ export function createFacebookRouter({ supabase, requireAuth, configDir }: Faceb
     }
   }
 
-  async function runAutoPostScheduler() {
+  // Kết quả một nhịp: để sổ sự kiện (SYSTEM-MAP-01) biết bài đăng có THẬT SỰ thành công không —
+  // trước đây lỗi đăng bài chỉ nằm trong nhật ký đăng bài và hàm vẫn "chạy xong bình thường".
+  async function runAutoPostScheduler(): Promise<{ posted: number; failed: number; errors: string[]; systemError?: string }> {
+    const result = { posted: 0, failed: 0, errors: [] as string[], systemError: undefined as string | undefined };
     if (
       !autoPostConfig.enabled ||
       !autoPostConfig.selectedPageId ||
       !autoPostConfig.selectedPageAccessToken
     ) {
-      return;
+      return result;
     }
     const locked = await acquireSchedulerLock('scheduler-fb-lock', 90);
-    if (!locked) return;
+    if (!locked) return result;
 
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
@@ -216,7 +219,7 @@ export function createFacebookRouter({ supabase, requireAuth, configDir }: Faceb
         .eq('user_id', 'phuc-sang-marketing')
         .single();
 
-      if (error || !data) return;
+      if (error || !data) return result;
 
       const schedule = data.schedule || [];
       let updated = false;
@@ -244,6 +247,7 @@ export function createFacebookRouter({ supabase, requireAuth, configDir }: Faceb
               item.status = 'posted';
               item.fbPostId = fbResponse.data.id;
               updated = true;
+              result.posted++;
               addAutoPostLog(`Tự động đăng thành công: ${item.topic}`, 'success');
             }
           } catch (fbError: unknown) {
@@ -252,6 +256,8 @@ export function createFacebookRouter({ supabase, requireAuth, configDir }: Faceb
             item.status = 'error';
             item.errorLog = errMsg;
             updated = true;
+            result.failed++;
+            result.errors.push(errMsg);
             addAutoPostLog(`Lỗi tự động đăng "${item.topic}": ${errMsg}`, 'error');
           }
         }
@@ -266,7 +272,9 @@ export function createFacebookRouter({ supabase, requireAuth, configDir }: Faceb
       }
     } catch (e) {
       console.error('[Scheduler] Lỗi hệ thống:', e);
+      result.systemError = e instanceof Error ? e.message : String(e);
     }
+    return result;
   }
 
   router.get('/api/fb/config', (_req, res) => {

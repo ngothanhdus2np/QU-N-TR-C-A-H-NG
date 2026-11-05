@@ -49,12 +49,23 @@ import { createAdminStoreRouter } from './routes/adminStore';
 import { createBrandAssetsRouter } from './routes/brandAssets';
 import { createShopeeProductsCrudRouter } from './routes/shopeeProductsCrud';
 import { createShopeeSyncRouter } from './routes/shopeeSync';
-import { createInventoryOutSyncRouter, runInventoryOutSync } from './routes/inventoryOutSync';
-import { createInventoryRouter, runInventorySummaryJob } from './routes/inventorySummary';
+import { createInventoryOutSyncRouter, runInventoryOutSync, SHOP_BOT_COUNT as OUT_SYNC_BOT_COUNT } from './routes/inventoryOutSync';
+import { createInventoryRouter, runInventorySummaryJob, consumeSummaryWarnings } from './routes/inventorySummary';
 import { createOverviewRouter } from './routes/overviewSummary';
 import { createSalesFiguresRouter, supabaseSource } from './routes/salesFigures';
 import { runSalesDayJob } from './routes/salesDaySummary';
-import { createAdsSpendSyncRouter, runAdsSpendSync } from './routes/adsSpendSync';
+import { createSystemRouter } from './routes/system';
+import { initSystemEvents, recordTaskEvent, runTracked } from './services/systemEvents';
+import {
+  botServiceStatus,
+  summarizeAdsSpend,
+  summarizeFbAutopost,
+  summarizeInventorySummary,
+  summarizeOutSync,
+  summarizeSalesDay,
+} from './services/jobSummaries';
+import { isZaloConfigured, sendZaloMessage } from './services/zaloService';
+import { createAdsSpendSyncRouter, runAdsSpendSync, SHOP_BOT_COUNT as ADS_SYNC_BOT_COUNT } from './routes/adsSpendSync';
 import { createPosMobileRouter } from './routes/posMobile';
 import { errorHandler } from './services/errorTracking';
 
@@ -612,6 +623,7 @@ async function startServer() {
     app.use(createChannelManagementRouter(supabase, requireAuth));
     app.use(createDataRouter(supabase, requireAuth));
     app.use(createNotificationsRouter(supabase, requireAuth));
+    app.use(createSystemRouter(supabase, requireAuth));
     app.use(createImportRouter(supabase, requireAuth));
     app.use(createFactoryResetRouter(supabase, requireAuth));
     app.use(createBrandAssetsRouter(supabase, requireAuth));
@@ -706,8 +718,14 @@ async function startServer() {
 
     await facebookRoutes.loadAutoPostConfig();
 
+    // Sổ sự kiện hệ thống (SYSTEM-MAP-01): đèn trạng thái trên Cài đặt › Sơ đồ hệ thống + nhắn Zalo khi lỗi liên tiếp.
+    // Ghi sổ luôn "bắn rồi quên", không bao giờ chặn hay làm hỏng việc chính.
+    initSystemEvents(supabase, async text => {
+      if (isZaloConfigured()) await sendZaloMessage(text);
+    });
+
     setInterval(() => {
-      facebookRoutes.runAutoPostScheduler().catch(e => {
+      runTracked('fb-autopost', () => facebookRoutes.runAutoPostScheduler(), summarizeFbAutopost).catch(e => {
         console.error('[Scheduler] Unhandled error:', e);
       });
 
@@ -718,7 +736,12 @@ async function startServer() {
 
     const INVENTORY_SYNC_INTERVAL = 10 * 60 * 1000; // 10 phút
     setInterval(() => {
-      runInventoryOutSync(supabase).then(r => {
+      runTracked('inventory-out-sync', () => runInventoryOutSync(supabase), r => {
+        // Một bot im → đèn "Bot Shopee" vàng; tất cả bot im → đỏ (và việc kéo đơn cũng lỗi)
+        const bot = botServiceStatus(r.botErrors, OUT_SYNC_BOT_COUNT);
+        recordTaskEvent('svc-shopee-bot', bot.status, bot.message);
+        return summarizeOutSync(r, OUT_SYNC_BOT_COUNT);
+      }).then(r => {
         if (r.inserted > 0 || r.updated > 0) {
           console.log(`[Auto-sync xuất kho] +${r.inserted} mới, ${r.updated} cập nhật trạng thái`);
         }
@@ -732,7 +755,10 @@ async function startServer() {
     // nhịp đầu chạy ngay khi khởi động để chụp bù nếu máy tắt qua đêm.
     const INVENTORY_SUMMARY_INTERVAL = 10 * 60 * 1000;
     const runInventorySummary = () =>
-      runInventorySummaryJob(supabase)
+      runTracked('inventory-summary', () => runInventorySummaryJob(supabase), r =>
+        // Lấy cảnh báo "nuốt lỗi có chủ đích" (bảng Mua hàng/Khách hàng) → vàng thay vì xanh giả
+        summarizeInventorySummary(r, r === null ? [] : consumeSummaryWarnings())
+      )
         .then(r => {
           if (r?.snapshot) console.log(`[Tồn kho] Đã chốt ngày ${r.snapshot.day}${r.snapshot.late ? ' (chốt muộn)' : ''}`);
           if (r?.recomputed) console.log(`[Tồn kho] Đã tính lại tháng ${r.recomputed}; còn chờ ${r.queued.length} tháng`);
@@ -743,7 +769,7 @@ async function startServer() {
 
     // Bảng tổng theo ngày cho 6 ô Tổng quan (OVERVIEW-SERVER-02): lần đầu tính lại lịch sử, sau đó chỉ tính ngày có đơn mới.
     const runSalesDay = () =>
-      runSalesDayJob(supabase, supabaseSource(supabase))
+      runTracked('sales-day', () => runSalesDayJob(supabase, supabaseSource(supabase)), summarizeSalesDay)
         .then(r => {
           if (r?.backfilledMonths) console.log(`[Doanh thu ngày] Đã tính lại ${r.backfilledMonths} tháng lịch sử`);
           else if (r?.rebuilt) console.log('[Doanh thu ngày] Đã tính lại 62 ngày gần nhất');
@@ -754,7 +780,8 @@ async function startServer() {
 
     const ADS_SPEND_SYNC_INTERVAL = 30 * 60 * 1000; // 30 phút
     setInterval(() => {
-      runAdsSpendSync(supabase).then(r => {
+      runTracked('ads-spend-sync', () => runAdsSpendSync(supabase), r => summarizeAdsSpend(r, ADS_SYNC_BOT_COUNT))
+      .then(r => {
         if (r.updatedOrders > 0) {
           console.log(`[Auto-sync tiền QC] Đã phân bổ ads_cost cho ${r.updatedOrders} đơn (${r.updatedDays} ngày)`);
         }

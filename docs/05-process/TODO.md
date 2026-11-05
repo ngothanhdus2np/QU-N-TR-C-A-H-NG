@@ -7,6 +7,18 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
+
+> Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.
+> - [ ] Deploy bản xem thử → xem 5 trang trên app thật, sửa chỗ lệch. Migration 048 tự áp dụng khi deploy (nhớ kiểm tra).
+> - [ ] Sau deploy: bấm "gửi thử Zalo" ở Cài đặt › Thông báo để chắc kênh cảnh báo còn sống (mã Zalo là mã cố định, không tự làm mới).
+> - [ ] Lúc mới deploy đèn Claude AI / Zalo / Email sẽ "chưa có dữ liệu" tới khi có lần dùng thật.
+> - [ ] **Giai đoạn 1** (bán hàng, tồn kho, doanh thu): đèn từng bước của đơn hàng. **Giai đoạn 2** (nhập hàng, KiotViet, Shopee). **Giai đoạn 3** (phần còn lại). Mỗi giai đoạn: đọc code → vẽ → user duyệt → mới code.
+> - [ ] Canh từ bên ngoài khi iMac tắt: code xong (`.github/workflows/watchdog.yml`), CHƯA có tác dụng cho tới khi gộp `main` + bật email báo lỗi Actions + chạy thử (xem `docs/03-deployment/EXTERNAL_WATCHDOG.md`). Còn lại: báo cáo 21:00 vẫn bị bỏ qua nếu iMac tắt đúng phút đó.
+> - [ ] Bài Facebook lỗi bị thử lại mỗi phút (hành vi cũ, `routes/facebook.ts`): cân nhắc dừng thử lại sau N lần hoặc đặt `status='error'` loại khỏi điều kiện đăng.
+> - [ ] Còn nuốt lỗi nhỏ chưa xử lý: `loadAlertConfig` dùng cấu hình mặc định khi đọc lỗi; `acquireSchedulerLock` trả false khi DB lỗi (đèn đăng Facebook vẫn xanh nếu DB sập — đèn Kho sổ sách sẽ đỏ).
+> - [ ] Chờ user quyết: có thêm quy tắc vào `.claude/rules/workflow.md` ("thêm tác vụ chạy ngầm mới → phải đăng ký vào `src/lib/taskRegistry.ts`") hay không.
+
 ### [x] 🟡 SOFT-UI-01 — Phong cách Soft UI + Tổng quan mới + bố cục mới mặc định *(code xong 2026-10-20, đã gộp `main`; chờ user chạy DEPLOY-LEN-IMAC.command để lên app thật)*
 
 > Chi tiết: HISTORY.md 2026-10-20, FORMULAS.md §20. Việc còn lại sau khi lên app thật:
