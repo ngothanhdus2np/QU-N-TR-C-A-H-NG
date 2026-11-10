@@ -8,7 +8,8 @@ import {
 } from '../../types';
 import {
   calculateSeniority,
-  determineCurrentPolicy,
+  determinePolicyOnDate,
+  monthEndOf,
   shouldCutAttendanceAllowanceByLeave,
 } from '../../src/lib';
 
@@ -40,8 +41,7 @@ export const buildPayrollPayslipHtml = ({
   const emp = data.employees.find(e => e.id === payroll.employeeId);
   if (!emp) return null;
 
-  const seniorityDays = payroll.seniorityDays || calculateSeniority(emp.joinDate);
-  const { policy: currentPolicy } = determineCurrentPolicy(emp, policies, seniorityDays);
+  const { policy: currentPolicy } = determinePolicyOnDate(emp, policies, monthEndOf(selectedMonth));
   if (!currentPolicy) return null;
 
   const [yearNum, monthNum] = selectedMonth.split('-').map(Number);
@@ -71,7 +71,7 @@ export const buildPayrollPayslipHtml = ({
   const isAttendanceCut =
     checkPenalty('chuyên cần') || shouldCutAttendanceAllowanceByLeave(monthAttendance);
   const isCleaningCut = checkPenalty('vệ sinh');
-  const isCSKHCut = checkPenalty('cskh');
+  const isCSKHCut = checkPenalty('cskh') || checkPenalty('chăm sóc khách');
   const isDinnerCut = checkPenalty('ăn tối');
   const isHousingCut = checkPenalty('hỗ trợ ở') || checkPenalty('nhà ở') || checkPenalty('mất ở');
   const isResponsibilityCut = checkPenalty('trách nhiệm');

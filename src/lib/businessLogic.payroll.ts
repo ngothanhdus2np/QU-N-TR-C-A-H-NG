@@ -87,26 +87,10 @@ export const determineCurrentPolicy = (
     (a, b) => (b.startThreshold || 0) - (a.startThreshold || 0)
   );
 
-  // Kiểm tra và cảnh báo nếu có policy ranges chồng lên nhau (dấu hiệu cấu hình sai)
-  for (let i = 0; i < sortedCandidates.length - 1; i++) {
-    const curr = sortedCandidates[i];
-    const next = sortedCandidates[i + 1];
-    const currEnd = curr.endThreshold === 0 || curr.endThreshold == null ? Infinity : curr.endThreshold;
-    if (currEnd > (next.startThreshold || 0)) {
-      console.warn(`[Payroll] Policy overlap: "${curr.name}" [${curr.startThreshold}-${currEnd}) vs "${next.name}" [${next.startThreshold}-...)`);
-    }
-    // AUDIT-021: kiểm tra gap — khoảng thâm niên không có policy nào bao phủ
-    const nextEnd = next.endThreshold === 0 || next.endThreshold == null ? Infinity : next.endThreshold;
-    if (nextEnd < (curr.startThreshold || 0)) {
-      console.warn(`[Payroll] Policy gap: không có policy cho thâm niên [${nextEnd}-${curr.startThreshold}) ngày`);
-    }
-  }
-
-  const match = sortedCandidates.find(p => {
-    const start = p.startThreshold || 0;
-    const end = p.endThreshold === 0 || p.endThreshold === null ? Infinity : p.endThreshold;
-    return seniorityDays >= start && seniorityDays < end;
-  });
+  // Chọn nhóm có mốc bắt đầu cao nhất mà thâm niên đã đạt. Không dùng endThreshold nữa:
+  // trước đây ngày kết thúc là "không bao gồm" nên thâm niên 7, 29, 30 rơi vào khoảng hở
+  // và bị lùi về nhóm thấp nhất (mất phụ cấp).
+  const match = sortedCandidates.find(p => seniorityDays >= (p.startThreshold || 0));
 
   const finalPolicy = match || sortedCandidates[sortedCandidates.length - 1] || dummyPolicy;
 
@@ -114,6 +98,163 @@ export const determineCurrentPolicy = (
     policy: finalPolicy,
     isOfficial: seniorityDays >= 30,
   };
+};
+
+// ─── Xếp nhóm lương theo NGÀY (tháng lịch) ────────────────────────────────
+// Quy tắc chủ quán: 7 ngày đầu → thử việc → ĐỦ 1 THÁNG LỊCH (đúng ngày đó) → chính thức
+// → đủ 12 tháng lịch → chính thức năm 2. Không đóng cứng 30 ngày.
+// Mốc của mỗi nhóm lấy từ startThreshold: < 30 là số ngày; >= 30 làm tròn thành số tháng
+// (30/31 → 1 tháng, 365/366 → 12 tháng). Hai nhóm trùng mốc → lấy nhóm có startThreshold cao hơn.
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+
+const daysInMonthOf = (year: number, month: number) =>
+  new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+/** Chuẩn hóa về YYYY-MM-DD; trả '' nếu không hợp lệ. */
+const normalizeDateStr = (value: unknown): string => {
+  const s = String(value ?? '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+};
+
+export const addDaysToDate = (dateStr: string, days: number): string => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+};
+
+/** Cộng tháng theo lịch; ngày không tồn tại thì lấy ngày cuối tháng (31/1 + 1 tháng = 28/2). */
+export const addMonthsToDate = (dateStr: string, months: number): string => {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const total = y * 12 + (m - 1) + months;
+  const ny = Math.floor(total / 12);
+  const nm = (total % 12) + 1;
+  const nd = Math.min(d, daysInMonthOf(ny, nm));
+  return `${ny}-${pad2(nm)}-${pad2(nd)}`;
+};
+
+const thresholdToDate = (joinDate: string, threshold: number): string => {
+  const t = Number(threshold) || 0;
+  if (t <= 1) return joinDate;
+  if (t < 30) return addDaysToDate(joinDate, t - 1);
+  return addMonthsToDate(joinDate, Math.round(t / 30.4375));
+};
+
+const isManagerName = (name: string) => String(name || '').toLowerCase().includes('quản lý');
+const isManagerPosition = (position: string) =>
+  String(position || '').toLowerCase().includes('quản lý');
+
+export interface PolicyTimelineEntry {
+  policy: SalaryPolicy;
+  /** Ngày đầu tiên nhóm này áp dụng (YYYY-MM-DD); '' = từ ngày vào làm. */
+  from: string;
+}
+
+export const buildPolicyTimeline = (
+  employee: Employee,
+  policies: SalaryPolicy[]
+): PolicyTimelineEntry[] => {
+  const safe = (policies || []).filter(Boolean);
+  if (safe.length === 0) return [{ policy: dummyPolicy, from: '' }];
+
+  // Nhóm gán cố định (quản lý...) luôn thắng
+  if (employee?.assignedPolicyId) {
+    const assigned = safe.find(p => p.id === employee.assignedPolicyId);
+    if (assigned) return [{ policy: assigned, from: '' }];
+  }
+
+  // Chức danh Quản lý mà chưa gán nhóm → tự lấy nhóm có chữ "quản lý" (quản lý luôn có phụ cấp)
+  const managerPolicies = safe.filter(p => isManagerName(p.name));
+  if (isManagerPosition(employee?.position) && managerPolicies.length > 0) {
+    return [{ policy: managerPolicies[0], from: '' }];
+  }
+
+  const nonManager = safe.filter(p => !isManagerName(p.name));
+  const candidates = (nonManager.length > 0 ? nonManager : safe)
+    .slice()
+    .sort((a, b) => (a.startThreshold || 0) - (b.startThreshold || 0));
+
+  const join = normalizeDateStr(employee?.joinDate);
+  if (!join) return [{ policy: candidates[0], from: '' }];
+
+  const entries: PolicyTimelineEntry[] = [];
+  candidates.forEach(p => {
+    const from = thresholdToDate(join, p.startThreshold);
+    const last = entries[entries.length - 1];
+    if (last && last.from === from) entries[entries.length - 1] = { policy: p, from };
+    else entries.push({ policy: p, from });
+  });
+  entries[0] = { ...entries[0], from: '' }; // bậc đầu áp dụng từ ngày vào làm
+  return entries;
+};
+
+export const policyOnDate = (timeline: PolicyTimelineEntry[], dateStr: string): SalaryPolicy => {
+  for (let i = timeline.length - 1; i >= 0; i--) {
+    if (timeline[i].from === '' || timeline[i].from <= dateStr) return timeline[i].policy;
+  }
+  return timeline[0]?.policy ?? dummyPolicy;
+};
+
+/** Chính thức = đã đủ 1 tháng lịch kể từ ngày vào (hoặc được gán nhóm / là quản lý). */
+export const isOfficialOnDate = (employee: Employee, dateStr: string): boolean => {
+  if (employee?.assignedPolicyId) return true;
+  if (isManagerPosition(employee?.position)) return true;
+  const join = normalizeDateStr(employee?.joinDate);
+  if (!join) return false;
+  return dateStr >= addMonthsToDate(join, 1);
+};
+
+/** Số năm tròn (đủ 12 tháng lịch) kể từ ngày vào đến ngày `asOf`. */
+export const fullYearsOfService = (joinDateStr: string, asOf: string): number => {
+  const join = normalizeDateStr(joinDateStr);
+  if (!join) return 0;
+  let years = 0;
+  while (years < 100 && addMonthsToDate(join, 12 * (years + 1)) <= asOf) years++;
+  return years;
+};
+
+/** Ngày cuối tháng dạng YYYY-MM-DD từ 'YYYY-MM' (không phụ thuộc múi giờ). */
+export const monthEndOf = (selectedMonth: string): string => {
+  const [y, m] = String(selectedMonth).split('-').map(Number);
+  if (!y || !m) return '';
+  return `${y}-${pad2(m)}-${pad2(daysInMonthOf(y, m))}`;
+};
+
+/** Hôm nay dạng YYYY-MM-DD theo giờ máy (không dùng toISOString vì lệch múi giờ). */
+export const todayDateStr = (now: Date = new Date()): string =>
+  `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+
+/** Ngày dùng để xác định nhóm lương khi xem phiếu: hôm nay nếu còn trong tháng, ngược lại cuối tháng. */
+export const payrollAsOfDate = (selectedMonth: string, now: Date = new Date()): string => {
+  const end = monthEndOf(selectedMonth);
+  const today = todayDateStr(now);
+  return end && today > end ? end : today;
+};
+
+export const determinePolicyOnDate = (
+  employee: Employee,
+  policies: SalaryPolicy[],
+  dateStr: string
+): { policy: SalaryPolicy; isOfficial: boolean } => ({
+  policy: policyOnDate(buildPolicyTimeline(employee, policies), dateStr),
+  isOfficial: isOfficialOnDate(employee, dateStr),
+});
+
+/**
+ * Đọc số tiền phạt từ chuỗi đã chuẩn hóa (bỏ dấu, lowercase).
+ * Hiểu: "50k", "30000", "30.000", "1.000.000", "30" (=30k). "30.0000" (gõ thừa số 0) hiểu là 30k.
+ */
+export const parseFineAmount = (normalizedFine: string): number => {
+  const kMatch = normalizedFine.match(/(\d+)\s*k\b/i);
+  if (kMatch) return parseInt(kMatch[1], 10) * 1000;
+  const tokens = normalizedFine.match(/\d+(?:[.,]\d+)*/g);
+  if (!tokens) return 0;
+  const last = tokens[tokens.length - 1];
+  const groups = last.split(/[.,]/);
+  const isThousandGrouped = groups.length > 1 && groups.slice(1).every(g => g.length === 3);
+  const value = isThousandGrouped ? parseInt(groups.join(''), 10) : parseFloat(last.replace(',', '.'));
+  if (!isFinite(value) || value <= 0) return 0;
+  return value < 1000 ? Math.round(value * 1000) : Math.round(value);
 };
 
 export const calculateEmployeePayroll = (
@@ -192,32 +333,51 @@ export const calculateEmployeePayroll = (
     };
   }
 
-  // 1. Seniority as of the 15th of the month
-  const referenceDate = `${selectedMonth}-15`;
-  const seniorityAtReference = calculateSeniority(emp.joinDate, referenceDate);
-  const { policy: currentPolicy, isOfficial } = determineCurrentPolicy(
-    emp,
-    policies,
-    seniorityAtReference
-  );
+  // 1. Xếp nhóm lương theo NGÀY: mỗi ngày công thuộc nhóm đang áp dụng đúng ngày đó
+  const timeline = buildPolicyTimeline(emp, policies);
+  const policyAt = (dateStr: string) => policyOnDate(timeline, dateStr);
+
+  const dateObj = new Date(year, month, 0);
+  const daysInMonthTotal = isNaN(dateObj.getTime()) ? 30 : dateObj.getDate();
+  const currentMonthStr = month.toString().padStart(2, '0');
+  // Dựng chuỗi ngày cuối tháng thuần chuỗi (toISOString lệch 1 ngày ở múi giờ UTC+7)
+  const monthEndStr = `${year}-${currentMonthStr}-${String(daysInMonthTotal).padStart(2, '0')}`;
+  const currentPolicy = policyAt(monthEndStr); // nhóm cuối tháng — dùng cho ghi chú/thâm niên
+  const isOfficial = isOfficialOnDate(emp, monthEndStr);
+  const seniorityAtReference = calculateSeniority(emp.joinDate, monthEndStr);
 
   // 2. Attendance Stats
   const monthAttendance = attendance.filter(
     a => a.employeeId === emp.id && a.date.startsWith(selectedMonth)
   );
+
+  interface StageUsage {
+    policy: SalaryPolicy;
+    days: number; // ngày công (Present + Holiday)
+    hours: number; // giờ làm (chỉ Present)
+    holidayWorked: number; // ngày lễ có đi làm
+    sales: number; // doanh số bán trong nhóm này
+    otHours: number; // giờ tăng ca trong nhóm này
+  }
+  const stageUsage = new Map<string, StageUsage>();
+  const usageOf = (p: SalaryPolicy): StageUsage => {
+    let u = stageUsage.get(p.id);
+    if (!u) {
+      u = { policy: p, days: 0, hours: 0, holidayWorked: 0, sales: 0, otHours: 0 };
+      stageUsage.set(p.id, u);
+    }
+    return u;
+  };
+
   // Ngày lễ (Holiday) = ngày nghỉ lễ theo quy định → vẫn tính như ngày công để không bị trừ lương cơ bản
-  const workingDays =
-    monthAttendance.filter(a => a.status === 'Present' || a.status === 'Holiday').length || 0;
-  const totalHoursWorked =
-    monthAttendance
-      .filter(a => a.status === 'Present')
-      .reduce((sum, a) => sum + (Number(a.hours) || 0), 0) || 0;
+  monthAttendance.forEach(a => {
+    if (a.status === 'Present' || a.status === 'Holiday') {
+      const u = usageOf(policyAt(a.date));
+      u.days++;
+      if (a.status === 'Present') u.hours += Number(a.hours) || 0;
+    }
+  });
 
-  const dateObj = new Date(year, month, 0);
-  const daysInMonthTotal = isNaN(dateObj.getTime()) ? 30 : dateObj.getDate();
-  const currentMonthStr = month.toString().padStart(2, '0');
-
-  let monthHolidaysCount = 0;
   for (let d = 1; d <= (daysInMonthTotal || 30); d++) {
     // Hỗ trợ cả 2 format: MM-DD (chuẩn lưu ngày lễ) và YYYY-MM-DD (legacy)
     const dayStr = `${currentMonthStr}-${d.toString().padStart(2, '0')}`;
@@ -225,16 +385,38 @@ export const calculateEmployeePayroll = (
     if (holidays.some(h => h.date === dayStr || h.date === fullDateStr)) {
       // Chỉ tính thưởng ngày lễ nếu nhân viên thực sự đi làm ngày đó
       if (monthAttendance.some(a => a.date === fullDateStr && a.status === 'Present')) {
-        monthHolidaysCount++;
+        usageOf(policyAt(fullDateStr)).holidayWorked++;
       }
     }
   }
 
+  sales
+    .filter(s => s.employeeId === emp.id && s.date.startsWith(selectedMonth))
+    .forEach(s => {
+      usageOf(policyAt(String(s.date).slice(0, 10))).sales += Number(s.salesAmount) || 0;
+    });
+  overtime
+    .filter(ot => ot.employeeId === emp.id && ot.date.startsWith(selectedMonth))
+    .forEach(ot => {
+      usageOf(policyAt(String(ot.date).slice(0, 10))).otHours += (Number(ot.hours) || 0) / 60;
+    });
+
+  // Thứ tự theo thời gian (nhóm thấp → cao)
+  const usages: StageUsage[] = timeline
+    .map(e => stageUsage.get(e.policy.id))
+    .filter((u): u is StageUsage => Boolean(u));
+  const workingDays = usages.reduce((sum, u) => sum + u.days, 0);
+
   // 3. Disciplinary Deductions
   const notes: string[] = [];
   notes.push(
-    `Bậc lương: ${currentPolicy.name} (Thâm niên 15/${month}: ${seniorityAtReference} ngày)`
+    `Bậc lương cuối tháng: ${currentPolicy.name} (Thâm niên đến ${monthEndStr}: ${seniorityAtReference} ngày)`
   );
+  if (usages.filter(u => u.days > 0).length > 1) {
+    usages.forEach(u => {
+      if (u.days > 0) notes.push(`Đoạn "${u.policy.name}": ${u.days} ngày công.`);
+    });
+  }
 
   let lostAttendance = false,
     lostCleaning = false,
@@ -268,23 +450,14 @@ export const calculateEmployeePayroll = (
         const pStr = normVN(String(rawPenaltyStr));
         if (pStr.includes('chuyen can')) lostAttendance = true;
         if (pStr.includes('ve sinh')) lostCleaning = true;
-        if (pStr.includes('cskh')) lostCSKH = true;
+        if (pStr.includes('cskh') || pStr.includes('cham soc khach')) lostCSKH = true;
         if (pStr.includes('an toi')) lostDinner = true;
         if (pStr.includes('nha o') || pStr.includes('ho tro o') || pStr.includes('mat o'))
           lostHousing = true;
         if (pStr.includes('trach nhiem')) lostResponsibility = true;
 
-        // Parse số tiền phạt: ưu tiên pattern "XYZk" (vd "50k"), nếu không thì lấy số cuối cùng
-        const kMatch = pStr.match(/(\d+)\s*k\b/i);
-        const allNums = pStr.match(/\d+/g);
-        let penaltyAmount = 0;
-        if (kMatch) {
-          penaltyAmount = parseInt(kMatch[1]) * 1000;
-        } else if (allNums) {
-          // Lấy số CUỐI cùng (tránh nối số thứ tự như "lần 2" với số tiền)
-          const lastNum = parseInt(allNums[allNums.length - 1]);
-          penaltyAmount = lastNum < 1000 ? lastNum * 1000 : lastNum;
-        }
+        // Parse số tiền phạt: "50k", "30000", "30.000" (có dấu chấm), "1.000.000"
+        const penaltyAmount = parseFineAmount(pStr);
         if (penaltyAmount > 0) {
           disciplinaryDeduction += penaltyAmount;
           notes.push(`Phạt: ${vType.name} (${penaltyAmount.toLocaleString()}đ)`);
@@ -293,80 +466,92 @@ export const calculateEmployeePayroll = (
     });
 
   // 4. Basic Salary Calculation
-  const baseSalary = Number(currentPolicy.baseSalary) || 0;
-  const salaryType = currentPolicy.salaryType || 'monthly';
+  // Tính từng đoạn (mỗi nhóm lương một đoạn) rồi cộng lại
   let basicActual = 0;
-  const proRateFactor = daysInMonthTotal > 0 ? workingDays / daysInMonthTotal : 0;
+  const unitDailyBase = (p: SalaryPolicy) => {
+    const b = Number(p.baseSalary) || 0;
+    return (p.salaryType || 'monthly') === 'daily' ? b : b / (daysInMonthTotal || 30);
+  };
 
-  if (salaryType === 'daily') {
-    basicActual = Math.round((baseSalary / 11) * totalHoursWorked);
-    notes.push(
-      `Lương cơ bản (Theo giờ): ${baseSalary.toLocaleString()}đ/ca 11h. Thực tính: ${totalHoursWorked}h.`
-    );
-  } else {
-    basicActual = Math.round((baseSalary / (daysInMonthTotal || 30)) * workingDays);
-    notes.push(
-      `Lương cơ bản (Tháng): ${baseSalary.toLocaleString()}đ. Pro-rated: ${workingDays}/${daysInMonthTotal} ngày.`
-    );
+  if (usages.length === 0) {
+    const b = Number(currentPolicy.baseSalary) || 0;
+    notes.push(`Lương cơ bản: ${b.toLocaleString()}đ. Chưa có ngày công trong tháng.`);
   }
+  usages.forEach(u => {
+    const baseSalary = Number(u.policy.baseSalary) || 0;
+    if ((u.policy.salaryType || 'monthly') === 'daily') {
+      basicActual += Math.round((baseSalary / 11) * u.hours);
+      notes.push(
+        `Lương cơ bản "${u.policy.name}" (Theo giờ): ${baseSalary.toLocaleString()}đ/ca 11h. Thực tính: ${u.hours}h.`
+      );
+    } else {
+      basicActual += Math.round((baseSalary / (daysInMonthTotal || 30)) * u.days);
+      notes.push(
+        `Lương cơ bản "${u.policy.name}" (Tháng): ${baseSalary.toLocaleString()}đ. Pro-rated: ${u.days}/${daysInMonthTotal} ngày.`
+      );
+    }
+  });
 
   // 5. Allowances
   let totalAllowance = 0;
-  const attAll = lostAttendance ? 0 : Number(currentPolicy.attendanceAllowance) || 0;
-  const cleanAll = lostCleaning ? 0 : Number(currentPolicy.cleaningAllowance) || 0;
-  const csAll = lostCSKH ? 0 : Number(currentPolicy.customerServiceAllowance) || 0;
-  const houseAll = lostHousing ? 0 : Number(currentPolicy.housingAllowance) || 0;
-  const dinnerAll = lostDinner ? 0 : Number(currentPolicy.dinnerAllowance) || 0;
+  usages.forEach(u => {
+    const p = u.policy;
+    const attAll = lostAttendance ? 0 : Number(p.attendanceAllowance) || 0;
+    const cleanAll = lostCleaning ? 0 : Number(p.cleaningAllowance) || 0;
+    const csAll = lostCSKH ? 0 : Number(p.customerServiceAllowance) || 0;
+    const houseAll = lostHousing ? 0 : Number(p.housingAllowance) || 0;
+    const dinnerAll = lostDinner ? 0 : Number(p.dinnerAllowance) || 0;
+    const stageFactor = daysInMonthTotal > 0 ? u.days / daysInMonthTotal : 0;
 
-  if (salaryType === 'monthly') {
-    totalAllowance =
-      Math.round((attAll + cleanAll + csAll + houseAll) * proRateFactor) +
-      Math.round(dinnerAll * workingDays);
-    notes.push(
-      `Phụ cấp tháng (Chuyên cần, VS, CSKH, Nhà): Pro-rated. Cơm: ${dinnerAll.toLocaleString()}đ x ${workingDays} ngày.`
-    );
-  } else {
-    totalAllowance = Math.round(dinnerAll * workingDays);
-    notes.push(`Phụ cấp cơm: ${dinnerAll.toLocaleString()}đ x ${workingDays} ngày.`);
-  }
+    if ((p.salaryType || 'monthly') === 'monthly') {
+      totalAllowance +=
+        Math.round((attAll + cleanAll + csAll + houseAll) * stageFactor) +
+        Math.round(dinnerAll * u.days);
+      notes.push(
+        `Phụ cấp tháng "${p.name}" (Chuyên cần, VS, CSKH, Nhà): Pro-rated ${u.days}/${daysInMonthTotal}. Cơm: ${dinnerAll.toLocaleString()}đ x ${u.days} ngày.`
+      );
+    } else {
+      totalAllowance += Math.round(dinnerAll * u.days);
+      notes.push(`Phụ cấp cơm "${p.name}": ${dinnerAll.toLocaleString()}đ x ${u.days} ngày.`);
+    }
+  });
 
   // 6. Responsibility Pay
   let responsibilityPay = 0;
   if (isResponsibilityApproved) {
     if (!lostResponsibility) {
-      responsibilityPay = Math.round(
-        ((Number(currentPolicy.responsibilityAllowance) || 0) / (daysInMonthTotal || 30)) *
-          workingDays
-      );
+      usages.forEach(u => {
+        responsibilityPay += Math.round(
+          ((Number(u.policy.responsibilityAllowance) || 0) / (daysInMonthTotal || 30)) * u.days
+        );
+      });
       notes.push(`Lương trách nhiệm: Duyệt OK. Thực tính pro-rated theo ngày công.`);
     } else {
       notes.push(`Lương trách nhiệm: Bị tước do vi phạm kỷ luật.`);
     }
   } else {
-    if ((Number(currentPolicy.responsibilityAllowance) || 0) > 0) {
+    const hasResponsibility =
+      usages.some(u => (Number(u.policy.responsibilityAllowance) || 0) > 0) ||
+      (Number(currentPolicy.responsibilityAllowance) || 0) > 0;
+    if (hasResponsibility) {
       notes.push(`Lương trách nhiệm: Chưa có phê duyệt (responsibilityApprovals).`);
     }
   }
 
-  // 7. OT, Commission, Seniority
-  const commPay = Math.round(
-    sales
-      .filter(s => s.employeeId === emp.id && s.date.startsWith(selectedMonth))
-      .reduce((sum, s) => sum + (Number(s.salesAmount) || 0), 0) *
-      ((Number(currentPolicy.commissionRate) || 0) / 100)
-  );
-  const otHours =
-    overtime
-      .filter(ot => ot.employeeId === emp.id && ot.date.startsWith(selectedMonth))
-      .reduce((sum, ot) => sum + (Number(ot.hours) || 0), 0) / 60;
-  const otPay = Math.round(otHours * (Number(currentPolicy.otRate) || 0));
-  const holidayBonus = Math.round(
-    monthHolidaysCount *
-      (salaryType === 'daily' ? baseSalary : baseSalary / (daysInMonthTotal || 30))
-  );
+  // 7. OT, Commission, Seniority — mỗi khoản tính theo nhóm đang áp dụng đúng ngày phát sinh
+  let commPay = 0;
+  let otPay = 0;
+  let otHours = 0;
+  let holidayBonus = 0;
+  usages.forEach(u => {
+    commPay += Math.round(u.sales * ((Number(u.policy.commissionRate) || 0) / 100));
+    otPay += Math.round(u.otHours * (Number(u.policy.otRate) || 0));
+    otHours += u.otHours;
+    holidayBonus += Math.round(u.holidayWorked * unitDailyBase(u.policy));
+  });
 
   if (otPay > 0)
-    notes.push(`Tăng ca: ${otHours.toFixed(1)}h x ${currentPolicy.otRate.toLocaleString()}đ/h.`);
+    notes.push(`Tăng ca: ${otHours.toFixed(1)}h, thành tiền ${otPay.toLocaleString()}đ.`);
   if (commPay > 0) notes.push(`Hoa hồng: ${commPay.toLocaleString()}đ.`);
 
   // 8. Tet Bonus
@@ -410,22 +595,13 @@ export const calculateEmployeePayroll = (
     }
   }
 
-  let lastDayOfMonth = '';
-  try {
-    const lastDayObj = new Date(year, month, 0);
-    if (!isNaN(lastDayObj.getTime())) lastDayOfMonth = lastDayObj.toISOString().split('T')[0];
-  } catch (error) {
-    console.error(`Lỗi khi tính ngày cuối tháng cho ${selectedMonth}:`, error);
-    // Fallback: sử dụng ngày cuối tháng mặc định
-    lastDayOfMonth = `${year}-${String(month).padStart(2, '0')}-${new Date(year, month, 0).getDate()}`;
-  }
-
-  const seniorityAtMonthEnd = calculateSeniority(emp.joinDate, lastDayOfMonth);
+  const seniorityAtMonthEnd = seniorityAtReference;
+  // Thưởng thâm niên: số năm tròn theo THÁNG LỊCH (đủ 12 tháng mới tính), theo nhóm cuối tháng
+  const yearsOfService = fullYearsOfService(emp.joinDate, monthEndStr);
   const seniorityBonus = isOfficial
-    ? Math.floor(seniorityAtMonthEnd / 365) * (Number(currentPolicy.seniorityBonusPerYear) || 0)
+    ? yearsOfService * (Number(currentPolicy.seniorityBonusPerYear) || 0)
     : 0;
-  if (seniorityBonus > 0)
-    notes.push(`Thưởng thâm niên: ${Math.floor(seniorityAtMonthEnd / 365)} năm.`);
+  if (seniorityBonus > 0) notes.push(`Thưởng thâm niên: ${yearsOfService} năm.`);
 
   const shortageAmount = shortages
     .filter(s => s.employeeId === emp.id && s.date.startsWith(selectedMonth))

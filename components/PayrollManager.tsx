@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import {
   calculateSeniority,
-  determineCurrentPolicy,
+  determinePolicyOnDate,
   generateId,
 } from '../src/lib';
 import { getPayrollSalaryCost } from '../src/lib/staffPerformanceLedger';
@@ -509,8 +509,7 @@ const PayrollManager: React.FC<Props> = ({
 
     if (!isNaN(Number(val)) && val !== '') {
       const amount = Number(val) * 1000;
-      const seniorityDays = calculateSeniority(employee.joinDate);
-      const { policy: currentPolicy } = determineCurrentPolicy(employee, policies, seniorityDays);
+      const { policy: currentPolicy } = determinePolicyOnDate(employee, policies, dateStr);
       const rate = currentPolicy?.commissionRate || 0;
       const earned = Math.round(amount * (rate / 100));
 

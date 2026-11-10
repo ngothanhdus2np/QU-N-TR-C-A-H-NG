@@ -7,6 +7,18 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🔴 PAYROLL-TIER-01 — Nhóm lương theo tháng lịch + sửa đọc tiền phạt *(code xong 2026-11-10 trên nhánh `preview/payroll-theo-thang-lich`; chờ user xem thử, chưa commit, chưa lên app thật, CHƯA verify trên trình duyệt)*
+
+> Chi tiết: HISTORY.md 2026-11-10, FORMULAS.md §3.2–3.9. Việc còn lại:
+> - [ ] **User nhập số theo tờ quy chế vào Cơ chế › Lương** (app đang giữ số mặc định cũ, khác giấy): thử việc 250k×3 + cơm 30k/ngày + hoa hồng 0,5%; chính thức năm 1 = 5tr, 500k×3, nhà ở 200k, hoa hồng 1%, tăng ca 25k/h; năm 2 = 5,5tr + thâm niên 500k; Quản lý = 5,5tr, hoa hồng 2%, nhà ở 200k, tăng ca 30k/h, trách nhiệm 1tr. Nhóm 1 (7 ngày đầu): đặt cơm = 0 (giấy không có phụ cấp). Nhóm 3 "Chính thức tháng 1" mốc 30 trùng mốc 1 tháng với Nhóm 4 nên bị bỏ qua tự động — nên xóa hoặc sửa cho khỏi nhầm.
+> - [ ] Verify trên trình duyệt (workflow.md): mở bảng lương tháng của nhân viên mới vào, kiểm tra tổng khớp công thức; xem phiếu in tháng có đổi nhóm.
+> - [ ] Giới hạn đã biết: ở tháng có đổi nhóm, TỔNG tiền và dòng ghi chú tính lương đúng, nhưng các dòng phụ cấp chi tiết trên Phiếu lương dự thảo (`SummaryTab`), xem trước in (`PayrollPrintPreviewModal`) và phiếu in (`payrollPayslipPrint`) vẫn tự tính lại theo nhóm cuối tháng nên có thể không cộng đúng bằng tổng. Cần đưa chi tiết từng đoạn vào `PayrollRecord` rồi cho 3 nơi dùng chung.
+> - [ ] Ma trận kỷ luật: nên nhập mức phạt dạng "30k" hoặc "30000" cho chắc; tờ quy chế ghi "30.0000" ở lỗi đồng phục (thừa số 0 — app hiểu 30k, kiểm tra đúng ý chưa).
+> - [ ] Hỏi user: thưởng thâm niên năm thứ 3 trở đi — app đang cộng dồn (số năm × mức nhóm); giấy chỉ ghi năm 2 = 500k. Thưởng ngày lễ "1 ngày lương": app chỉ thưởng nếu có đi làm ngày lễ; giấy ghi "áp dụng cho tất cả nhân viên".
+> - [ ] Lương thử việc 7 ngày đầu hiện tính theo giờ (100.000/11 × giờ làm); đi đủ ca 11 giờ = đúng 100.000/ngày, đi thiếu giờ thì thấp hơn. Hỏi user muốn giữ hay tính cứng 100k/ngày.
+> - [ ] Giấy quy chế chưa đối chiếu: bảng Tết (phụ cấp xe, lương tháng 13, 500k/ngày 29–30, lì xì) với cấu hình Tết trong app. Bảng Quản lý trong ảnh chụp thiếu 1 giá trị (dòng vệ sinh).
+> - [ ] Môi trường cloud không cài được `xlsx` (cdn.sheetjs.com bị chặn) → `npm ci` hỏng ở đó; chỉ ảnh hưởng chạy test ngoài iMac.
+
 ### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.

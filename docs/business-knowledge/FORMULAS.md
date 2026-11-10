@@ -185,55 +185,77 @@ lineTotal = có cột "Thành tiền"/"Thành tiền trả"  → giá trị cộ
 seniorityDays = floor((targetDate - joinDate) / 86400000) + 1
 ```
 
-Tính cả ngày gia nhập (inclusive). Mốc tham chiếu: ngày 15 hàng tháng.
+Tính cả ngày gia nhập (inclusive). Con số này chỉ dùng để hiển thị thâm niên; **việc chọn nhóm lương KHÔNG còn dựa vào số ngày** (xem 3.2).
 
-### 3.2 Xác định bậc lương
+### 3.2 Xác định nhóm lương (theo THÁNG LỊCH, tính từng ngày)
 
-> Source: `businessLogic.payroll.ts` → `determineCurrentPolicy()`
+> Source: `businessLogic.payroll.ts` → `buildPolicyTimeline()`, `policyOnDate()`, `isOfficialOnDate()`, `fullYearsOfService()`
 
-Logic **Top-Down Range Matching**:
-1. Nếu nhân viên có `assignedPolicyId` → dùng policy đó
-2. Nếu không → sắp xếp policy theo `startThreshold` giảm dần
-3. Tìm policy đầu tiên mà `seniorityDays ∈ [startThreshold, endThreshold)`
-4. `endThreshold = 0` được hiểu là vô cực (∞)
+Quy tắc chủ quán:
+```
+Ngày 1–7 kể từ ngày vào làm      → nhóm 1 (100.000đ/ngày, không phụ cấp)
+Ngày 8 → trước ngày đủ 1 tháng   → nhóm thử việc
+Đúng ngày đủ 1 tháng lịch        → nhóm chính thức năm 1
+Đúng ngày đủ 12 tháng lịch       → nhóm chính thức năm 2
+```
+- "Đủ 1 tháng" = cùng số ngày với ngày vào, sang tháng sau (vào 20/1 → chính thức 20/2). Ngày không tồn tại thì lấy ngày cuối tháng (vào 31/1 → 28/2).
+- Nghỉ ngày nào KHÔNG làm chậm ngày lên chính thức (đếm theo lịch, không đếm ngày công).
+- Mốc từng nhóm lấy từ `startThreshold`: `< 30` là số ngày (ngày thứ N bắt đầu sau N−1 ngày); `≥ 30` làm tròn thành số tháng = `round(startThreshold / 30,4375)` (30/31 → 1 tháng, 365/366 → 12 tháng). `endThreshold` không còn dùng để chọn nhóm (hết khoảng hở giữa các nhóm).
+- Hai nhóm trùng mốc (vd Nhóm 3 mốc 30 và Nhóm 4 mốc 31 đều là 1 tháng) → lấy nhóm có `startThreshold` cao hơn, nhóm còn lại không bao giờ áp dụng tự động.
+- Nhóm có chữ "quản lý" trong tên không bao giờ tự áp cho nhân viên thường.
+- Nhân viên có `assignedPolicyId` → luôn dùng nhóm đó. Chức danh "Quản lý" chưa gán nhóm → tự lấy nhóm có chữ "quản lý" (nếu có).
+- `isOfficial` = ngày cuối tháng ≥ ngày đủ 1 tháng, hoặc có gán nhóm, hoặc là Quản lý.
+- Hàm cũ `determineCurrentPolicy(emp, policies, seniorityDays)` vẫn còn (chọn nhóm có `startThreshold` cao nhất ≤ thâm niên, không còn khoảng hở) nhưng các màn hình lương đã chuyển sang `determinePolicyOnDate()`.
+
+**Tháng có đổi nhóm**: mỗi ngày công thuộc nhóm đang áp dụng đúng ngày đó. Lương cơ bản, phụ cấp, lương trách nhiệm, hoa hồng (theo ngày bán), tăng ca (theo ngày tăng ca), thưởng ngày lễ được tính riêng cho từng nhóm rồi cộng lại.
+Ví dụ: vào 20/1, bảng lương tháng 2 (28 ngày) đi đủ → 19 ngày thử việc + 9 ngày chính thức:
+`basic = round(lươngThửViệc/28 × 19) + round(lươngChínhThức/28 × 9)`.
 
 ### 3.3 Lương cơ bản
 
 > Source: `businessLogic.payroll.ts` → `calculateEmployeePayroll()`
 
+Tính riêng từng nhóm (đoạn) trong tháng rồi cộng lại. `workingDays` = số ngày công (Có mặt + Nghỉ lễ) thuộc nhóm đó.
+
 **Lương theo tháng:**
 ```
-basicActual = round((baseSalary / daysInMonth) × workingDays)
+basicActual = Σ nhóm round((baseSalary / daysInMonth) × workingDays của nhóm)
 ```
 
 **Lương theo ngày (giờ):**
 ```
-basicActual = round((baseSalary / 11) × totalHoursWorked)
+basicActual = Σ nhóm round((baseSalary / 11) × totalHoursWorked của nhóm)
 ```
 
-Trong đó `11` = số giờ 1 ca chuẩn.
+Trong đó `11` = số giờ 1 ca chuẩn (đi đủ ca 11 giờ = đúng 100.000đ/ngày).
 
 ### 3.4 Phụ cấp
 
 > Source: `businessLogic.payroll.ts` → `calculateEmployeePayroll()`
 
+Tính riêng từng nhóm (đoạn) rồi cộng lại, `workingDays` là ngày công của nhóm đó.
+
 **Lương tháng:**
 ```
-allowance = round((chuyenCan + veSinh + cskh + nhaO) × proRateFactor) + round(comToi × workingDays)
-proRateFactor = workingDays / daysInMonth
+allowance(nhóm) = round((chuyenCan + veSinh + cskh + nhaO) × proRateFactor) + round(comToi × workingDays)
+proRateFactor = workingDays(nhóm) / daysInMonth
 ```
 
 **Lương ngày:**
 ```
-allowance = round(comToi × workingDays)
+allowance(nhóm) = round(comToi × workingDays)
 ```
 
-Phụ cấp bị mất nếu vi phạm kỷ luật tương ứng (chuyên cần, vệ sinh, CSKH, nhà ở, cơm tối).
+Ăn tối là đơn giá **mỗi ngày công** (vd 30.000đ): đi đủ tháng 30 ngày = 900.000đ, tháng 31 ngày = 930.000đ; nghỉ ngày nào thì không tính ngày đó.
+
+Phụ cấp bị mất nếu vi phạm kỷ luật tương ứng (chuyên cần, vệ sinh, CSKH, nhà ở, cơm tối). Chuỗi mức phạt nhận các từ: "chuyên cần", "vệ sinh", "cskh" **hoặc "chăm sóc khách hàng"**, "ăn tối", "nhà ở"/"hỗ trợ ở", "trách nhiệm".
+
+**Đọc số tiền phạt** (`parseFineAmount`): "50k" = 50.000; "30.000" và "1.000.000" hiểu là số có dấu chấm ngăn cách hàng nghìn; "30" = 30.000; "30.0000" (gõ thừa số 0) hiểu là 30.000. Chuỗi không có số (vd "Nhắc nhở", "Bồi thường") = 0đ.
 
 ### 3.5 Lương trách nhiệm
 
 ```
-responsibilityPay = round((responsibilityAllowance / daysInMonth) × workingDays)
+responsibilityPay = Σ nhóm round((responsibilityAllowance / daysInMonth) × workingDays của nhóm)
 ```
 
 Điều kiện: phải được phê duyệt (`isResponsibilityApproved`) VÀ không bị tước do vi phạm.
@@ -241,29 +263,30 @@ responsibilityPay = round((responsibilityAllowance / daysInMonth) × workingDays
 ### 3.6 Hoa hồng (Commission)
 
 ```
-commissionPay = round(totalSalesAmount × (commissionRate / 100))
+commissionPay = Σ nhóm round(doanhSốBánTrongNhóm × (commissionRate của nhóm / 100))
 ```
+(doanh số được xếp vào nhóm đang áp dụng đúng ngày bán)
 
 ### 3.7 Tăng ca (Overtime)
 
 ```
-otHours = totalOvertimeMinutes / 60
-otPay = round(otHours × otRate)
+otHours(nhóm) = tổng phút tăng ca trong nhóm / 60
+otPay = Σ nhóm round(otHours(nhóm) × otRate của nhóm)
 ```
 
 ### 3.8 Thưởng thâm niên
 
 ```
-seniorityBonus = floor(seniorityDays / 365) × seniorityBonusPerYear
+seniorityBonus = số năm tròn theo tháng lịch × seniorityBonusPerYear (của nhóm cuối tháng)
 ```
 
-Chỉ áp dụng cho nhân viên chính thức (`seniorityDays ≥ 30`).
+Số năm tròn = số lần "đủ 12 tháng lịch" kể từ ngày vào tính đến ngày cuối tháng (`fullYearsOfService`). Chỉ áp dụng cho nhân viên chính thức (`isOfficial`).
 
 ### 3.9 Thưởng ngày lễ
 
 ```
-holidayBonus = monthHolidaysCount × (baseSalary / daysInMonth)     (lương tháng)
-holidayBonus = monthHolidaysCount × baseSalary                      (lương ngày)
+holidayBonus = Σ nhóm (số ngày lễ có đi làm trong nhóm × baseSalary / daysInMonth)   (lương tháng)
+holidayBonus = Σ nhóm (số ngày lễ có đi làm trong nhóm × baseSalary)                  (lương ngày)
 ```
 
 Chỉ tính nếu nhân viên đi làm ngày lễ đó.

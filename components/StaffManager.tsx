@@ -37,7 +37,8 @@ import {
 } from 'lucide-react';
 import {
   calculateSeniority,
-  determineCurrentPolicy,
+  determinePolicyOnDate,
+  todayDateStr,
   calculateStaffProductivity,
   calculateMarketingPerformance,
   generateId,
@@ -675,7 +676,11 @@ const StaffManager: React.FC<Props> = ({
   const StaffCard: React.FC<{ emp: Employee }> = ({ emp }) => {
     const isResigned = isResignedStrict(emp);
     const seniorityDays = calculateSeniority(emp.joinDate);
-    const { policy: currentPolicy } = determineCurrentPolicy(emp, policies, seniorityDays);
+    const { policy: currentPolicy } = determinePolicyOnDate(
+      emp,
+      policies,
+      todayDateStr()
+    );
     const hasDebt = (emp.carryForwardDebt || 0) > 0;
 
     const displayEmail = emp.email || `${emp.name.toLowerCase().replace(/\s/g, '.')}@company.com`;
@@ -1160,10 +1165,10 @@ const StaffManager: React.FC<Props> = ({
                         filteredStaff.map(emp => {
                           const isResigned = isResignedStrict(emp);
                           const seniorityDays = calculateSeniority(emp.joinDate);
-                          const { policy: currentPolicy } = determineCurrentPolicy(
+                          const { policy: currentPolicy } = determinePolicyOnDate(
                             emp,
                             policies,
-                            seniorityDays
+                            todayDateStr()
                           );
                           return (
                             <tr key={emp.id} className="transition-colors hover:bg-slate-50">

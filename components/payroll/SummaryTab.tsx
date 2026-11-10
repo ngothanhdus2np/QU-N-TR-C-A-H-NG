@@ -9,7 +9,8 @@ import {
 } from '../../types';
 import {
   calculateSeniority,
-  determineCurrentPolicy,
+  determinePolicyOnDate,
+  payrollAsOfDate,
   shouldCutAttendanceAllowanceByLeave,
 } from '../../src/lib';
 import {
@@ -120,8 +121,11 @@ const SummaryTab: React.FC<Props> = ({
         {draftPayrolls.map(payroll => {
           const isArchived = archivedPayrolls.some(ap => ap.employeeId === payroll.employeeId);
           const emp = data.employees.find(e => e.id === payroll.employeeId);
-          const seniorityDays = emp ? calculateSeniority(emp.joinDate) : 0;
-          const { policy: currentPolicy } = determineCurrentPolicy(emp!, policies, seniorityDays);
+          const { policy: currentPolicy } = determinePolicyOnDate(
+            emp!,
+            policies,
+            payrollAsOfDate(selectedMonth)
+          );
           const isApproved = responsibilityApprovals.some(
             ra => ra.employeeId === payroll.employeeId && ra.month === selectedMonth
           );
@@ -158,7 +162,7 @@ const SummaryTab: React.FC<Props> = ({
           const isAttendanceCut =
             checkPenalty('chuyên cần') || shouldCutAttendanceAllowanceByLeave(monthAttendance);
           const isCleaningCut = checkPenalty('vệ sinh');
-          const isCSKHCut = checkPenalty('cskh');
+          const isCSKHCut = checkPenalty('cskh') || checkPenalty('chăm sóc khách');
           const isDinnerCut = checkPenalty('ăn tối');
           const isHousingCut =
             checkPenalty('hỗ trợ ở') || checkPenalty('nhà ở') || checkPenalty('mất ở');
