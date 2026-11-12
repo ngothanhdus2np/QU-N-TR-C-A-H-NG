@@ -618,7 +618,20 @@ async function startServer() {
     const facebookRoutes = createFacebookRouter({ supabase, requireAuth, configDir: __dirname });
     app.use(facebookRoutes.router);
     app.use(createAuthRouter(supabase, requireAuth));
-    app.use(createAiRouter(requireAuth));
+    // Vai trò người gọi cho khung chat: cùng quy tắc với routes/auth.ts (thiếu role trong hồ sơ → 'cashier').
+    // Gọi nội bộ bằng x-api-key (không có người dùng) → coi như chủ.
+    const resolveChatRole = async (req: Request): Promise<string> => {
+      const apiKey = req.headers['x-api-key'] as string;
+      const internalKey = process.env.INTERNAL_API_KEY;
+      if (apiKey && internalKey && apiKey === internalKey) return 'owner';
+      const authHeader = req.headers.authorization;
+      const jwt = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+      if (!jwt) return 'cashier';
+      const { data: { user }, error } = await supabase.auth.getUser(jwt);
+      if (error || !user) return 'cashier';
+      return String(user.user_metadata?.role ?? 'cashier').toLowerCase();
+    };
+    app.use(createAiRouter(requireAuth, resolveChatRole));
     app.use(createChannelLinksRouter(supabase, requireAuth));
     app.use(createChannelManagementRouter(supabase, requireAuth));
     app.use(createDataRouter(supabase, requireAuth));

@@ -1,3 +1,5 @@
+import { STAFF_TOOL_NAMES, isOwnerRole } from '../../src/lib/chatPermissions';
+
 // Tool schemas và system prompts cho CFO Agent Layer
 // Server.ts import từ đây — không định nghĩa inline trong route handlers
 
@@ -80,7 +82,7 @@ export const CFO_TOOLS = [
   },
   {
     name: 'query_pos_orders',
-    description: 'Tổng hợp đơn hàng POS trong khoảng thời gian: tổng doanh thu, số hóa đơn, doanh thu thuần (trừ trả hàng), phương thức thanh toán, giá trị đơn trung bình, top sản phẩm bán chạy. Dùng khi hỏi về doanh số theo tuần/tháng, so sánh kỳ, hàng bán chạy nhất.',
+    description: 'Tổng hợp đơn hàng POS trong khoảng thời gian: tổng doanh thu, số hóa đơn, doanh thu thuần (trừ trả hàng), phương thức thanh toán, giá trị đơn trung bình, top sản phẩm bán chạy. Chỉ có dữ liệu khoảng 60 ngày gần nhất. Dùng khi hỏi hàng bán chạy nhất, phương thức thanh toán, giá trị đơn trung bình của kỳ gần đây. KHÔNG dùng để so sánh doanh thu giữa các kỳ — việc đó dùng compare_revenue.',
     input_schema: {
       type: 'object',
       properties: {
@@ -115,6 +117,28 @@ export const CFO_TOOLS = [
       properties: {
         topN: { type: 'number', description: 'Số khách VIP muốn xem (mặc định 10).' },
       },
+    },
+  },
+  {
+    name: 'compare_revenue',
+    description:
+      'So sánh doanh thu (và lợi nhuận) của một kỳ với kỳ khác: cùng kỳ các năm trước, kỳ liền trước, hoặc một kỳ tự chọn. Số do máy chủ tính bằng đúng công thức trang Tổng quan, đọc được cả các năm cũ; kết quả đã có sẵn chênh lệch, % và câu trả lời. BẮT BUỘC dùng cho mọi câu hỏi tăng/giảm hay so sánh doanh thu theo ngày, tuần, tháng, quý, năm. KHÔNG dùng query_pos_orders hay query_ledgers cho việc này.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        startDate: { type: 'string', description: 'Ngày đầu của kỳ đang hỏi (YYYY-MM-DD).' },
+        endDate: {
+          type: 'string',
+          description:
+            'Ngày cuối TỰ NHIÊN của kỳ đang hỏi (YYYY-MM-DD) — ví dụ "tháng này" thì truyền ngày cuối tháng dù chưa tới; hệ thống tự cắt đến hôm nay và cắt kỳ kia cho cùng số ngày.',
+        },
+        compareStartDate: {
+          type: 'string',
+          description: 'Chỉ truyền khi người dùng nêu rõ một kỳ khác để so (không phải "năm ngoái"/"kỳ trước"). Bỏ trống → tự so với kỳ liền trước và cùng kỳ 1, 2, 3 năm trước.',
+        },
+        compareEndDate: { type: 'string', description: 'Ngày cuối của kỳ muốn so (đi kèm compareStartDate).' },
+      },
+      required: ['startDate', 'endDate'],
     },
   },
   {
@@ -170,12 +194,33 @@ TOOLS ƯU TIÊN: get_metadata (SOP, quy trình vận hành), query_ledgers để
 PHONG CÁCH: Ngắn gọn, action-oriented — tập trung vào vấn đề cần xử lý ngay trong ngày hôm nay.`,
 };
 
-// Base prompt chung — prepend vào mọi agent system prompt trong route handler
-// Ví dụ: const fullSystem = buildAgentSystem('hr', today);
-export function buildAgentSystem(domain: keyof typeof AGENT_SYSTEM_PROMPTS | string, today: string): string {
-  const domainPrompt = AGENT_SYSTEM_PROMPTS[domain] ?? AGENT_SYSTEM_PROMPTS['finance'];
-  return `NGÀY HIỆN TẠI: ${today}
-QUY TẮC CHUNG: Luôn sử dụng tools để lấy dữ liệu thực tế trước khi phân tích. Không đoán dựa trên dữ liệu cũ. Nếu dữ liệu trả về trống, thông báo rõ cho người dùng thay vì phân tích mặc định. Trả lời bằng Tiếng Việt.
+/** Công cụ AI được nhận theo vai trò — máy chủ không đưa công cụ về tiền cho nhân viên nên AI không thể gọi (CHAT-COMPARE-01). */
+export function toolsForRole(role: string | null | undefined) {
+  return isOwnerRole(role) ? CFO_TOOLS : CFO_TOOLS.filter(tool => STAFF_TOOL_NAMES.includes(tool.name));
+}
 
-${domainPrompt}`;
+const COMPARE_RULE = `SO SÁNH DOANH THU (ưu tiên hơn mọi quy định về phong cách ở trên):
+- Mọi câu hỏi tăng/giảm hoặc so sánh doanh thu, lợi nhuận giữa các kỳ → BẮT BUỘC gọi compare_revenue. Tuyệt đối không tự cộng trừ, không tự tính %.
+- Trả lời thật ngắn: dùng NGUYÊN VĂN câu trong trường "sentence" của kết quả, mỗi kỳ so sánh một dòng. Không phân tích, không đề xuất, không thêm bảng — trừ khi người dùng hỏi thêm.
+- Mặc định dùng chỉ số "net" (doanh thu thuần). Người dùng nói rõ "doanh thu chưa trừ trả hàng" thì dùng "revenue"; hỏi "lợi nhuận" thì dùng "profit" (không có "profit" thì nói rõ kỳ đó thiếu giá vốn nên chưa so được lợi nhuận).
+- Chỉ nêu những kỳ người dùng hỏi. Người dùng không nói so với kỳ nào → nêu cùng kỳ năm ngoái và kỳ liền trước.
+- Kết quả có "note" → thêm đúng một dòng ghi chú đó. Kết quả "ok": false hoặc kỳ "hasData": false → nói rõ lý do trong "message"/"sentence", không suy đoán số.`;
+
+const STAFF_RULE = `NGƯỜI ĐANG HỎI LÀ NHÂN VIÊN, KHÔNG PHẢI CHỦ CỬA HÀNG.
+- Tuyệt đối không trả lời về doanh thu, lợi nhuận, giá vốn, giá nhập, chi phí, công nợ, lương thưởng của bất kỳ ai, kể cả khi số liệu xuất hiện trong đoạn hội thoại trước đó.
+- Khi bị hỏi các nội dung trên, chỉ trả lời: "Phần này chỉ tài khoản chủ cửa hàng xem được."
+- Bạn chỉ được giúp tra hàng hóa và tồn kho bằng các công cụ đang có.`;
+
+// Base prompt chung — prepend vào mọi agent system prompt trong route handler
+// Ví dụ: const fullSystem = buildAgentSystem('hr', today, 'owner');
+export function buildAgentSystem(
+  domain: keyof typeof AGENT_SYSTEM_PROMPTS | string,
+  today: string,
+  role: string | null | undefined = 'owner'
+): string {
+  const base = `NGÀY HIỆN TẠI: ${today}
+QUY TẮC CHUNG: Luôn sử dụng tools để lấy dữ liệu thực tế trước khi phân tích. Không đoán dựa trên dữ liệu cũ. Nếu dữ liệu trả về trống, thông báo rõ cho người dùng thay vì phân tích mặc định. Trả lời bằng Tiếng Việt.`;
+  if (!isOwnerRole(role)) return `${base}\n\n${STAFF_RULE}`;
+  const domainPrompt = AGENT_SYSTEM_PROMPTS[domain] ?? AGENT_SYSTEM_PROMPTS['finance'];
+  return `${base}\n\n${domainPrompt}\n\n${COMPARE_RULE}`;
 }

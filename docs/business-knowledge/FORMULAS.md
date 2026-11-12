@@ -1523,6 +1523,33 @@ Kỳ mặc định của trang = Hôm nay (chưa chọn kỳ); các trang con kh
 **Biểu đồ "Doanh thu thuần"** (khoảng riêng: tháng này / tháng trước / 7 / 30 ngày): theo ngày = doanh thu thuần ngày (bảng KiotViet, ngày chưa có dòng thì lấy từ đơn app); theo giờ = đơn bán + phiếu trả − theo giờ bán; theo thứ = cộng theo thứ trong tuần.
 **Top 10 hàng bán chạy:** theo mã cha (cộng biến thể), doanh thu thuần hoặc số lượng, đã trừ hàng trả; khoảng riêng: hôm nay / 7 ngày / tháng này / tháng trước.
 
+## 25. KHUNG CHAT — SO SÁNH DOANH THU GIỮA CÁC KỲ (CHAT-COMPARE-01) — thêm 2026-11-12 (bản xem thử, chờ duyệt)
+
+Source: `src/lib/revenueCompare.ts` (`planRevenueCompare`, `summarizeRevenueCompare`, `formatMoneyVi`; test `tests/unit/revenueCompare.test.ts`); công cụ AI `compare_revenue` ở `services/agents/cfoAgent.ts`; chạy ở `components/ChatInterface.tsx`; phân quyền ở `src/lib/chatPermissions.ts` + `routes/ai.ts`.
+
+**Nguyên tắc:** AI không tự tính. Số của từng kỳ lấy từ `GET /api/overview/sales-figures` (mục 24 — cùng hàm `figuresFromOrders` với 6 ô trang Tổng quan, đọc được cả năm cũ). Chênh lệch, % và câu trả lời do code viết sẵn; AI chỉ chuyển lời.
+
+**Chọn kỳ** (cùng cách với trang Tổng quan: `classifyPeriod` + `buildCompareRanges`):
+- Kỳ đang hỏi = từ ngày đầu đến **ngày cuối được tính** = ngày nhỏ hơn giữa (ngày cuối của kỳ, hôm nay theo giờ Việt Nam).
+- Không nêu kỳ để so → kỳ liền trước + cùng kỳ 1, 2, 3 năm trước (cùng ngày dương lịch). Kỳ năm không có "kỳ liền trước".
+- **Kỳ chưa hết → so với cùng số ngày:** kỳ kia cắt đến (ngày đầu kỳ kia + số ngày đã qua của kỳ đang hỏi). Ví dụ hôm nay 12/11/2026 hỏi "tháng này so với năm ngoái" → 01–12/11/2026 so với 01–12/11/2025. Áp dụng cả khi người dùng tự nêu kỳ để so.
+- Giới hạn: mỗi kỳ ≤ 400 ngày; kỳ chưa bắt đầu → từ chối.
+
+**Công thức** (cho từng chỉ số: Doanh thu thuần — mặc định, Doanh thu chưa trừ trả hàng, Lợi nhuận):
+- Chênh lệch = số kỳ đang hỏi − số kỳ kia.
+- % = Chênh lệch / số kỳ kia × 100, làm tròn 1 chữ số thập phân (`deltaPct`). Kỳ kia ≤ 0 → không tính %, chỉ báo số tiền chênh.
+- Hướng: chênh lệch > 0 = "tăng", < 0 = "giảm", = 0 = "không đổi".
+- Lợi nhuận chỉ so khi CẢ HAI kỳ có giá vốn.
+
+**Quy tắc đặc biệt:**
+- Kỳ không có đơn nào trong app → trả "chưa có số liệu", không suy đoán. Kỳ đang hỏi không có số → không so sánh.
+- Tiền hiển thị: ≥ 1 tỷ → "1,25 tỷ"; ≥ 1 triệu → "410,2 triệu"; nhỏ hơn → "850.000 đ".
+- Cùng kỳ năm trước theo ngày DƯƠNG lịch (như trang Tổng quan) → tháng 1–2 có thể lệch Tết giữa các năm.
+
+**Phân quyền:** chỉ tài khoản `owner` được hỏi về tiền. Tài khoản khác (kể cả `manager`): máy chủ chỉ đưa cho AI hai công cụ tra hàng hóa (`get_inventory_alerts`, `get_product_details`; giá nhập chỉ kèm khi có quyền "xem giá vốn"), nên AI không thể lấy số doanh thu, lợi nhuận, lương, công nợ. Vai trò đọc từ phiên đăng nhập ở máy chủ (thiếu vai trò trong hồ sơ → coi như thu ngân).
+
+**Nguồn dữ liệu đầu vào:** bảng `pos_orders` (bỏ đơn hủy), `pos_products.import_price`, `inventory_transactions`; kỳ trước hôm qua đọc bảng tổng `sales_day_summary`.
+
 ## 22. SƠ ĐỒ KỆ — TÌNH TRẠNG ĐỦ SIZE THEO MẶT KỆ — thêm 2026-10-14
 
 **Source**: `src/lib/shelfMap.ts` (`stockStatus`, `parseShelfLocation`, `splitSku`, `buildShelfInventory`, `summarizeSide`, `storeTotals`). Bố trí kệ: `constants/shelfLayout.ts`. Trang: `components/shelf-map/ShelfMapPage.tsx` (tab `shelf-map`).

@@ -7,6 +7,16 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 CHAT-COMPARE-01 — Khung chat hỏi doanh thu tăng/giảm + chỉ chủ được hỏi về tiền *(code xong 2026-11-12 trên nhánh `feat/chat-so-sanh-doanh-thu`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
+
+> Chi tiết: HISTORY.md 2026-11-12, FORMULAS.md §25.
+> - [ ] **Chưa verify trên trình duyệt, chưa thử với Claude thật.** Khi xem thử: đăng nhập tài khoản chủ, mở nút chat, hỏi "Doanh thu tháng 6 năm nay so với năm ngoái?" → đối chiếu con số với ô Doanh thu thuần ở Tổng quan (chọn Tháng 6). Kiểm tra AI có trả lời ngắn đúng câu viết sẵn không (nếu AI vẫn phân tích dài → siết thêm lời dặn `COMPARE_RULE`).
+> - [ ] Đăng nhập tài khoản thu ngân → hỏi doanh thu → phải bị từ chối. Nếu tài khoản CHỦ bị từ chối: hồ sơ tài khoản thiếu vai trò `owner` (máy chủ coi thiếu vai trò là thu ngân) → đặt lại vai trò ở Cài đặt › Tài khoản.
+> - [ ] Theo ghi chú cũ ở mục BUSINESS-SCREEN-01, dữ liệu bán hàng trong app dừng ở 10/07/2026 (chưa nhập KiotViet sau đó). Nếu vẫn vậy → hỏi "tháng này" sẽ ra "chưa có số liệu" cho tới khi nhập.
+> - [ ] Chờ user quyết: tài khoản quản lý (`manager`) hiện cũng bị chặn hỏi về tiền — giữ vậy hay cho phép.
+> - [ ] Giai đoạn sau (user đã nêu): nhân viên hỏi nội quy / lương thưởng của chính mình qua khung chat (RAG tài liệu `HỆ THỐNG NỘI QUY - QUY ĐỊNH CHÍNH/`), không hỏi được lương người khác.
+> - [ ] Ngoài phạm vi đợt này: `/api/overview/sales-figures` chỉ yêu cầu đăng nhập, chưa chặn theo vai trò (đã đọc code) → người rành kỹ thuật dùng tài khoản nhân viên vẫn gọi thẳng được. Dữ liệu tải sẵn ở trình duyệt cho tài khoản nhân viên gồm những gì: chưa kiểm tra.
+
 ### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.
