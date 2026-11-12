@@ -1580,3 +1580,29 @@ Cùng số, cùng dòng phụ với trang gốc (các trang con giữ nguyên ô
 | Tiền nằm trong hàng | Tồn kho | Không | `buildInventorySnapshot().stockCost` |
 | Size trên kệ | Tồn kho | Không | `buildInventorySnapshot().size` |
 | Nhân viên bán được | Nhân viên | Có | `computeStaffSales` (Σ doanh số NV; % trên doanh thu cửa hàng khi số bán phủ hết kỳ) |
+
+## 26. KIỂM TRA SỐ LIỆU — SO HAI NGUỒN DOANH THU + NIÊM PHONG THÁNG (DATA-CHECK-01) — thêm 2026-11-12 (bản xem thử, chờ duyệt)
+
+Source: `src/lib/dataCheck.ts` (`buildMonthCheck`, `diffAgainstSeal`, `recordTotalsByMonth`, `summarizeYear`; test `tests/unit/dataCheck.test.ts`); máy chủ `routes/dataCheck.ts` (`buildYearCheck`; test `routes/dataCheck.test.ts`); trang `components/settings/tabs/DataCheckTab.tsx` (Cài đặt › Dữ liệu › Kiểm tra số liệu, chỉ chủ).
+
+**Vì sao cần:** app giữ doanh thu ở hai nơi — từng hóa đơn (`pos_orders`; 6 ô trang Tổng quan tính từ đây) và bảng doanh thu theo ngày (`revenue_records`, nhập từ báo cáo KiotViet; trang Doanh thu cửa hàng và biểu đồ đọc từ đây). Hai nơi có thể lệch nhau; trang này chỉ ĐỌC và báo chỗ lệch, không sửa số.
+
+**Số của từng tháng (doanh thu thuần, đơn vị đồng, làm tròn tới đồng):**
+- Tính từ hóa đơn = `figuresFromOrders(đơn của tháng).net` — đúng hàm của trang Tổng quan (mục 24): Σ doanh thu đơn bán sau giảm giá − Σ giá trị phiếu trả; bỏ đơn hủy; ngày theo giờ Việt Nam. Kèm số hóa đơn bán.
+- Bảng theo ngày = Σ cột `net_revenue` của các dòng trong tháng.
+- Chênh lệch hai nguồn = (tính từ hóa đơn) − (bảng theo ngày). Bằng 0 = "Khớp"; khác 0 dù 1 đồng = "Lệch".
+- So với KiotViet = (số của app) − (số doanh thu thuần KiotViet người dùng gõ), tính riêng cho từng nguồn.
+
+**Hai kiểm tra phụ:**
+- Trong chính bảng theo ngày: Σ (tổng tiền hàng − giảm giá − giá trị trả) − Σ `net_revenue`. Khác 0 → trang Doanh thu cửa hàng (đọc cột doanh thu thuần) và biểu đồ Tổng quan (`figuresFromRecords`, cộng theo công thức) có thể hiện hai số khác nhau cho tháng đó.
+- Bảng tổng theo ngày `sales_day_summary` (ô Tổng quan đọc cho kỳ dài, mục 24): Σ `net` của tháng − (tính từ hóa đơn). Chỉ so với tháng đã kết thúc (tháng đang chạy bảng chưa có hôm qua/hôm nay).
+
+**Niêm phong:**
+- Chỉ tháng đã kết thúc (trước tháng hiện tại theo giờ Việt Nam) và có ít nhất một nguồn có số.
+- Lúc niêm phong máy chủ TỰ TÍNH LẠI rồi lưu vào bảng `data_check_seals`: doanh thu thuần từ hóa đơn, số hóa đơn, doanh thu thuần bảng theo ngày, số KiotViet (nếu có nhập), người chốt, lúc chốt. Không dùng số trình duyệt gửi lên.
+- "Số đã thay đổi" khi một trong ba số (doanh thu thuần từ hóa đơn, số hóa đơn, doanh thu thuần bảng theo ngày) hiện tại khác số đã lưu — kể cả từ "chưa có" thành "có" hoặc ngược lại. Số KiotViet đã nhập không tham gia so sánh này.
+- Niêm phong / bỏ niêm phong ghi vào `audit_logs` (table_name = `data_check_seals`).
+
+**Quy tắc đặc biệt:** tháng không có đơn → "—" (không phải 0); tháng đang chạy không niêm phong được; kết quả nhớ tạm 60 giây ở máy chủ (nút "Tính lại" bỏ qua); chưa có bảng `data_check_seals` (chưa chạy migration 049) → phần so sánh vẫn chạy, chỉ chưa niêm phong được.
+
+**Nguồn dữ liệu đầu vào:** `pos_orders` (bỏ `status = cancelled`), `revenue_records` (cột `date`, `total_gross_revenue`, `discount`, `returns_value`, `net_revenue`), `sales_day_summary` (`net`), `data_check_seals`.

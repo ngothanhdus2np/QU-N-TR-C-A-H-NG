@@ -55,6 +55,7 @@ import { createOverviewRouter } from './routes/overviewSummary';
 import { createSalesFiguresRouter, supabaseSource } from './routes/salesFigures';
 import { runSalesDayJob } from './routes/salesDaySummary';
 import { createSystemRouter } from './routes/system';
+import { createDataCheckRouter } from './routes/dataCheck';
 import { initSystemEvents, recordTaskEvent, runTracked } from './services/systemEvents';
 import {
   botServiceStatus,
@@ -635,6 +636,7 @@ async function startServer() {
     app.use(createInventoryRouter(supabase, requireAuth));
     app.use(createOverviewRouter(supabase, requireAuth));
     app.use(createSalesFiguresRouter(supabase, requireAuth));
+    app.use(createDataCheckRouter(supabase, requireAuth));
     app.use(createAdsSpendSyncRouter(supabase, requireAuth));
     app.use(createPosMobileRouter(supabase, requireAuth));
 

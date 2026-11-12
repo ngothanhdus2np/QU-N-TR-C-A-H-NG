@@ -7,6 +7,15 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 DATA-CHECK-01 — Trang Kiểm tra số liệu: so hai nguồn doanh thu + niêm phong tháng *(code xong 2026-11-12 trên nhánh `feat/kiem-tra-so-lieu`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
+
+> Chi tiết: HISTORY.md 2026-11-12, FORMULAS.md §26. Nhánh này tách riêng khỏi `feat/chat-so-sanh-doanh-thu` (đưa lên riêng từng cái được); gộp cả hai thì HISTORY.md / TODO.md xung đột ở đầu file → giữ cả hai đoạn.
+> - [ ] **Chưa chạy với dữ liệu thật.** Sau deploy: kiểm tra migration 049 đã áp dụng (bảng `data_check_seals`), mở Cài đặt › Dữ liệu › Kiểm tra số liệu bằng tài khoản chủ, xem từng năm 2023 → 2026. Để ý thời gian tải (mỗi năm đọc toàn bộ hóa đơn của năm đó, 3 tháng một lượt) — nếu quá chậm thì chuyển sang cộng bằng SQL.
+> - [ ] Tháng nào "Lệch": tìm nguyên nhân TRƯỚC khi sửa gì (đơn hủy, đơn trả khác tháng, nhập lại file KiotViet, dòng bảng theo ngày bị trùng ngày). Chưa có màn hình xem lệch theo từng ngày — làm tiếp nếu user cần.
+> - [ ] Việc của user: gõ số doanh thu thuần KiotViet từng tháng để so ba bên, rồi niêm phong các tháng đã khớp.
+> - [ ] Chưa làm: tự kiểm tra định kỳ + nhắn Zalo khi tháng đã niêm phong bị đổi (hiện chỉ thấy khi mở trang). Nếu làm: đăng ký việc chạy ngầm mới vào `src/lib/taskRegistry.ts`.
+> - [ ] Tài khoản chủ bị báo "Chỉ chủ cửa hàng…" → hồ sơ tài khoản thiếu vai trò `owner` (máy chủ coi thiếu vai trò là thu ngân).
+
 ### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.

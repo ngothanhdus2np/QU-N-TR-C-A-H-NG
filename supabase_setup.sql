@@ -2669,3 +2669,18 @@ CREATE INDEX IF NOT EXISTS idx_system_events_created ON public.system_events (cr
 ALTER TABLE public.system_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.system_events FROM anon;
 REVOKE ALL ON public.system_events FROM authenticated;
+
+-- === 049_data_check_seals.sql (DATA-CHECK-01) ===
+CREATE TABLE IF NOT EXISTS public.data_check_seals (
+  month TEXT PRIMARY KEY CHECK (month ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),  -- 'YYYY-MM'
+  orders_net NUMERIC,      -- doanh thu thuần tính từ từng hóa đơn (pos_orders) lúc niêm phong; NULL = lúc đó chưa có hóa đơn
+  orders_count INTEGER,    -- số hóa đơn bán lúc niêm phong
+  records_net NUMERIC,     -- doanh thu thuần cộng từ bảng theo ngày (revenue_records) lúc niêm phong; NULL = lúc đó chưa có dòng
+  kiotviet_net NUMERIC,    -- số doanh thu thuần của KiotViet do chủ nhập để đối chiếu (không bắt buộc)
+  sealed_by TEXT,
+  sealed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.data_check_seals ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.data_check_seals FROM anon;
+REVOKE ALL ON public.data_check_seals FROM authenticated;
