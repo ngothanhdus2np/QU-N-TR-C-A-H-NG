@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { generateId } from '../../src/lib';
+import { computeBillDiscountAmount } from '../../src/lib/billDiscount';
 import POSCart from './POSCart';
 import POSCheckout from './POSCheckout';
 import POSReceiptModal from './POSReceiptModal';
@@ -49,6 +50,7 @@ import ProcessRepairsModal from './ProcessRepairsModal';
 import ShortcutsModal from './ShortcutsModal';
 import SelectInvoiceModal from './SelectInvoiceModal';
 import { useToast } from '../ui/Toast';
+import { translateError } from '../../services/errorMessages';
 
 function useIsMobile() {
   const [isMobile, setIsMobile] = React.useState(() => window.innerWidth < 768);
@@ -675,12 +677,12 @@ const POSComputer: React.FC<POSComputerProps> = ({
   // vì totalBeforeDiscount (= sum item.total) đã net sẵn theo đúng ý nghĩa gốc.
   const itemsDiscountTotal = cart.reduce((acc, item) => acc + (item.discount || 0) * item.quantity, 0);
 
-  const manualDiscountAmount = useMemo(() => {
-    if (discountType === 'percent') {
-      return Math.round((totalBeforeDiscount * discountValue) / 100);
-    }
-    return discountValue;
-  }, [totalBeforeDiscount, discountValue, discountType]);
+  // Giảm giá cả hóa đơn luôn nằm trong [0, tiền hàng]: không âm, % tối đa 100, tiền không
+  // vượt tiền hàng — kể cả khi giỏ bị bớt hàng SAU khi đã gõ giảm giá (src/lib/billDiscount.ts).
+  const manualDiscountAmount = useMemo(
+    () => computeBillDiscountAmount(totalBeforeDiscount, discountValue, discountType),
+    [totalBeforeDiscount, discountValue, discountType]
+  );
 
   const totalDiscount = manualDiscountAmount + autoPromotion;
   const netPayable = Math.max(0, totalBeforeDiscount - totalDiscount + otherFees);
@@ -964,7 +966,7 @@ const POSComputer: React.FC<POSComputerProps> = ({
         setCustomerSearch('');
       } catch (err) {
         setIsCheckoutLocked(false);
-        showStockWarning(err instanceof Error ? err.message : 'Không thể xử lý trả hàng');
+        showStockWarning(translateError(err, 'Không thể xử lý trả hàng'));
       }
       return;
     }
@@ -1148,7 +1150,7 @@ const POSComputer: React.FC<POSComputerProps> = ({
     } catch (err) {
       localStorage.removeItem('pos_checkout_lock');
       setIsCheckoutLocked(false);
-      showStockWarning(err instanceof Error ? err.message : 'Không thể xử lý thanh toán');
+      showStockWarning(translateError(err, 'Không thể xử lý thanh toán'));
     }
   };
 

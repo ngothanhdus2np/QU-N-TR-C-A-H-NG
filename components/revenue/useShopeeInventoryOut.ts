@@ -9,6 +9,7 @@ import {
 import { cleanVNNumber, parseVNDate, normalizeHeader, generateId } from '../../src/lib';
 import { calcShopeeNetProfit } from '../../src/lib/shopeeProfit';
 import { adminStoreRequest } from '../../services/adminStoreApi';
+import { translateError } from '../../services/errorMessages';
 
 // Chuẩn hóa tên đơn vị vận chuyển từ tên đầy đủ Shopee sang tên viết tắt
 const SHIPPING_UNIT_MAP: [string, string][] = [
@@ -455,7 +456,7 @@ export function useShopeeInventoryOut({
       await onUpdateShopeeInventoryOut(list);
       return { updatedDays };
     } catch (err) {
-      return { updatedDays: 0, error: err instanceof Error ? err.message : String(err) };
+      return { updatedDays: 0, error: translateError(err) };
     } finally {
       setSyncingAds(false);
     }

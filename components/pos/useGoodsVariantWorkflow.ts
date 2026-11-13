@@ -1,6 +1,7 @@
 import React from 'react';
 import { AppDataSurgicalUpdate, POSProduct } from '../../types';
 import { cartesianProduct, formatAutoSku, generateId, getNextSKUNumber } from '../../src/lib';
+import { translateError } from '../../services/errorMessages';
 
 type ViewModeUnit = { name: string; price: number; directSale: boolean };
 type ViewModeAttribute = { id: string; type: string; values: string[]; currentValue: string };
@@ -160,7 +161,7 @@ export const useGoodsVariantWorkflow = ({
 
     if (onUpdateSurgical) {
       onUpdateSurgical([{ key: 'posProducts', item: updatedProduct }]).catch(err =>
-        showToast(`Lỗi lưu đơn vị: ${err instanceof Error ? err.message : String(err)}`, 'error')
+        showToast(`Lỗi lưu đơn vị: ${translateError(err)}`, 'error')
       );
     } else {
       onUpdateProducts(
@@ -234,7 +235,7 @@ export const useGoodsVariantWorkflow = ({
 
     if (onUpdateSurgical) {
       onUpdateSurgical(allProducts.map(product => ({ key: 'posProducts', item: product }))).catch(err =>
-        showToast(`Lỗi tạo biến thể: ${err instanceof Error ? err.message : String(err)}`, 'error')
+        showToast(`Lỗi tạo biến thể: ${translateError(err)}`, 'error')
       );
     } else {
       onUpdateProducts([
@@ -459,7 +460,7 @@ export const useGoodsVariantWorkflow = ({
             (variant): AppDataSurgicalUpdate => ({ key: 'posProducts', item: variant })
           ),
         ]).catch(err =>
-          showToast(`Lỗi lưu biến thể: ${err instanceof Error ? err.message : String(err)}`, 'error')
+          showToast(`Lỗi lưu biến thể: ${translateError(err)}`, 'error')
         );
       } else {
         onUpdateProducts([

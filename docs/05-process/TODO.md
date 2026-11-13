@@ -7,6 +7,23 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [ ] 🟡 SAFE-GUARDS-1113 — Chặn xóa khách còn nợ/có đơn + giới hạn giảm giá hóa đơn + lỗi tiếng Việt *(code xong 2026-11-13 trên nhánh `fix/xoa-khach-giam-gia-loi-viet`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
+
+> Chi tiết: HISTORY.md 2026-11-13, FORMULAS.md §2.1 và §8.12. Không có migration SQL.
+> - [ ] **Verify trên trình duyệt** (phiên code không có công cụ preview): (1) trang Khách hàng — bấm Xóa ở khách có đơn/còn nợ phải ra hộp "Không xóa được khách này" + nút "Ngừng hoạt động"; khách mới tạo vẫn xóa được; tick lẫn 2 loại rồi Xóa → chỉ khách sạch bị xóa. (2) POS — ô giảm giá hóa đơn: gõ 150 ở kiểu % phải về 100; không gõ được dấu trừ; gõ tiền lớn hơn tiền hàng phải về bằng tiền hàng. (3) Tắt mạng rồi lưu một sản phẩm → toast tiếng Việt, không có chữ tiếng Anh.
+> - [ ] Nhánh tách từ `main` (05/11). Các nhánh mới hơn chưa gộp (`feat/kiem-tra-so-lieu`, `feat/chat-so-sanh-doanh-thu` 12/11, `feat/he-thong-giai-doan-1`) có thể đụng `components/orders/OrderInvoices.tsx` / `routes/data.ts` khi gộp — xung đột nếu có chỉ ở dòng hiện lỗi.
+> - [ ] Còn chưa phủ `translateError` (cố ý để lại): dải báo "LỖI ĐỒNG BỘ…" trong `hooks/useAppData.ts` (chuỗi này còn được dùng để phân loại lỗi thử-lại), `components/LoginPage.tsx` (tạo tài khoản chủ lần đầu), `components/ui/ErrorBoundary.tsx` (màn báo sập), `components/orders/purchase-invoices/utils.ts`.
+> - [ ] Xóa hết sạch danh sách khách (chọn tất cả, tất cả đều "sạch") vẫn đi đường `POST /api/data/clear` (chỉ admin) — không qua lớp chặn từng khách. Không mất công nợ vì khách sạch không có công nợ, nhưng nên biết.
+
+### [ ] 🔴 ZALO-ALERT-1113 — Kênh cảnh báo Zalo OA nhiều khả năng không hoạt động bền *(phát hiện 2026-11-13, chưa làm, chờ user chọn kênh)*
+
+> `services/zaloService.ts` + `scripts/health-alert.sh` + `scripts/backup-db.sh` gửi qua **Zalo OA** (`openapi.zalo.me/v2.0/oa/message`) bằng MỘT mã truy cập cố định trong `.env.local`, không tự làm mới.
+> - Mã truy cập OA có hạn dùng và phải đổi định kỳ bằng refresh token (refresh token hết hạn nếu 3 tháng không dùng) → mã cố định sẽ chết sau khi cấu hình không lâu. Con số "khoảng 1 ngày" là theo hiểu biết chung, chưa xác nhận được từ tài liệu Zalo trong phiên này.
+> - Tin "tư vấn" của OA chỉ gửi được trong một khoảng thời gian sau lần cuối người nhận nhắn cho OA (nguồn bên thứ ba ghi 48 giờ, nguồn khác ghi 7 ngày) → chủ không nhắn cho OA thường xuyên thì cảnh báo bị từ chối.
+> - Địa chỉ `v2.0/oa/message` là bản cũ; bản hiện hành là `v3.0/oa/message/cs`. Chưa thử được từ phiên này.
+> - [ ] Bấm "gửi thử Zalo" ở Cài đặt › Thông báo trên app thật để biết hiện trạng (đèn Zalo ở Sơ đồ hệ thống sẽ đổi màu nếu Zalo từ chối).
+> - [ ] Chọn hướng: (a) giữ OA + viết phần tự làm mới mã + chuyển sang v3; (b) chuyển cảnh báo sang **Zalo Bot** (tạo ở bot.zaloplatforms.com bằng Zalo cá nhân, mã cố định) — cần thử xem bot có chủ động nhắn được bất cứ lúc nào không; (c) Telegram bot (mã cố định, không giới hạn thời gian); (d) chỉ dựa email + thông báo macOS. Email từ GitHub watchdog vẫn là lớp dự phòng độc lập.
+
 ### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.
@@ -150,6 +167,7 @@
 > (b) **Mua UPS** — sống sót qua mất điện chớp nhoáng (nguyên nhân phổ biến nhất). Không cứu được lần mất điện dài.
 > (c) **Tắt FileVault + bật tự đăng nhập** — máy tự hồi phục hoàn toàn, nhưng **đĩa chứa DB tài chính và dữ liệu khách hàng sẽ không mã hóa**; máy đặt ở cửa hàng nên mất máy là mất sạch dữ liệu.
 > Gợi ý của agent: (b) trước, vì nó xử lý được nguyên nhân hay gặp nhất mà không phải đánh đổi bảo mật. Cân nhắc (c) chỉ khi chấp nhận được rủi ro mất máy.
+> **Cập nhật 2026-11-13**: user cho biết ĐÃ lắp UPS cho iMac — APC Back-UPS Pro 900VA/540W (BR900GI). Hướng (b) coi như xong phần mua. Còn lại: (1) cắm cáp dữ liệu USB từ UPS vào iMac và bật tắt máy an toàn khi pin yếu (Cài đặt hệ thống › Năng lượng › mục UPS) — chưa xác nhận đã làm; (2) cắm cả modem/router vào ổ có pin của UPS, nếu không iMac còn điện nhưng mất mạng; (3) thử rút điện UPS 1–2 phút lúc vắng khách để chắc iMac + mạng vẫn sống; (4) mất điện DÀI hơn thời lượng pin thì vẫn phải có người tới gõ mật khẩu FileVault — mục này vì thế vẫn mở.
 
 ### [x] 🟡 ASTRYX-UI-0917 — Trang Cài đặt giao diện theo Astryx *(bước 1 + 2 xong 2026-09-17, deploy dev 2026-09-18)*
 

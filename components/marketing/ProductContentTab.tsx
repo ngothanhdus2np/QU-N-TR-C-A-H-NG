@@ -11,6 +11,7 @@ import {
   type ProductContentInput,
   type ContentWarning,
 } from '../../services/productContentService';
+import { translateError } from '../../services/errorMessages';
 
 interface SimpleProduct {
   id: string;
@@ -180,7 +181,7 @@ const ProductContentTab: React.FC = () => {
     } catch (err) {
       setWarnings([{
         type: 'format_violation',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       }]);
     } finally {
       setLoading(false);

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Database, Package, Pencil, ServerCog, X } from 'lucide-react';
 import { INVENTORY_COST_METHOD_STORAGE_KEY, InventoryCostMethod } from '../../../src/lib';
 import type { AlertConfig, POSInventorySettings, POSProduct } from '../../../types';
+import { translateError } from '../../../services/errorMessages';
 
 interface GoodsTabProps {
   products: POSProduct[];
@@ -159,7 +160,7 @@ const CategoryEditPopup: React.FC<{
       await onSave(node.path, newPath, canHaveLocation ? location.trim() : '');
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi lưu');
+      setError(translateError(e, 'Lỗi lưu'));
       setSaving(false);
     }
   };
@@ -299,7 +300,7 @@ const CategoryAddPopup: React.FC<{
       await onSave(path, parentPath ? location.trim() : '');
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Lỗi lưu');
+      setError(translateError(e, 'Lỗi lưu'));
       setSaving(false);
     }
   };

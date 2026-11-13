@@ -12,6 +12,7 @@ import {
   type Lamp,
   type LampState,
 } from '../../../src/lib/taskRegistry';
+import { translateError } from '../../../services/errorMessages';
 
 export type SystemMapPage = 'overview' | 'order' | 'jobs' | 'errors' | 'dictionary';
 
@@ -40,7 +41,7 @@ function useSystemStatus() {
           setError(null);
         }
       } catch (e) {
-        if (alive) setError(e instanceof Error ? e.message : 'Không đọc được trạng thái');
+        if (alive) setError(translateError(e, 'Không đọc được trạng thái'));
       }
     };
     void load();

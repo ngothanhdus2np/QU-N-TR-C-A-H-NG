@@ -41,6 +41,7 @@ import { PayrollPrintPreviewModal } from './payroll/PayrollPrintPreviewModal';
 import { buildPayrollPayslipHtml } from './payroll/payrollPayslipPrint';
 import { usePayrollState } from '../hooks/usePayrollState';
 import { useToast } from './ui/Toast';
+import { translateError } from '../services/errorMessages';
 
 interface Props {
   data: AppData;
@@ -238,7 +239,7 @@ const PayrollManager: React.FC<Props> = ({
         showToast(`✅ Đã chốt lương & đúc hồ sơ hiệu năng cho ${payroll.employeeName} thành công!`, 'success');
     } catch (err) {
       console.error(err);
-      const message = err instanceof Error ? err.message : 'Lỗi kết nối';
+      const message = translateError(err, 'Lỗi kết nối');
       showToast(`❌ LỖI SAO LƯU: Không thể lưu dữ liệu lên Cloud. Chi tiết: ${message}`, 'error');
     }
   };
@@ -340,7 +341,7 @@ const PayrollManager: React.FC<Props> = ({
       }
     } catch (err) {
       console.error('Critical Settlement Error:', err);
-      const message = err instanceof Error ? err.message : 'Lỗi không xác định';
+      const message = translateError(err, 'Lỗi không xác định');
       showToast(`Lỗi hệ thống: ${message}`, 'error');
     } finally {
       setIsProcessingSettlement(null);
@@ -748,7 +749,7 @@ const PayrollManager: React.FC<Props> = ({
       }
     } catch (err) {
       console.error(err);
-      const message = err instanceof Error ? err.message : 'Lỗi kết nối';
+      const message = translateError(err, 'Lỗi kết nối');
       showToast(`❌ Lỗi khi tính lại: ${message}`, 'error');
     }
   };
@@ -793,7 +794,7 @@ const PayrollManager: React.FC<Props> = ({
       }
     } catch (err) {
       console.error(err);
-      const message = err instanceof Error ? err.message : 'Lỗi kết nối';
+      const message = translateError(err, 'Lỗi kết nối');
       showToast(`❌ Lỗi khi cập nhật: ${message}`, 'error');
     }
   };

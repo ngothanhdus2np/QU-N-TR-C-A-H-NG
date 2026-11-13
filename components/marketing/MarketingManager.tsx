@@ -46,6 +46,7 @@ import ProductContentTab from './ProductContentTab';
 import MarketingSettingsTab from './MarketingSettingsTab';
 import { useMarketingState, MarketingTab } from '../../hooks/useMarketingState';
 import { SingleDatePicker } from '../shared';
+import { translateError } from '../../services/errorMessages';
 
 interface MarketingManagerProps {
   brandProfile: BrandProfile;
@@ -423,7 +424,7 @@ const MarketingManager: React.FC<MarketingManagerProps> = ({
       setDrafts(prev => [...prev, ...data]);
       setActiveTab('calendar');
     } catch (e) {
-      alert('Lỗi AI: ' + (e as Error).message);
+      alert('Lỗi AI: ' + translateError(e));
     } finally {
       setLoading(false);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, ShoppingBag, X, Loader2 } from 'lucide-react';
 import { POSProduct } from '../../types';
+import { translateError } from '../../services/errorMessages';
 
 interface Shop {
   id: string;
@@ -104,7 +105,7 @@ export function BulkChannelLinkModal({ isOpen, onClose, selectedIds, products, o
       onSuccess?.();
       onClose();
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(translateError(e));
     } finally {
       setProcessing(false);
     }

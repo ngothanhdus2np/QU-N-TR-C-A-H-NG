@@ -21,6 +21,7 @@ import {
   FileDown,
   RefreshCw,
 } from 'lucide-react';
+import { translateError } from '../../services/errorMessages';
 
 const PAGE_SIZE = 100;
 
@@ -140,7 +141,7 @@ const InventoryOutTab: React.FC<Props> = ({
       setSyncMsg(`Đã thêm ${result.inserted} dòng sản phẩm mới, bỏ qua ${result.skipped} dòng đã có`);
       setTimeout(() => setSyncMsg(null), 5000);
     } catch (err) {
-      setSyncMsg(`Lỗi: ${err instanceof Error ? err.message : 'Không kết nối được bot'}`);
+      setSyncMsg(`Lỗi: ${translateError(err, 'Không kết nối được bot')}`);
       setTimeout(() => setSyncMsg(null), 5000);
     } finally {
       setSyncing(false);
@@ -158,7 +159,7 @@ const InventoryOutTab: React.FC<Props> = ({
           : `Đã tự động phân bổ QC cho ${result.updatedDays} ngày (2 shop)`
       );
     } catch (err) {
-      setAdsSyncMsg(`Lỗi: ${err instanceof Error ? err.message : 'Không kết nối được bot'}`);
+      setAdsSyncMsg(`Lỗi: ${translateError(err, 'Không kết nối được bot')}`);
     } finally {
       setTimeout(() => setAdsSyncMsg(null), 5000);
     }

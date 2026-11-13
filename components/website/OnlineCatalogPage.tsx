@@ -4,6 +4,7 @@ import { GoodsPagination } from '../pos/GoodsPagination';
 import { GoodsProductDetailPanel } from '../pos/GoodsProductDetailPanel';
 import type { POSProduct } from '../../types';
 import { toggleChannelBackend } from '../../services/channelLinkService';
+import { translateError } from '../../services/errorMessages';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -169,12 +170,12 @@ export default function OnlineCatalogPage({ navigationSlot, products }: Props) {
       setShopeeByShop(json.shopee_by_shop ?? {});
       setShops(json.shops ?? []);
     } catch (err: unknown) {
-      const msg = err instanceof Error
-        ? err.message
+      const raw = err instanceof Error
+        ? err
         : (err as Record<string, unknown>)?.message
           ? String((err as Record<string, unknown>).message)
-          : JSON.stringify(err);
-      setLoadError(msg);
+          : '';
+      setLoadError(translateError(raw, 'Không tải được danh mục bán online. Vui lòng thử lại.'));
     } finally {
       setLoading(false);
     }

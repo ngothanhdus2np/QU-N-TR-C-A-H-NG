@@ -23,6 +23,13 @@ import POSQuickCustomerModal, { type QuickCustomerForm } from '../pos/POSQuickCu
 import CustomerDetailPage from './CustomerDetailPage';
 import { apiService, type CustomerStatRow } from '../../services/apiService';
 import { useGlobalSearchHandoff } from '../../hooks/useGlobalSearchHandoff';
+import { useToast } from '../ui/Toast';
+import { translateError } from '../../services/errorMessages';
+import {
+  getCustomerDeleteBlock,
+  customerDeleteBlockMessage,
+  splitDeletableCustomers,
+} from '../../src/lib/customerDeleteGuard';
 
 interface Props {
   customers: POSCustomer[];
@@ -96,6 +103,7 @@ const CustomerListPage: React.FC<Props> = ({
   onUpdateSurgical,
   isLoading = false,
 }) => {
+  const { showToast } = useToast();
   // Số liệu bán/nợ/giao dịch cuối theo khách hàng — tính sẵn ở server (GET /api/data/customer-stats)
   // thay vì kéo hết pos_orders về client rồi tính bằng JS (nguyên nhân trang này từng chậm hơn
   // hẳn trang Hàng hoá dù ít bản ghi hơn). Xem docs/business-knowledge/FORMULAS.md.
@@ -486,17 +494,44 @@ const CustomerListPage: React.FC<Props> = ({
     setPosForm(emptyPOSForm());
   };
 
+  // Khách còn nợ / đã có đơn không được xóa (xem src/lib/customerDeleteGuard.ts). Giao diện
+  // chặn sớm theo số liệu đã tải; máy chủ chặn lại lần nữa (routes/data.ts) phòng số liệu cũ.
+  const debtHistoryCustomerIds = useMemo(
+    () => new Set((customerDebtHistory || []).map(r => r.customerId)),
+    [customerDebtHistory]
+  );
+  const deleteTarget = useMemo(
+    () => (deleteId ? customers.find(c => c.id === deleteId) ?? null : null),
+    [deleteId, customers]
+  );
+  const deleteBlock = deleteTarget
+    ? getCustomerDeleteBlock(deleteTarget, statsMap.get(deleteTarget.id), debtHistoryCustomerIds.has(deleteTarget.id))
+    : null;
+  const bulkSplit = useMemo(
+    () =>
+      splitDeletableCustomers(
+        customers.filter(c => selectedIds.has(c.id)),
+        statsMap,
+        debtHistoryCustomerIds
+      ),
+    [customers, selectedIds, statsMap, debtHistoryCustomerIds]
+  );
+
   const handleDelete = async () => {
-    if (!deleteId) return;
-    onUpdateCustomers(customers.filter(c => c.id !== deleteId));
+    if (!deleteId || statsLoading || deleteBlock) return;
+    const id = deleteId;
+    setDeleteId(null);
+    onUpdateCustomers(customers.filter(c => c.id !== id));
     if (onUpdateSurgical) {
       try {
-        await onUpdateSurgical([{ key: 'posCustomers', item: { id: deleteId }, isDelete: true }]);
+        await onUpdateSurgical([{ key: 'posCustomers', item: { id }, isDelete: true }]);
       } catch (err) {
+        // Máy chủ từ chối (vd khách vừa phát sinh đơn ở máy khác) — updateSurgical đã tự trả
+        // khách về danh sách; báo cho người dùng biết thay vì im lặng.
         console.error('[CustomerListPage] handleDelete failed', err);
+        showToast(translateError(err, 'Không xóa được khách hàng. Vui lòng thử lại.'), 'error');
       }
     }
-    setDeleteId(null);
   };
 
   const handleToggleStatus = async (customer: POSCustomer) => {
@@ -559,16 +594,20 @@ const CustomerListPage: React.FC<Props> = ({
   };
 
   const handleBulkDelete = async () => {
-    if (selectedIds.size === 0) return;
-    const ids = Array.from(selectedIds);
-    onUpdateCustomers(customers.filter(c => !selectedIds.has(c.id)));
-    setSelectedIds(new Set());
+    if (selectedIds.size === 0 || statsLoading) return;
+    // Chỉ xóa khách xóa được; khách còn nợ / đã có đơn được giữ lại và vẫn đang được chọn.
+    const ids = bulkSplit.deletable.map(c => c.id);
+    if (ids.length === 0) return;
+    const idSet = new Set(ids);
+    onUpdateCustomers(customers.filter(c => !idSet.has(c.id)));
+    setSelectedIds(new Set(bulkSplit.blocked.map(c => c.id)));
     setDetailCustomer(null);
     if (onUpdateSurgical) {
       try {
         await onUpdateSurgical(ids.map(id => ({ key: 'posCustomers', item: { id }, isDelete: true })));
       } catch (err) {
         console.error('[CustomerListPage] bulkDelete failed', err);
+        showToast(translateError(err, 'Không xóa được khách hàng. Vui lòng thử lại.'), 'error');
       }
     }
   };
@@ -1299,22 +1338,37 @@ const CustomerListPage: React.FC<Props> = ({
               <Trash2 className="w-6 h-6 text-rose-600" />
             </div>
             <h3 className="text-base font-semibold text-slate-800 mb-1">
-              Xóa {selectedIds.size} khách hàng?
+              {statsLoading
+                ? 'Đang kiểm tra công nợ và đơn hàng…'
+                : bulkSplit.deletable.length > 0
+                  ? `Xóa ${bulkSplit.deletable.length} khách hàng?`
+                  : 'Không có khách nào xóa được'}
             </h3>
-            <p className="text-sm text-slate-500 mb-5">Hành động này không thể hoàn tác.</p>
-            <div className="flex gap-2">
+            {!statsLoading && bulkSplit.blocked.length > 0 && (
+              <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2 mb-2 text-left">
+                {bulkSplit.blocked.length} khách còn nợ hoặc đã có đơn hàng sẽ được giữ lại. Muốn ẩn
+                những khách này, hãy dùng "Ngừng hoạt động".
+              </p>
+            )}
+            {!statsLoading && bulkSplit.deletable.length > 0 && (
+              <p className="text-sm text-slate-500 mb-5">Hành động này không thể hoàn tác.</p>
+            )}
+            <div className="flex gap-2 mt-3">
               <button
                 onClick={() => setShowBulkDeleteConfirm(false)}
                 className="flex-1 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
               >
-                Huỷ
+                {!statsLoading && bulkSplit.deletable.length === 0 ? 'Đóng' : 'Huỷ'}
               </button>
-              <button
-                onClick={() => { handleBulkDelete(); setShowBulkDeleteConfirm(false); }}
-                className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700"
-              >
-                Xóa
-              </button>
+              {(statsLoading || bulkSplit.deletable.length > 0) && (
+                <button
+                  onClick={() => { handleBulkDelete(); setShowBulkDeleteConfirm(false); }}
+                  disabled={statsLoading}
+                  className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700 disabled:opacity-50"
+                >
+                  Xóa
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -1327,22 +1381,62 @@ const CustomerListPage: React.FC<Props> = ({
             <div className="w-12 h-12 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-3">
               <Trash2 className="w-6 h-6 text-rose-600" />
             </div>
-            <h3 className="text-base font-semibold text-slate-800 mb-1">Xóa khách hàng?</h3>
-            <p className="text-sm text-slate-500 mb-5">Hành động này không thể hoàn tác.</p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setDeleteId(null)}
-                className="flex-1 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
-              >
-                Huỷ
-              </button>
-              <button
-                onClick={handleDelete}
-                className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700"
-              >
-                Xóa
-              </button>
-            </div>
+            {statsLoading ? (
+              <>
+                <h3 className="text-base font-semibold text-slate-800 mb-1">Đang kiểm tra công nợ và đơn hàng…</h3>
+                <p className="text-sm text-slate-500 mb-5">Vui lòng chờ một chút.</p>
+                <button
+                  onClick={() => setDeleteId(null)}
+                  className="w-full py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
+                >
+                  Huỷ
+                </button>
+              </>
+            ) : deleteBlock ? (
+              <>
+                <h3 className="text-base font-semibold text-slate-800 mb-1">Không xóa được khách này</h3>
+                <p className="text-sm text-slate-600 mb-5">{customerDeleteBlockMessage(deleteBlock)}</p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setDeleteId(null)}
+                    className="flex-1 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
+                  >
+                    Đóng
+                  </button>
+                  {deleteTarget && deleteTarget.status !== 'inactive' && (
+                    <button
+                      onClick={() => {
+                        const target = deleteTarget;
+                        setDeleteId(null);
+                        void handleToggleStatus(target);
+                      }}
+                      className="flex-1 py-2 bg-slate-800 text-white rounded-xl text-sm font-medium hover:bg-slate-900"
+                    >
+                      Ngừng hoạt động
+                    </button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold text-slate-800 mb-1">Xóa khách hàng?</h3>
+                <p className="text-sm text-slate-500 mb-5">Hành động này không thể hoàn tác.</p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setDeleteId(null)}
+                    className="flex-1 py-2 border border-slate-200 rounded-xl text-sm text-slate-600 hover:bg-slate-50"
+                  >
+                    Huỷ
+                  </button>
+                  <button
+                    onClick={handleDelete}
+                    className="flex-1 py-2 bg-rose-600 text-white rounded-xl text-sm font-medium hover:bg-rose-700"
+                  >
+                    Xóa
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

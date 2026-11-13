@@ -3,6 +3,7 @@ import { Globe, ShoppingBag, Loader2, AlertCircle } from 'lucide-react';
 import { supabase } from '../../services/supabase';
 import { POSProduct } from '../../types';
 import { toggleChannelBackend } from '../../services/channelLinkService';
+import { translateError } from '../../services/errorMessages';
 
 interface ChannelStatus {
   linked: boolean;
@@ -109,7 +110,7 @@ export function GoodsChannelLinksTab({ product }: Props) {
       const shopsJson: { ok: boolean; error?: string; shops: ShopeeShopStatus[] } = await shopsRes.json();
       if (shopsJson.ok) setShopeeShops(shopsJson.shops);
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = translateError(e);
       setError(msg);
     } finally {
       setLoading(false);
@@ -151,7 +152,7 @@ export function GoodsChannelLinksTab({ product }: Props) {
     } catch (e: unknown) {
       // rollback
       setWebsite(prev => prev ? { ...prev, linked: wasLinked } : prev);
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = translateError(e);
       setError(msg);
     } finally {
       setWebsitePending(false);
@@ -195,7 +196,7 @@ export function GoodsChannelLinksTab({ product }: Props) {
       }
     } catch (e: unknown) {
       loadStatus();
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = translateError(e);
       setError(msg);
     } finally {
       setShopeePending(false);

@@ -85,6 +85,7 @@ import {
   parseVatMoneyInput,
 } from './purchase-invoices/utils';
 import { vatGroupMatchesSourceText } from './purchaseInvoicesVatHelpers';
+import { translateError } from '../../services/errorMessages';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorkerSrc;
 
@@ -256,9 +257,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
     } catch (error) {
       setVatHasAttemptedInitialLoad(true);
       setVatDataError(
-        error instanceof Error
-          ? error.message
-          : 'Chưa tải được dữ liệu VAT Coverage. Kiểm tra migration VAT trên Supabase.'
+        translateError(error, 'Chưa tải được dữ liệu VAT Coverage. Kiểm tra migration VAT trên Supabase.')
       );
     } finally {
       setVatDataLoading(false);
@@ -335,9 +334,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
           setVatDataError(
             isMissingFilingTableError(error)
               ? 'Chưa chốt được kỳ vào báo cáo vì Supabase thiếu bảng tax_filing_periods/opening_stock_items. Cần chạy migration 010_tax_filing_vat_reconciliation.sql.'
-              : error instanceof Error
-                ? error.message
-                : 'Không thể lưu kỳ kê khai.'
+              : translateError(error, 'Không thể lưu kỳ kê khai.')
           );
         }
       } finally {
@@ -366,7 +363,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
       });
       await loadVatCoverageData();
     } catch (error) {
-      setVatDataError(error instanceof Error ? error.message : 'Không thể tạo tồn đầu kỳ từ sản phẩm hiện tại.');
+      setVatDataError(translateError(error, 'Không thể tạo tồn đầu kỳ từ sản phẩm hiện tại.'));
     } finally {
       setCreatingOpeningStock(false);
     }
@@ -381,7 +378,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
       await resetOpeningStockDraft(period.id);
       await loadVatCoverageData();
     } catch (error) {
-      setVatDataError(error instanceof Error ? error.message : 'Không thể reset tồn đầu kỳ.');
+      setVatDataError(translateError(error, 'Không thể reset tồn đầu kỳ.'));
     } finally {
       setResettingOpeningStock(false);
     }
@@ -522,9 +519,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
         setVatDataError(
           error instanceof Error && error.name === 'AbortError'
             ? 'AI đọc hóa đơn quá lâu nên chưa kiểm tra được trùng. App chưa tải file này lên, vui lòng thử lại hoặc dùng file rõ hơn.'
-            : error instanceof Error
-              ? error.message
-              : 'Không thể đọc file PDF hóa đơn VAT.'
+            : translateError(error, 'Không thể đọc file PDF hóa đơn VAT.')
         );
         setEditingVatDocumentId(null);
         setVatOcrResult(null);
@@ -614,7 +609,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
           });
         }
       } catch (error) {
-        setVatDataError(getSupabaseErrorMessage(error) || 'Không thể hiển thị PDF hóa đơn VAT trong popup.');
+        setVatDataError(translateError(getSupabaseErrorMessage(error), 'Không thể hiển thị PDF hóa đơn VAT trong popup.'));
       } finally {
         setLoadingUrl(null);
         setVatOcrLoading(false);
@@ -1112,12 +1107,12 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
       if (backgroundAutoAllocation) {
         window.setTimeout(() => {
           void backgroundAutoAllocation().catch(error => {
-            setVatDataError(getSupabaseErrorMessage(error) || 'Không thể tự phân bổ VAT dưới nền.');
+            setVatDataError(translateError(getSupabaseErrorMessage(error), 'Không thể tự phân bổ VAT dưới nền.'));
           });
         }, 0);
       }
     } catch (error) {
-      setVatDataError(getSupabaseErrorMessage(error) || 'Không thể lưu thông tin hóa đơn VAT.');
+      setVatDataError(translateError(getSupabaseErrorMessage(error), 'Không thể lưu thông tin hóa đơn VAT.'));
     } finally {
       setSavingVatDocument(false);
     }
@@ -1169,7 +1164,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
             : prev
         );
       } catch (error) {
-        setVatDataError(getSupabaseErrorMessage(error) || 'Không thể xóa hóa đơn VAT.');
+        setVatDataError(translateError(getSupabaseErrorMessage(error), 'Không thể xóa hóa đơn VAT.'));
       }
     },
     []
@@ -2134,7 +2129,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
       setOpeningAllocation({ openingStockItemId: '', vatDocumentItemId: '', amount: '', quantity: '' });
       await loadVatCoverageData();
     } catch (error) {
-      setVatDataError(error instanceof Error ? error.message : 'Không thể phân bổ VAT vào tồn đầu kỳ.');
+      setVatDataError(translateError(error, 'Không thể phân bổ VAT vào tồn đầu kỳ.'));
     } finally {
       setAllocatingOpeningVat(false);
     }
@@ -2156,7 +2151,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
         await updateOpeningStockItem({ id, ...patch });
         await loadVatCoverageData();
       } catch (error) {
-        setVatDataError(error instanceof Error ? error.message : 'Không thể cập nhật tồn đầu kỳ.');
+        setVatDataError(translateError(error, 'Không thể cập nhật tồn đầu kỳ.'));
       } finally {
         setSavingOpeningItemId(null);
       }
@@ -2191,7 +2186,7 @@ export default function PurchaseInvoices({ transactions, suppliers, products }: 
       setPurchaseAllocation({ receiptItemKey: '', vatDocumentItemId: '', amount: '', quantity: '' });
       await loadVatCoverageData();
     } catch (error) {
-      setVatDataError(error instanceof Error ? error.message : 'Không thể phân bổ VAT vào phiếu nhập.');
+      setVatDataError(translateError(error, 'Không thể phân bổ VAT vào phiếu nhập.'));
     } finally {
       setAllocatingPurchaseVat(false);
     }

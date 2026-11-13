@@ -180,6 +180,42 @@ async function findPayrollLockViolation(
   return null;
 }
 
+// Khách còn nợ / đã có đơn / có lịch sử công nợ thì KHÔNG cho xóa. Xóa khách kéo theo xóa
+// toàn bộ customer_debt_history của khách đó (ON DELETE CASCADE) và để lại đơn mồ côi — mất
+// dấu vết công nợ không khôi phục được. Giao diện đã chặn sớm (src/lib/customerDeleteGuard.ts)
+// nhưng chỉ dựa trên số liệu đã tải; đây là lớp chặn thật, áp cho mọi đường gọi xóa (kể cả
+// hàng đợi offline và gọi thẳng API). Lỗi khi kiểm tra → ném lỗi, KHÔNG xóa (thà chặn nhầm).
+// Trả về thông báo lỗi tiếng Việt, hoặc null nếu được xóa.
+async function findCustomerDeleteBlock(
+  supabase: SupabaseClient,
+  tableName: string,
+  id: string,
+  snapshot: Record<string, unknown> | null
+): Promise<string | null> {
+  if (tableName !== 'pos_customers') return null;
+
+  if ((Number(snapshot?.debt_amount) || 0) > 0) {
+    return 'Khách này còn nợ nên không xóa được. Hãy thu hết nợ trước, hoặc chuyển khách sang "Ngừng hoạt động".';
+  }
+
+  const countRows = async (table: string): Promise<number> => {
+    const { count, error } = await supabase
+      .from(table)
+      .select('id', { count: 'exact', head: true })
+      .eq('customer_id', id);
+    if (error) throw error;
+    return Number(count) || 0;
+  };
+
+  if ((await countRows('pos_orders')) > 0) {
+    return 'Khách này đã có đơn hàng nên không xóa được. Hãy chuyển khách sang "Ngừng hoạt động" để ẩn khỏi danh sách.';
+  }
+  if ((await countRows('customer_debt_history')) > 0) {
+    return 'Khách này có lịch sử công nợ nên không xóa được. Hãy chuyển khách sang "Ngừng hoạt động" để ẩn khỏi danh sách.';
+  }
+  return null;
+}
+
 const getErrorCode = (error: unknown): string | null => {
   if (error && typeof error === 'object' && 'code' in error) {
     const code = (error as { code?: unknown }).code;
@@ -821,6 +857,13 @@ export function createDataRouter(supabase: SupabaseClient, requireAuth: RequestH
         const lockError = await findPayrollLockViolation(supabase, tableName, [snapshot as Record<string, unknown>]);
         if (lockError) return res.status(409).json({ error: lockError });
       }
+      const customerBlock = await findCustomerDeleteBlock(
+        supabase,
+        tableName,
+        id,
+        (snapshot as Record<string, unknown> | null) ?? null
+      );
+      if (customerBlock) return res.status(409).json({ error: customerBlock });
       const { error } = await supabase.from(tableName).delete().eq('id', id);
       if (error) throw error;
       await auditLog(supabase, tableName, id, 'delete', snapshot, await resolveActor(supabase, req));

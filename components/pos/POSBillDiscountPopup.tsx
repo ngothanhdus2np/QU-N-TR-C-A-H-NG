@@ -1,5 +1,10 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
+import {
+  computeBillDiscountAmount,
+  sanitizeBillDiscountValue,
+  MAX_BILL_DISCOUNT_PERCENT,
+} from '../../src/lib/billDiscount';
 
 interface POSBillDiscountPopupProps {
   rect: DOMRect | null;
@@ -33,7 +38,14 @@ const POSBillDiscountPopup: React.FC<POSBillDiscountPopupProps> = ({
   const popupH = 220;
   const top = rect.bottom + popupH > window.innerHeight ? rect.top - popupH - 8 : rect.bottom + 8;
   const left = Math.min(rect.left, window.innerWidth - 300 - 16);
-  const previewDiscount = discountType === 'fixed' ? discountValue : Math.round(totalBeforeDiscount * discountValue / 100);
+  // Giới hạn: không âm; % tối đa 100; tiền tối đa bằng tiền hàng (src/lib/billDiscount.ts).
+  const previewDiscount = computeBillDiscountAmount(totalBeforeDiscount, discountValue, discountType);
+  const switchType = (type: 'fixed' | 'percent') =>
+    onUpdate({
+      discountType: type,
+      // Đổi đơn vị thì chuẩn hóa lại số đang gõ theo đơn vị mới (vd 50.000đ → không thể là 50.000%)
+      discountValue: sanitizeBillDiscountValue(discountValue, type, totalBeforeDiscount),
+    });
 
   return (
     <div
@@ -54,11 +66,11 @@ const POSBillDiscountPopup: React.FC<POSBillDiscountPopupProps> = ({
         </div>
         <div className="flex bg-slate-100 rounded-xl p-0.5">
           <button
-            onMouseDown={(e) => { e.preventDefault(); onUpdate({ discountType: 'fixed' }); }}
+            onMouseDown={(e) => { e.preventDefault(); switchType('fixed'); }}
             className={`flex-1 py-1.5 rounded-lg text-xs font-normal transition-colors ${discountType === 'fixed' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
           >VNĐ</button>
           <button
-            onMouseDown={(e) => { e.preventDefault(); onUpdate({ discountType: 'percent' }); }}
+            onMouseDown={(e) => { e.preventDefault(); switchType('percent'); }}
             className={`flex-1 py-1.5 rounded-lg text-xs font-normal transition-colors ${discountType === 'percent' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}
           >%</button>
         </div>
@@ -67,10 +79,23 @@ const POSBillDiscountPopup: React.FC<POSBillDiscountPopupProps> = ({
           autoFocus
           className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-normal text-slate-800 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 text-right tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
           placeholder="0"
+          min={0}
+          max={discountType === 'percent' ? MAX_BILL_DISCOUNT_PERCENT : totalBeforeDiscount > 0 ? totalBeforeDiscount : undefined}
           value={discountValue || ''}
-          onChange={(e) => onUpdate({ discountValue: Number(e.target.value) })}
-          onKeyDown={(e) => { if (e.key === 'Enter') onClose(); }}
+          onChange={(e) =>
+            onUpdate({
+              discountValue: sanitizeBillDiscountValue(e.target.value, discountType, totalBeforeDiscount),
+            })
+          }
+          onKeyDown={(e) => {
+            // Chặn gõ dấu trừ và ký hiệu mũ (e) — ô số của trình duyệt vẫn cho gõ 2 ký tự này
+            if (e.key === '-' || e.key === 'e' || e.key === 'E') e.preventDefault();
+            if (e.key === 'Enter') onClose();
+          }}
         />
+        <p className="text-[11px] text-slate-400 -mt-1">
+          {discountType === 'percent' ? 'Từ 0 đến 100%' : 'Không vượt quá tiền hàng'}
+        </p>
         <div className="flex justify-between text-xs border-t border-slate-100 pt-2">
           <span className="text-slate-500">Cần thanh toán</span>
           <span className="font-normal text-indigo-600 tabular-nums">

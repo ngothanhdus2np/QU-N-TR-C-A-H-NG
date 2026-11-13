@@ -4,6 +4,7 @@ import { AppData, InventoryTransaction, POSProduct } from '../../types';
 import { formatAutoSku, generateId, getNextSKUNumber, isAutoSkuValue } from '../../src/lib';
 import { EXCEL_MAX_ROWS, assertSafeExcelBuffer, assertSafeExcelFile } from '../../src/lib/excelSafety';
 import { ImportStatus } from './GoodsImportExport';
+import { translateError } from '../../services/errorMessages';
 
 interface UseGoodsExcelImportArgs {
   products: POSProduct[];
@@ -240,7 +241,7 @@ export const useGoodsExcelImport = ({
         console.error('Excel Import Error:', err);
         setImportStatus({
           status: 'error',
-          message: `❌ Lỗi: ${err.message || 'Kiểm tra định dạng file'}`,
+          message: `❌ Lỗi: ${translateError(err, 'Kiểm tra định dạng file')}`,
         });
       } finally {
         if (fileInputRef.current) fileInputRef.current.value = '';

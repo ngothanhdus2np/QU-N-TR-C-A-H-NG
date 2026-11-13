@@ -19,6 +19,7 @@ import {
   Building2,
   Skull,
 } from 'lucide-react';
+import { translateError } from '../../../services/errorMessages';
 
 type ImportStatus = { status: 'running' | 'done' | 'error'; message: string };
 
@@ -170,7 +171,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setProductsStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     }
   };
@@ -204,7 +205,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setPurchaseDetailsStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     }
   };
@@ -232,7 +233,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setCustomersStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     }
   };
@@ -266,7 +267,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setSuppliersStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     }
   };
@@ -301,7 +302,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setDeleteStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     } finally {
       setIsDeleting(false);
@@ -333,7 +334,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
     } catch (err) {
       setFactoryResetStatus({
         status: 'error',
-        message: err instanceof Error ? err.message : 'Lỗi không xác định',
+        message: translateError(err, 'Lỗi không xác định'),
       });
     } finally {
       setIsFactoryResetting(false);
@@ -364,7 +365,7 @@ const MigrationTab: React.FC<{ onRefresh?: () => void }> = ({ onRefresh }) => {
         totalOrders   += data.orders   ?? 0;
         totalDays     += data.revenuedays ?? 0;
       } catch (err) {
-        errors.push(`${file.name}: ${err instanceof Error ? err.message : 'Lỗi không xác định'}`);
+        errors.push(`${file.name}: ${translateError(err, 'Lỗi không xác định')}`);
       }
     }
 

@@ -31,6 +31,7 @@ import {
   buildCustomerCodeMap,
   makeGetCustomerCode,
 } from './shared';
+import { translateError } from '../../services/errorMessages';
 
 interface OrderInvoicesProps {
   orders: AppData['posOrders'];
@@ -123,7 +124,7 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
         setFilterSummary(result.summary ?? { totalAmount: 0, discount: 0, finalAmount: 0 });
       } catch (err) {
         if (cancelled) return;
-        setLoadError(err instanceof Error ? err.message : 'Không tải được hóa đơn');
+        setLoadError(translateError(err, 'Không tải được hóa đơn'));
         setPageOrders([]);
         setTotalOrders(0);
       } finally {
@@ -372,7 +373,7 @@ export default function OrderInvoices({ orders, customers, storeName, storeAddre
       // Reload trang hiện tại
       setPage(1);
     } catch (err: any) {
-      alert(`❌ Lỗi import: ${err.message}`);
+      alert(`❌ Lỗi import: ${translateError(err)}`);
     } finally {
       setIsImporting(false);
     }

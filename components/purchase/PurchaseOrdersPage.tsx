@@ -19,6 +19,7 @@ import {
 import { Employee, InventoryTransaction, Supplier } from '../../types';
 import { useToast } from '../ui/Toast';
 import { resolveStaffName } from '../shared/staff';
+import { translateError } from '../../services/errorMessages';
 
 interface PurchaseOrdersPageProps {
   transactions: InventoryTransaction[];
@@ -94,7 +95,7 @@ const PurchaseOrdersPage: React.FC<PurchaseOrdersPageProps> = ({
       }
     } catch (err) {
       setImportStatus('error');
-      setImportMessage(err instanceof Error ? err.message : 'Lỗi không xác định');
+      setImportMessage(translateError(err, 'Lỗi không xác định'));
     }
   };
 

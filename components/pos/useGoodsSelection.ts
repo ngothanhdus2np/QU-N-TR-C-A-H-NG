@@ -1,5 +1,6 @@
 import React from 'react';
 import { AppDataSurgicalUpdate, POSProduct } from '../../types';
+import { translateError } from '../../services/errorMessages';
 
 const GOODS_FAVORITES_STORAGE_KEY = 'goodsFavoriteIds';
 
@@ -124,7 +125,7 @@ export const useGoodsSelection = ({
           // BUG-41: dùng idsToDelete.size (bao gồm variants của cha) thay vì selectedIds.length
           showToast(`Đã xóa ${idsToDelete.size} mặt hàng.`, 'success');
         } catch (error: unknown) {
-          const message = error instanceof Error ? error.message : String(error);
+          const message = translateError(error);
           showToast(`Lỗi khi xóa: ${message}`, 'error');
         }
       }

@@ -79,6 +79,21 @@ discount    = (giảm giá hóa đơn + khuyến mãi tự động) + itemsDisco
 
 Trước 2026-08-13, `totalAmount`/`discount` chỉ tính phần giảm giá HÓA ĐƠN (nút "Giảm giá" bên phải khung thanh toán) — giảm giá áp riêng từng sản phẩm (click vào ô đơn giá trong giỏ) bị bỏ sót hoàn toàn, khiến `revenue_records.discount` luôn thiếu/sai khi nhân viên chỉ dùng giảm giá theo sản phẩm (`netRevenue`/lợi nhuận gộp không bị ảnh hưởng, chỉ riêng khoản mục "Giảm giá" báo cáo sai). Đã sửa để cộng dồn đủ cả 2 loại — xem HISTORY.md 2026-08-13.
 
+**Giới hạn giảm giá hóa đơn tại POS** (Source: `src/lib/billDiscount.ts` → `computeBillDiscountAmount()`, `sanitizeBillDiscountValue()`; dùng ở `components/pos/POSComputer.tsx` và `POSBillDiscountPopup.tsx`):
+
+```
+giá trị gõ vào (v):  số âm / không phải số → 0
+kiểu %    : tiền giảm = làm tròn( tiền hàng × min(v, 100) / 100 )
+kiểu tiền : tiền giảm = v
+tiền giảm hóa đơn = min( tiền giảm, tiền hàng )        — luôn nằm trong [0, tiền hàng]
+```
+
+- "Tiền hàng" = Σ item.total (đã trừ giảm giá từng món).
+- Ô nhập kẹp ngay khi gõ: % tối đa 100, tiền tối đa bằng tiền hàng (giỏ trống thì chưa kẹp, phép tính tổng sẽ kẹp).
+- Trước 2026-11-13 ô này nhận mọi số: 150% làm tiền giảm vượt tiền hàng (ăn lẹm sang "phí khác"), số âm làm hóa đơn bị cộng thêm tiền.
+- Giảm 100% vẫn bị chặn ở bước thanh toán bởi quy tắc sẵn có "Tổng tiền thanh toán phải lớn hơn 0" (trừ khi có phí khác).
+- Giảm giá từng món có giới hạn riêng: không âm, không vượt đơn giá (`POSComputer.updateItemDiscount`).
+
 ### 2.2 Doanh thu thuần
 
 > Source: `reportCalculations.ts` → `addOrderAmount()`
@@ -668,6 +683,20 @@ isReturn = explicit === true
 - Mapping: `cash_received` (DB) → `cashReceived` (frontend) qua `mapPosOrderRow()`
 - Nếu `cash_received` = null trong DB → `cashReceived` = undefined → tính như 0
 - `POS_ORDER_BOOTSTRAP_DAYS = 0` → load toàn bộ đơn hàng (không giới hạn ngày)
+
+### 8.12 Quy tắc xóa khách hàng
+
+> Source: `routes/data.ts` → `findCustomerDeleteBlock()` (máy chủ, lớp chặn thật); `src/lib/customerDeleteGuard.ts` → `getCustomerDeleteBlock()` (giao diện, chặn sớm)
+
+```
+Được xóa  ⇔  KHÔNG còn nợ  VÀ  KHÔNG có đơn hàng nào  VÀ  KHÔNG có lịch sử công nợ
+```
+
+- Máy chủ kiểm tra trực tiếp trên DB: `pos_customers.debt_amount > 0`, có dòng `pos_orders.customer_id = id` (kể cả đơn trả, đơn đã hủy), có dòng `customer_debt_history.customer_id = id`. Vi phạm → HTTP 409 kèm thông báo tiếng Việt. Không kiểm tra được (DB lỗi) → không xóa.
+- Giao diện kiểm tra theo số liệu đã tải (mục 8.2, 8.5, 8.7 + `debtAmount`). Số liệu giao diện có thể cũ nên máy chủ luôn kiểm tra lại.
+- Lý do: `customer_debt_history` khai báo `ON DELETE CASCADE` theo khách → xóa khách là xóa luôn lịch sử công nợ, không khôi phục được.
+- Thay cho xóa: chuyển khách sang "Ngừng hoạt động" (`status = 'inactive'`).
+- Xóa nhiều khách: chỉ xóa những khách thỏa điều kiện, phần còn lại giữ nguyên và vẫn được chọn.
 
 ---
 

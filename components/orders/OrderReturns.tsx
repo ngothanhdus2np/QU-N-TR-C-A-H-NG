@@ -23,6 +23,7 @@ import {
   PAGE_SIZE_OPTIONS,
 } from '../shared';
 import { fmt, PAYMENT_LABELS, buildCustomerCodeMap, makeGetCustomerCode } from './shared';
+import { translateError } from '../../services/errorMessages';
 
 interface OrderReturnsProps {
   orders: AppData['posOrders'];
@@ -367,7 +368,7 @@ export default function OrderReturns({
       setExpandedReturnId(null);
     } catch (err) {
       console.error('[OrderReturns] handleCancelReturn failed', err);
-      alert(err instanceof Error ? err.message : 'Hủy phiếu trả hàng thất bại. Vui lòng thử lại.');
+      alert(translateError(err, 'Hủy phiếu trả hàng thất bại. Vui lòng thử lại.'));
     }
   };
 

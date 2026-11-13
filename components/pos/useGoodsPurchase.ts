@@ -4,6 +4,7 @@ import { calcEffectiveUnitPrice, calculateNextImportPrice, generateId, getInvent
 import { getCurrentStaffId } from '../shared/staff';
 import { PurchaseDiscountType } from './GoodsPurchaseForm';
 import { InvoiceStatus, uploadPurchaseInvoice } from '../../services/invoiceService';
+import { translateError } from '../../services/errorMessages';
 
 type PurchaseItem = {
   productId: string;
@@ -218,7 +219,7 @@ export const useGoodsPurchase = ({
     setInvoiceFile(null);
     setShowPurchaseForm(false);
     } catch (err: unknown) {
-      showToast(`Lỗi nhập hàng: ${err instanceof Error ? err.message : String(err)}`, 'error');
+      showToast(`Lỗi nhập hàng: ${translateError(err)}`, 'error');
     }
   };
 

@@ -6,6 +6,7 @@ import {
   ChevronLeft, User, Banknote, CreditCard, Smartphone,
   Building2, CheckCircle2, ShoppingCart, X, Loader2, Keyboard,
 } from 'lucide-react';
+import { translateError } from '../../services/errorMessages';
 
 const fmt = (n: number) => n.toLocaleString('vi-VN') + 'đ';
 
@@ -332,7 +333,7 @@ export const POSQuickPage: React.FC = () => {
       setSuccessOrder({ orderId: json.orderId, orderCode: json.orderCode });
       setStep('success');
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : 'Lỗi kết nối');
+      setCheckoutError(translateError(err, 'Lỗi kết nối'));
     } finally {
       setCheckoutLoading(false);
     }

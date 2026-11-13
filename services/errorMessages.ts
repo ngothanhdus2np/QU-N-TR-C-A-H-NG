@@ -7,12 +7,73 @@
  *   showToast(translateError(err), 'error');
  *   showToast(translateError(err, 'Không lưu được sản phẩm'), 'error');  // fallback riêng
  */
+// Chữ cái chỉ có trong tiếng Việt (có dấu) — dấu hiệu câu do chính app viết cho người dùng.
+const VIETNAMESE_CHARS =
+  /[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]/i;
+
+// Dấu hiệu "lỗi kỹ thuật lọt ra": tên cột/mã lỗi kiểu snake_case, từ tiếng Anh của
+// Postgres/JS/mạng, mã HTTP trong ngoặc, ngoặc nhọn kiểu code. Câu có các dấu hiệu này KHÔNG được
+// đưa thẳng lên màn hình dù có lẫn tiếng Việt (vd "Lỗi ở dòng 3: duplicate key value...").
+const TECHNICAL_MARKERS = [
+  /\b[a-z0-9]+_[a-z0-9_]+\b/i,
+  /\b(error|exception|undefined|null|failed|violates|constraint|relation|column|syntax|json|fetch|token|jwt|unauthorized|forbidden|timeout|stack|pgrst|sqlstate|typeerror|cannot|unexpected|invalid|internal)\b/i,
+  /\(\d{3}\)/,
+  /\bhttp\s*\d{3}\b/i,
+  /[{}]|::/,
+];
+
+const MAX_USER_MESSAGE_LENGTH = 300;
+
+/**
+ * Câu này có phải câu tiếng Việt viết sẵn cho người dùng không (vd máy chủ trả
+ * "Khách này còn nợ nên không xóa được")? Nếu phải thì hiển thị nguyên văn — nó cụ thể và
+ * hữu ích hơn mọi câu chung chung.
+ */
+export function isVietnameseUserMessage(raw: string): boolean {
+  const text = raw.trim();
+  if (!text || text.length > MAX_USER_MESSAGE_LENGTH) return false;
+  if (!VIETNAMESE_CHARS.test(text)) return false;
+  return !TECHNICAL_MARKERS.some(marker => marker.test(text));
+}
+
 export function translateError(
   err: unknown,
   fallback = 'Đã có lỗi xảy ra, vui lòng thử lại'
 ): string {
   const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+
+  // Câu tiếng Việt do app/máy chủ viết sẵn cho người dùng → giữ nguyên văn. Phải xét TRƯỚC
+  // các mẫu bên dưới: chúng dò theo chuỗi con ("500", "không hợp lệ", "session"...) nên từng
+  // biến câu rõ nghĩa thành câu sai nghĩa (vd "Phiên đăng nhập không hợp lệ" → "kiểm tra lại
+  // các ô số/giá", hay thông báo có số tiền "1.500.000" → "Máy chủ gặp sự cố").
+  if (isVietnameseUserMessage(raw)) return raw.trim();
+
   const msg = raw.toLowerCase();
+
+  // Mã lỗi nghiệp vụ do các hàm DB bán hàng/hủy đơn/sửa đơn ném ra (RAISE EXCEPTION 'MÃ:...'
+  // trong supabase_migrations 026–030). Trước đây thu ngân thấy nguyên mã, vd
+  // "STOCK_WOULD_BE_NEGATIVE:8f2c… | P0001".
+  if (msg.includes('stock_would_be_negative') || msg.includes('insufficient stock')) {
+    return 'Không đủ tồn kho để bán. Vui lòng kiểm tra lại số lượng tồn của hàng trong đơn.';
+  }
+  if (msg.includes('order_already_exists')) {
+    return 'Đơn hàng này đã được lưu rồi, không cần lưu lại.';
+  }
+  if (msg.includes('empty_cart')) {
+    return 'Đơn hàng chưa có sản phẩm nào.';
+  }
+  if (msg.includes('already_cancelled')) {
+    return 'Đơn này đã được hủy trước đó.';
+  }
+  if (msg.includes('order_not_found') || msg.includes('return_not_found')) {
+    return 'Không tìm thấy đơn hàng. Vui lòng tải lại trang rồi thử lại.';
+  }
+  if (msg.includes('product_not_found')) {
+    return 'Có sản phẩm trong đơn không còn trong danh mục hàng hóa. Vui lòng tải lại trang.';
+  }
+  if (msg.includes('return_qty_exceeds_new_qty')) {
+    return 'Số lượng sửa nhỏ hơn số lượng khách đã trả hàng. Vui lòng kiểm tra lại.';
+  }
 
   // Mạng / kết nối
   if (

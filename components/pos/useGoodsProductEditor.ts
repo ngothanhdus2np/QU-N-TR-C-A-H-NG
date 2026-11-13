@@ -8,6 +8,7 @@ import {
   isAutoSkuValue,
   resolveProductSku,
 } from '../../src/lib';
+import { translateError } from '../../services/errorMessages';
 
 type GoodsTab = 'goods' | 'purchase' | 'kho' | 'pricing' | 'warranty' | 'audit_form' | 'product_form';
 type ProductFormTab = 'info' | 'desc' | 'warranty' | 'units' | 'related' | 'channels';
@@ -217,7 +218,7 @@ export const useGoodsProductEditor = ({
 
       if (onUpdateSurgical) {
         onUpdateSurgical(allProducts.map(product => ({ key: 'posProducts', item: product }))).catch(err =>
-          showToast(`Lỗi tạo sản phẩm: ${err instanceof Error ? err.message : String(err)}`, 'error')
+          showToast(`Lỗi tạo sản phẩm: ${translateError(err)}`, 'error')
         );
       } else {
         onUpdateProducts([...products, ...allProducts]);
@@ -237,7 +238,7 @@ export const useGoodsProductEditor = ({
 
       if (onUpdateSurgical) {
         onUpdateSurgical([{ key: 'posProducts', item: newProduct }]).catch(err =>
-          showToast(`Lỗi tạo sản phẩm: ${err instanceof Error ? err.message : String(err)}`, 'error')
+          showToast(`Lỗi tạo sản phẩm: ${translateError(err)}`, 'error')
         );
       } else {
         onUpdateProducts([...products, newProduct]);
@@ -268,7 +269,7 @@ export const useGoodsProductEditor = ({
   const performSaveCurrentProduct = (editing: POSProduct) => {
     if (onUpdateSurgical) {
       onUpdateSurgical([{ key: 'posProducts', item: { ...editing, ...formData } as POSProduct }]).catch(err =>
-        showToast(`Lỗi lưu sản phẩm: ${err instanceof Error ? err.message : String(err)}`, 'error')
+        showToast(`Lỗi lưu sản phẩm: ${translateError(err)}`, 'error')
       );
     } else {
       onUpdateProducts(products.map(p => p.id === editing.id ? { ...p, ...formData } as POSProduct : p));
@@ -287,7 +288,7 @@ export const useGoodsProductEditor = ({
         ...updatedSiblings.map((s) => ({ key: 'posProducts' as const, item: s })),
       ];
       onUpdateSurgical(updates).catch(err =>
-        showToast(`Lỗi lưu sản phẩm: ${err instanceof Error ? err.message : String(err)}`, 'error')
+        showToast(`Lỗi lưu sản phẩm: ${translateError(err)}`, 'error')
       );
     } else {
       const updatedIds = new Set([editingProduct.id, ...updatedSiblings.map((s) => s.id)]);

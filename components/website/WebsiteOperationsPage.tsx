@@ -3,6 +3,7 @@ import { Download, Mail, MessageSquare, Settings2, BellRing, RefreshCw } from 'l
 import { adminStoreRequest } from '../../services/adminStoreApi';
 import { supabase } from '../../services/supabase';
 import { useToast } from '../ui/Toast';
+import { translateError } from '../../services/errorMessages';
 
 type Tab = 'preorders' | 'contacts' | 'newsletter' | 'settings';
 type Preorder = { id: string; customer_name: string; phone: string; sku: string | null; size: string | null; note: string | null; status: string; created_at: string };
@@ -42,7 +43,7 @@ export default function WebsiteOperationsPage({ navigationSlot }: { navigationSl
       ]);
       setPreorders(pre.data ?? []); setContacts(con.data ?? []); setSubscribers(news.data ?? []); setSettings(cfg.data ?? {});
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Không thể tải dữ liệu Website', 'error');
+      showToast(translateError(error, 'Không thể tải dữ liệu Website'), 'error');
     } finally { setLoading(false); }
   }, [showToast]);
 
@@ -54,7 +55,7 @@ export default function WebsiteOperationsPage({ navigationSlot }: { navigationSl
       await adminStoreRequest(`/api/admin/store/${kind}/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
       await load();
       showToast('Đã cập nhật trạng thái', 'success');
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể cập nhật', 'error'); }
+    } catch (error) { showToast(translateError(error, 'Không thể cập nhật'), 'error'); }
     finally { setSaving(null); }
   };
 
@@ -66,13 +67,13 @@ export default function WebsiteOperationsPage({ navigationSlot }: { navigationSl
       if (!response.ok) throw new Error('Không thể xuất CSV');
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a'); link.href = url; link.download = 'website-newsletter.csv'; link.click(); URL.revokeObjectURL(url);
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể xuất CSV', 'error'); }
+    } catch (error) { showToast(translateError(error, 'Không thể xuất CSV'), 'error'); }
   };
 
   const saveSettings = async () => {
     setSaving('settings');
     try { await adminStoreRequest('/api/admin/store/settings', { method: 'PUT', body: JSON.stringify({ value: settings }) }); showToast('Đã lưu cấu hình Website', 'success'); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể lưu cấu hình', 'error'); }
+    catch (error) { showToast(translateError(error, 'Không thể lưu cấu hình'), 'error'); }
     finally { setSaving(null); }
   };
 

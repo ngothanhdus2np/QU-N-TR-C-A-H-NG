@@ -3,6 +3,7 @@ import { AppDataSurgicalUpdate, POSProduct, InventoryTransaction } from '../../t
 import { generateId } from '../../src/lib';
 import { AuditItem } from './GoodsAuditForm';
 import { getCurrentStaffId } from '../shared/staff';
+import { translateError } from '../../services/errorMessages';
 
 type GoodsTab = 'goods' | 'purchase' | 'kho' | 'pricing' | 'warranty' | 'audit_form' | 'product_form';
 type InventoryTransactionItem = InventoryTransaction['items'][number];
@@ -89,7 +90,7 @@ export const useGoodsAudit = ({
       setAuditItems([]);
       setActiveTab('kho');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = translateError(err);
       showToast(`Kiểm kho thất bại: ${message}`, 'error');
     }
   };

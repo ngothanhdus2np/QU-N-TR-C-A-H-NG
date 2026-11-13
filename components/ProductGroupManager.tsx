@@ -30,6 +30,7 @@ import { marked } from 'marked';
 import { useToast } from './ui/Toast';
 import ProductGroupLedgerTab from './product-group/ProductGroupLedgerTab';
 import ProductGroupMatrixTab from './product-group/ProductGroupMatrixTab';
+import { translateError } from '../services/errorMessages';
 
 type ViewMode = 'revenue' | 'quantity';
 type ProductGroupSubTab = 'seasonality' | 'matrix' | 'ledger';
@@ -539,7 +540,7 @@ const ProductGroupManager: React.FC<Props> = ({
       setGroupConflicts([]);
       showToast('Đồng bộ dữ liệu Nhóm hàng thành công!', 'success');
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = translateError(err);
       showToast(`Lỗi khi lưu dữ liệu: ${message}`, 'error');
     } finally {
       setIsCommitting(false);

@@ -75,6 +75,7 @@ import type {
   ShelfAssignments,
 } from '../../types';
 import { DEFAULT_POS_KEYBOARD_SHORTCUTS } from '../../types';
+import { translateError } from '../../services/errorMessages';
 
 const PaymentsTab = lazy(() => import('./tabs/PaymentsTab'));
 const AppearanceTab = lazy(() => import('./tabs/AppearanceTab'));
@@ -871,7 +872,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
           });
           onUpdateBrand({ ...brandProfile, logo: url });
         } catch (error) {
-          showToast((error as Error).message || 'Lỗi tải logo lên!', 'error');
+          showToast(translateError(error, 'Lỗi tải logo lên!'), 'error');
         } finally {
           setLogoUploading(false);
         }

@@ -14,6 +14,7 @@ import {
 } from '../shared';
 import { apiService } from '../../services/apiService';
 import { useToast } from '../ui/Toast';
+import { translateError } from '../../services/errorMessages';
 
 interface AuditLogRow {
   id: string;
@@ -94,7 +95,7 @@ const ActivityLogPage: React.FC = () => {
       setRows(data as AuditLogRow[]);
     } catch (err) {
       console.error('[ActivityLogPage] load failed', err);
-      showToast(err instanceof Error ? err.message : 'Không thể tải nhật ký hoạt động', 'error');
+      showToast(translateError(err, 'Không thể tải nhật ký hoạt động'), 'error');
     } finally {
       setIsLoading(false);
     }

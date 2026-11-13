@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import { BrowserMultiFormatReader } from '@zxing/browser';
+import { translateError } from '../../services/errorMessages';
 
 const compressImage = (blob: Blob, maxPx = 1024, quality = 0.78): Promise<Blob> =>
   new Promise((resolve, reject) => {
@@ -65,7 +66,7 @@ export const MobileImageUploadPage: React.FC = () => {
         if (d.error) { setProductError(d.error); return; }
         setProduct(d);
       })
-      .catch((e: Error) => setProductError(e.message ?? 'Không tải được thông tin'));
+      .catch((e: unknown) => setProductError(translateError(e, 'Không tải được thông tin')));
   }, [activeProductId]);
 
   // Khởi động camera live stream
@@ -163,7 +164,7 @@ export const MobileImageUploadPage: React.FC = () => {
       setFlash('success');
       setTimeout(() => setFlash('none'), 600);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
+      const msg = translateError(err, 'Lỗi không xác định');
       setErrorMsg(msg);
       setFlash('error');
       setTimeout(() => setFlash('none'), 2000);

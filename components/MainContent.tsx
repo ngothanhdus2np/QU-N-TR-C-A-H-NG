@@ -39,6 +39,7 @@ import OverviewTabs from './overview/OverviewTabs';
 import { useAutoCountUp } from './shared/pageCountUp';
 import { OVERVIEW_TAB_IDS } from '../constants/navigation';
 import { lazyPage, preloadAllPages } from '../src/lib/lazyPage';
+import { translateError } from '../services/errorMessages';
 const HelpCenter = lazyPage(() => import('./help/HelpCenter'));
 const OverviewPage = lazyPage(() => import('./overview/OverviewPage'));
 // Tổng quan mới (user chốt 19/10/2026): gom số quan trọng + việc cần làm của mọi trang con.
@@ -992,7 +993,7 @@ const MainContent: React.FC<MainContentProps> = ({
                 } catch (err) {
                   failures.push({
                     orderCode: order.orderCode,
-                    error: err instanceof Error ? err.message : 'Lỗi không xác định',
+                    error: translateError(err, 'Lỗi không xác định'),
                   });
                 }
               }

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { BrandProfile } from '../../types';
 import { authedRequest } from '../../services/apiRequest';
+import { translateError } from '../../services/errorMessages';
 
 interface BrandManagerProps {
   brandProfile: BrandProfile;
@@ -42,7 +43,7 @@ const BrandManager: React.FC<BrandManagerProps> = ({ brandProfile, onUpdate }) =
           });
           callback(url);
         } catch (error) {
-          alert((error as Error).message || 'Lỗi tải ảnh lên Cloud!');
+          alert(translateError(error, 'Lỗi tải ảnh lên Cloud!'));
         } finally {
           setLoading(false);
         }
