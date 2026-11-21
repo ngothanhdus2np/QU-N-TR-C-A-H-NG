@@ -19,12 +19,15 @@ interface NotificationBellProps {
    */
   variant?: 'icon' | 'row';
   rail?: boolean;
+  /** Chỉ hiện biểu tượng (không chữ) trong hàng nút gọn ở chân menu trái khi menu đang mở rộng. */
+  compact?: boolean;
   /** Bấm vào một cảnh báo → mở trang liên quan (hàng hóa, nhà cung cấp…). */
   onNavigate?: (pageId: string) => void;
 }
 
 /** Chuông thông báo hệ thống: cảnh báo AI (hết hàng, nợ quá hạn, doanh thu giảm) + lỗi đồng bộ. Dùng chung cho thanh trên và menu trái. */
-const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncErrors, variant = 'icon', rail = false, onNavigate }) => {
+const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncErrors, variant = 'icon', rail = false, compact = false, onNavigate }) => {
+  const iconOnly = rail || compact;
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   // Bảng trượt từ mép phải: `open` là ý định mở/đóng, `mounted` giữ bảng trên màn hình đến khi trượt ra xong.
@@ -288,17 +291,18 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ alerts = [], syncEr
           type="button"
           onClick={toggle}
           aria-expanded={open}
-          title={rail ? 'Thông báo' : undefined}
+          aria-label="Thông báo"
+          title={iconOnly ? 'Thông báo' : undefined}
           className={`relative flex w-full items-center gap-3 rounded-xl text-left text-sm text-slate-600 transition-colors hover:bg-white/70 hover:text-slate-900 ${
-            rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
+            compact ? 'h-10 justify-center px-0' : rail ? 'justify-center px-0 py-2.5' : 'px-3 py-2.5'
           } ${open ? 'bg-white font-semibold text-slate-900 shadow-sm' : ''}`}
         >
           <Bell className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-          {!rail && 'Thông báo'}
+          {!iconOnly && 'Thông báo'}
           {totalBadge > 0 && (
             <span
               className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-medium text-white ${
-                rail ? 'absolute right-2 top-1' : 'ml-auto'
+                compact ? 'absolute right-1 top-0.5 h-4 min-w-4' : rail ? 'absolute right-2 top-1' : 'ml-auto'
               }`}
             >
               {totalBadge > 9 ? '9+' : totalBadge}

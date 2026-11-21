@@ -165,6 +165,12 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
   // Menu thu gọn: rê chuột vào biểu tượng → các mục con xổ ngay dưới biểu tượng đó (không có bảng riêng).
   // Trên điện thoại ngăn kéo luôn hiện đầy đủ chữ, kể cả khi trên máy tính đang thu gọn.
   const isRail = collapsed && !mobileOpen;
+  // Máy tính, menu mở rộng: 4 nút chân menu (thông báo, trợ giúp, cài đặt, thu gọn) gộp một hàng biểu tượng để danh sách menu có thêm ~150px chiều cao.
+  const compactFooter = !mobileOpen && !isRail;
+  const footerIconClass = (active: boolean) =>
+    `flex h-10 w-full items-center justify-center rounded-xl transition-colors ${
+      active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:bg-white/70 hover:text-slate-900'
+    }`;
   const [railOpen, setRailOpen] = useState<string | null>(null);
   const railTimer = useRef<number | null>(null);
   const clearRailTimer = () => {
@@ -253,6 +259,63 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
     };
   }, [activeId, openSection, railOpen, collapsed, mobileOpen, sections]);
 
+  // Danh sách menu dài hơn khung nhìn thì vệt mờ ở mép trên/dưới báo "còn mục ở đó" (thanh cuộn bị ẩn nên không có dấu hiệu nào khác).
+  const [navFade, setNavFade] = useState({ top: false, bottom: false });
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const update = () => {
+      const top = nav.scrollTop > 2;
+      const bottom = nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2;
+      setNavFade(prev => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+    };
+    update();
+    nav.addEventListener('scroll', update, { passive: true });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(nav);
+    const list = nav.querySelector('ul');
+    if (list) observer?.observe(list);
+    return () => {
+      nav.removeEventListener('scroll', update);
+      observer?.disconnect();
+    };
+  }, [collapsed, mobileOpen, sections, openSection]);
+
+  // Giữ mục cần xem luôn trong khung nhìn: mở một nhóm → đưa tiêu đề nhóm lên sát đầu; thu gọn/mở rộng hoặc đổi trang → đưa mục đang chọn vào tầm nhìn
+  // (trước đây vị trí cuộn cũ bị giữ nguyên nên các mục trên cùng biến mất).
+  const prevNavState = useRef({ openSection, collapsed, activeId });
+  useEffect(() => {
+    const nav = navRef.current;
+    const prev = prevNavState.current;
+    prevNavState.current = { openSection, collapsed, activeId };
+    if (!nav) return;
+    const pad = 8;
+    const smooth = typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollToTop = (top: number) => nav.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+    const showActive = () => {
+      const el = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!el) return false;
+      const top = el.offsetTop;
+      const bottom = top + el.offsetHeight;
+      if (top < nav.scrollTop + pad) scrollToTop(top - pad);
+      else if (bottom > nav.scrollTop + nav.clientHeight - pad) scrollToTop(bottom - nav.clientHeight + pad);
+      return true;
+    };
+    if (openSection && prev.openSection !== openSection && !isRail) {
+      const header = Array.from(nav.querySelectorAll<HTMLElement>('[data-nav-section]')).find(node => node.dataset.navSection === openSection);
+      if (header) {
+        const panelBottom = header.offsetTop + header.offsetHeight + (header.nextElementSibling instanceof HTMLElement ? header.nextElementSibling.offsetHeight : 0);
+        scrollToTop(Math.min(header.offsetTop - pad, panelBottom - nav.clientHeight + pad));
+        return;
+      }
+    }
+    if (prev.collapsed !== collapsed) {
+      if (!showActive()) scrollToTop(0);
+      return;
+    }
+    if (prev.activeId !== activeId) showActive();
+  }, [openSection, collapsed, activeId, isRail]);
+
   const select = (id: string) => {
     onSelect(id);
     onCloseMobile();
@@ -309,6 +372,7 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
       >
         <button
           type="button"
+          data-nav-section={section.title}
           aria-expanded={isRail ? railExpanded : isOpen}
           aria-controls={isRail ? undefined : panelId}
           onClick={() => {
@@ -467,7 +531,19 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
       </button>
 
       {/* Menu */}
-      <nav ref={navRef} aria-label="Điều hướng chính" className="app-sidebar-nav relative isolate -mx-1 min-h-0 flex-1 overflow-y-auto px-1 no-scrollbar">
+      <nav
+        ref={navRef}
+        aria-label="Điều hướng chính"
+        className="app-sidebar-nav relative isolate -mx-1 min-h-0 flex-1 overflow-y-auto px-1 no-scrollbar"
+        style={
+          navFade.top || navFade.bottom
+            ? (() => {
+                const mask = `linear-gradient(to bottom, ${navFade.top ? 'transparent 0, #000 28px' : '#000 0'}, ${navFade.bottom ? '#000 calc(100% - 28px), transparent 100%' : '#000 100%'})`;
+                return { WebkitMaskImage: mask, maskImage: mask };
+              })()
+            : undefined
+        }
+      >
         {indicator && (
           <span
             aria-hidden="true"
@@ -513,6 +589,41 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             </span>
           )}
         </button>
+        {compactFooter ? (
+          <div className="grid grid-cols-4 gap-1">
+            <NotificationBell alerts={alerts} syncErrors={syncErrors} variant="row" compact onNavigate={select} />
+            <button
+              type="button"
+              onClick={() => select('help')}
+              aria-label="Trợ giúp"
+              title="Trợ giúp"
+              aria-current={activeId === 'help' ? 'page' : undefined}
+              className={footerIconClass(activeId === 'help')}
+            >
+              <HelpCircle className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => select('settings')}
+              aria-label="Cài đặt"
+              title="Cài đặt"
+              aria-current={activeId === 'settings' ? 'page' : undefined}
+              className={footerIconClass(activeId === 'settings')}
+            >
+              <Settings className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onToggleCollapsed}
+              aria-label="Thu gọn menu"
+              title="Thu gọn menu"
+              className={footerIconClass(false)}
+            >
+              <ChevronsLeft className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        ) : (
+          <>
         <NotificationBell alerts={alerts} syncErrors={syncErrors} variant="row" rail={isRail} onNavigate={select} />
         <button
           type="button"
@@ -547,6 +658,8 @@ const AppSidebar: React.FC<AppSidebarProps> = ({
             )}
             {!isRail && 'Thu gọn menu'}
           </button>
+        )}
+          </>
         )}
         {!mobileOpen && (userName || onSignOut) && (
           <div className="relative" ref={userBoxRef}>
