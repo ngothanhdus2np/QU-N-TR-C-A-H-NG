@@ -1,8 +1,12 @@
 name: Deploy lên iMac
 
-# CHỈ chạy khi bấm tay: GitHub → tab Actions → "Deploy lên iMac" → Run workflow.
-# Không tự chạy khi push/merge — để mỗi lần deploy đều do chủ app quyết định.
+# Hai cách chạy:
+#  1) Tự chạy khi có commit vào `main` (từ 2026-11-22, chủ app chọn). Bản tự chạy KHÔNG chạy migration SQL.
+#     Quy tắc: chỉ gộp vào `main` khi chủ app đã nói "đưa lên app thật".
+#  2) Bấm tay: GitHub → tab Actions → "Deploy lên iMac" → Run workflow (chọn có/không chạy migration).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       run_migrations:
@@ -29,5 +33,6 @@ jobs:
 
       - name: Deploy
         env:
-          RUN_MIGRATIONS: ${{ inputs.run_migrations }}
+          # Push tự động → luôn 'false' (inputs rỗng sẽ bị script hiểu thành true). Bấm tay → theo ô chọn.
+          RUN_MIGRATIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.run_migrations || 'false' }}
         run: ./scripts/deploy-local.sh

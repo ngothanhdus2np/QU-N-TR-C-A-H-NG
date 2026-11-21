@@ -130,6 +130,17 @@ npm test           # 43 tests phải pass
 
 ---
 
+## ĐƯA LÊN APP THẬT — chạy tự động khi user nói "đưa lên app thật"
+
+Từ 2026-11-22 workflow `Deploy lên iMac` tự chạy khi có commit vào `main` (không chạy migration). Vì vậy:
+
+1. **Chỉ gộp vào `main` khi user nói đúng "đưa lên app thật"** — "đồng ý"/"làm đi" chỉ có nghĩa là làm bản xem thử trên nhánh.
+2. Khi user nói câu đó: cập nhật HISTORY/TODO → push nhánh → gộp fast-forward vào `main` → push `main` (deploy tự chạy).
+3. Theo dõi `gh run list --workflow deploy.yml`; xong thì kiểm tra app thật (tệp `index-*.js` mới, dấu hiệu của bản sửa) rồi báo user.
+4. Bản có migration SQL: KHÔNG tự động — nhờ user bấm tay Run workflow với ô migration = Có.
+
+---
+
 ## VAI TRÒ CHUYÊN BIỆT
 
 Khi user nói **"đánh giá toàn bộ"** hoặc **"full audit"** → đọc và làm theo:
