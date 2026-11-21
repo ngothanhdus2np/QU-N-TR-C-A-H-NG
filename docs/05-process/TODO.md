@@ -7,6 +7,9 @@
 
 ## 🔴 P0 — Ưu tiên cao (làm trước)
 
+### [x] Menu trái mất mục sau mở rộng/thu gọn (máy tính) *(xong 2026-11-22)*
+- [ ] Việc còn lại từ báo cáo kiểm tra giao diện (chờ user đồng ý từng mục): chữ nhỏ/in hoa, thống nhất tiêu đề + màu biểu đồ, trạng thái "chưa có số", gỡ khung vay vốn ở Báo cáo bán hàng, chốt màu đỏ, làm lại phiếu lương/Cơ chế/Khuyến mãi, ẩn nhóm menu không dùng. Điện thoại: làm sau.
+
 ### [ ] 🟡 SYSTEM-MAP-01 — Sơ đồ hệ thống + đèn trạng thái + cảnh báo lỗi *(giai đoạn 0 code xong 2026-11-05 trên nhánh `feat/he-thong-so-do`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Bản thiết kế đã duyệt: artifact "Sơ đồ hệ thống" (5 trang). Chi tiết: HISTORY.md 2026-11-05.

@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-22
+- **Sửa lỗi menu trái mất mục sau khi mở rộng/thu gọn (máy tính)**: chân menu cao nên danh sách bị ép thấp, thanh cuộn ẩn, vị trí cuộn giữ nguyên sau thu gọn/mở lại → các nhóm cuối (Sổ quỹ, Bán online, Phân tích, Hệ thống) bị khuất. Sửa: gộp Thông báo/Trợ giúp/Cài đặt/Thu gọn thành 1 hàng 4 biểu tượng khi menu mở rộng trên máy tính (menu cao thêm ~130px); mép mờ dần báo còn mục bị khuất; tự cuộn tới mục đang chọn / nhóm vừa mở; thu gọn rồi mở lại thì về đầu. Điện thoại và dạng thu gọn không đổi. Nhánh `fix/menu-trai-mat-muc`.
+- Files: components/layout/AppSidebar.tsx, components/layout/NotificationBell.tsx
+
 ### 2026-11-05
 - **Sơ đồ hệ thống giai đoạn 0 (SYSTEM-MAP-01, nhánh `feat/he-thong-so-do`, bản xem thử, chưa gộp `main`)**: Cài đặt thêm nhóm "Sơ đồ hệ thống" (chỉ chủ) gồm 5 trang (Bức tranh tổng thể, Một đơn hàng đi đâu, Việc máy chủ tự chạy, Khi có lỗi bạn được báo thế nào, Từ điển); ô "Tình trạng hiện tại" hiện ở đầu cả 5 trang, tự làm mới 10 giây. Sổ đăng ký tác vụ (`src/lib/taskRegistry.ts`: 7 việc chạy ngầm + 7 dịch vụ, quy tắc đèn ●/▲/✕/○, quy tắc nhắn Zalo). Sổ sự kiện `system_events` (migration 048, giữ 30 ngày): 7 việc chạy ngầm + Claude AI + Zalo + Email + Bot Shopee tự ghi kết quả, ghi kiểu "bắn rồi quên" (không chặn việc chính), che mật khẩu/token bằng `redact`. Lỗi liên tiếp 3 lần (hoặc lỗi nặng) → nhắn Zalo cho chủ, không nhắn lại trong 6 giờ. Route `GET /api/system/status` (owner-only).
 - Lưu ý: `sendZaloMessage` giờ GHI SỔ khi Zalo trả mã lỗi trong body HTTP 200 (mã hết hạn) nhưng vẫn không ném lỗi như trước. Chưa verify trên trình duyệt (phiên không có công cụ preview).
