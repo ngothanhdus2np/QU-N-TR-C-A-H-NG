@@ -786,11 +786,6 @@ const SalesReportPage: React.FC<SalesReportPageProps> = ({
                   </div>
                 )}
               </div>
-
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-6 py-4 text-sm text-slate-800">
-                <div className="font-bold">Muốn tăng doanh thu, tăng vốn ngay</div>
-                <div className="mt-1">4,500+ shop đã vay, 1,500+ tỷ giải ngân</div>
-              </div>
             </div>
           ) : (
             <div className="min-h-0 flex-1 overflow-auto">
