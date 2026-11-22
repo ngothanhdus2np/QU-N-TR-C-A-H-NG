@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-22 (tối)
+- **Deploy DEV tự động**: code đẩy lên nhánh nào ngoài `main` thì iMac tự cập nhật dev.phucsang.com.vn (có áp migration lên DB dev). App thật vẫn chỉ lên khi user nói "đưa lên app thật". Ghi quy trình "dev trước, app thật sau" vào workflow.md.
+- Files: scripts/deploy-local-dev.sh, scripts/apply-migrations.sh (thêm --staging-local), .github/workflows/deploy-dev.yml, .claude/rules/workflow.md
+
 ### 2026-11-22 (chiều)
 - **Gỡ khung quảng cáo vay vốn** khỏi Báo cáo bán hàng (khung xanh "Muốn tăng doanh thu, tăng vốn ngay").
 - **Làm lại giao diện trang Cơ chế (nhóm lương)**: thẻ nền sáng, bỏ chữ in hoa và chữ siêu nhỏ, mã nhóm đọc được, thẻ không còn cao 880px; màn "Sửa cơ chế" cùng kiểu. Không đổi công thức lương, dữ liệu hay nút lưu.

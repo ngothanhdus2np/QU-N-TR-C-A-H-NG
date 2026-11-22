@@ -36,6 +36,7 @@ for arg in "$@"; do
     --prod) TARGET="prod" ;;
     --staging) TARGET="staging" ;;
     --prod-local) TARGET="prod"; PROD_LOCAL=1 ;;
+    --staging-local) TARGET="staging"; PROD_LOCAL=1 ;;
     --baseline) BASELINE=1 ;;
     *) echo "Tham số không hợp lệ: $arg"; exit 1 ;;
   esac
@@ -58,7 +59,12 @@ psql_run() {
       fi
       ;;
     staging)
-      ssh -i "$SSH_KEY" "$IMAC" "/usr/local/bin/docker exec -i supabase-db-dev psql -U postgres -d postgres $*"
+      if [ "$PROD_LOCAL" -eq 1 ]; then
+        # Đang chạy ngay trên iMac (deploy-local-dev.sh / GitHub runner) → không SSH vào chính nó
+        docker exec -i supabase-db-dev psql -U postgres -d postgres "$@"
+      else
+        ssh -i "$SSH_KEY" "$IMAC" "/usr/local/bin/docker exec -i supabase-db-dev psql -U postgres -d postgres $*"
+      fi
       ;;
     *)
       docker exec -i supabase-db psql -U postgres -d postgres "$@"

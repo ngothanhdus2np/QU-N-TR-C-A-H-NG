@@ -130,14 +130,16 @@ npm test           # 43 tests phải pass
 
 ---
 
-## ĐƯA LÊN APP THẬT — chạy tự động khi user nói "đưa lên app thật"
+## DEV TRƯỚC, APP THẬT SAU
 
-Từ 2026-11-22 workflow `Deploy lên iMac` tự chạy khi có commit vào `main` (không chạy migration). Vì vậy:
+**Bước 1 — Dev tự chạy (không cần user yêu cầu).** Sau khi implement xong trên một nhánh (không phải `main`), push nhánh đó. Workflow `Deploy DEV lên iMac` tự chạy trên iMac và cập nhật https://dev.phucsang.com.vn (có áp migration SQL lên DB dev). Theo dõi bằng `gh run list --workflow deploy-dev.yml`, xác nhận xong rồi báo user: **"Dev đã cập nhật — bạn hard refresh (`Cmd+Shift+R`) để thử."** Kiểm tra dev đã lên bản mới (tệp `index-*.js`, phiên bản `service-worker.js`) trước khi báo.
 
-1. **Chỉ gộp vào `main` khi user nói đúng "đưa lên app thật"** — "đồng ý"/"làm đi" chỉ có nghĩa là làm bản xem thử trên nhánh.
-2. Khi user nói câu đó: cập nhật HISTORY/TODO → push nhánh → gộp fast-forward vào `main` → push `main` (deploy tự chạy).
-3. Theo dõi `gh run list --workflow deploy.yml`; xong thì kiểm tra app thật (tệp `index-*.js` mới, dấu hiệu của bản sửa) rồi báo user.
-4. Bản có migration SQL: KHÔNG tự động — nhờ user bấm tay Run workflow với ô migration = Có.
+**Bước 2 — App thật chỉ khi user nói đúng "đưa lên app thật".** "đồng ý"/"làm đi" chỉ có nghĩa là làm và đưa lên dev.
+1. Cập nhật HISTORY/TODO → push nhánh → gộp fast-forward vào `main` → push `main` (workflow `Deploy lên iMac` tự chạy, không chạy migration).
+2. Theo dõi `gh run list --workflow deploy.yml`; xong thì kiểm tra app thật (tệp `index-*.js` mới, dấu hiệu của bản sửa) rồi báo user.
+3. Bản có migration SQL: KHÔNG tự động — nhờ user bấm tay Run workflow với ô migration = Có.
+
+Hai workflow dùng chung một runner nên xếp hàng chờ nhau, không chạy chồng.
 
 ---
 

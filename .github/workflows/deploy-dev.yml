@@ -1,0 +1,26 @@
+name: Deploy DEV lên iMac
+
+# Tự chạy khi có code mới đẩy lên BẤT KỲ nhánh nào ngoài `main`.
+# Kết quả hiện ở https://dev.phucsang.com.vn — chủ app chỉ cần hard reload (Cmd+Shift+R) để thử.
+# Không đụng app thật (cổng 3000) và không đụng DB thật.
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+# Hai lần đẩy liên tiếp: lần sau xếp hàng, không chạy chồng
+concurrency:
+  group: deploy-imac-dev
+  cancel-in-progress: false
+
+jobs:
+  deploy-dev:
+    name: Build và restart app DEV trên iMac
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 20
+    steps:
+      - name: Lấy code mới nhất
+        uses: actions/checkout@v4
+
+      - name: Deploy DEV
+        run: ./scripts/deploy-local-dev.sh
