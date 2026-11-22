@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-22 (tối, bộ chuẩn giao diện)
+- **Trang xem trước "Bộ chuẩn"** tại `/style-guide` (ẩn, không có trong menu): cỡ chữ (12/14/16/20/28), 3 mức đậm, tiêu đề, quy tắc chữ in hoa (4 trường hợp), thẻ + khoảng cách, bảng, bảng màu biểu đồ chung kèm 2 biểu đồ mẫu, nút thử font. Chưa áp cho trang nào khác; chờ chủ app duyệt.
+- Thêm `constants/chartColors.ts` (bảng màu biểu đồ chung theo ý nghĩa).
+- Files: components/style-guide/StyleGuidePage.tsx, constants/chartColors.ts, components/MainContent.tsx
+
 ### 2026-11-22 (tối)
 - **Deploy DEV tự động**: code đẩy lên nhánh nào ngoài `main` thì iMac tự cập nhật dev.phucsang.com.vn (có áp migration lên DB dev). App thật vẫn chỉ lên khi user nói "đưa lên app thật". Ghi quy trình "dev trước, app thật sau" vào workflow.md.
 - Files: scripts/deploy-local-dev.sh, scripts/apply-migrations.sh (thêm --staging-local), .github/workflows/deploy-dev.yml, .claude/rules/workflow.md

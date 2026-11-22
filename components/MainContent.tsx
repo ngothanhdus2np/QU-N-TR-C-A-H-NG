@@ -40,6 +40,8 @@ import { useAutoCountUp } from './shared/pageCountUp';
 import { OVERVIEW_TAB_IDS } from '../constants/navigation';
 import { lazyPage, preloadAllPages } from '../src/lib/lazyPage';
 const HelpCenter = lazyPage(() => import('./help/HelpCenter'));
+// Trang xem trước bộ chuẩn giao diện (ẩn, vào bằng /style-guide) — chỉ để chủ app duyệt.
+const StyleGuidePage = lazyPage(() => import('./style-guide/StyleGuidePage'));
 const OverviewPage = lazyPage(() => import('./overview/OverviewPage'));
 // Tổng quan mới (user chốt 19/10/2026): gom số quan trọng + việc cần làm của mọi trang con.
 const OwnerOverview = lazyPage(() => import('./overview/OwnerOverview'));
@@ -471,6 +473,8 @@ const MainContent: React.FC<MainContentProps> = ({
     switch (activeTab) {
       case 'help':
         return <HelpCenter />;
+      case 'style-guide':
+        return <StyleGuidePage />;
       case 'orders':
         return <PendingOrdersPage orders={activePosOrders} />;
       case 'customers':
