@@ -3,6 +3,12 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-22 (chiều)
+- **Gỡ khung quảng cáo vay vốn** khỏi Báo cáo bán hàng (khung xanh "Muốn tăng doanh thu, tăng vốn ngay").
+- **Làm lại giao diện trang Cơ chế (nhóm lương)**: thẻ nền sáng, bỏ chữ in hoa và chữ siêu nhỏ, mã nhóm đọc được, thẻ không còn cao 880px; màn "Sửa cơ chế" cùng kiểu. Không đổi công thức lương, dữ liệu hay nút lưu.
+- Hạ tầng: cài GitHub runner trên iMac; `deploy.yml` tự chạy khi có commit vào `main` (không chạy migration).
+- Files: components/reports/SalesReportPage.tsx, components/knowledge/MechanismsSalarySubTab.tsx
+
 ### 2026-11-22
 - **Sửa lỗi menu trái mất mục sau khi mở rộng/thu gọn (máy tính)**: chân menu cao nên danh sách bị ép thấp, thanh cuộn ẩn, vị trí cuộn giữ nguyên sau thu gọn/mở lại → các nhóm cuối (Sổ quỹ, Bán online, Phân tích, Hệ thống) bị khuất. Sửa: gộp Thông báo/Trợ giúp/Cài đặt/Thu gọn thành 1 hàng 4 biểu tượng khi menu mở rộng trên máy tính (menu cao thêm ~130px); mép mờ dần báo còn mục bị khuất; tự cuộn tới mục đang chọn / nhóm vừa mở; thu gọn rồi mở lại thì về đầu. Điện thoại và dạng thu gọn không đổi. Nhánh `fix/menu-trai-mat-muc`.
 - Files: components/layout/AppSidebar.tsx, components/layout/NotificationBell.tsx
