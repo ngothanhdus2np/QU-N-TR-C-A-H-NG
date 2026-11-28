@@ -21,6 +21,14 @@
 > - [ ] Giai đoạn sau (user đã nêu): nhân viên hỏi nội quy / lương thưởng của chính mình qua khung chat (RAG tài liệu `HỆ THỐNG NỘI QUY - QUY ĐỊNH CHÍNH/`), không hỏi được lương người khác.
 > - [ ] Ngoài phạm vi đợt này: `/api/overview/sales-figures` chỉ yêu cầu đăng nhập, chưa chặn theo vai trò (đã đọc code) → người rành kỹ thuật dùng tài khoản nhân viên vẫn gọi thẳng được. Dữ liệu tải sẵn ở trình duyệt cho tài khoản nhân viên gồm những gì: chưa kiểm tra.
 
+### [ ] 🔴 DATA-GAP-1128 — Hóa đơn thấp hơn bảng doanh thu theo ngày 2–3% mọi tháng *(phát hiện 2026-11-28 trên dev, chưa xác nhận trên app thật)*
+
+> Trang Kiểm tra số liệu trên dev: 0/12 tháng 2025 khớp, hóa đơn luôn thấp hơn (−5,3 → −24,6 triệu/tháng). Ảnh hưởng: 6 ô Tổng quan và khung chat (đọc từ hóa đơn) sẽ thấp hơn trang Doanh thu cửa hàng (đọc bảng theo ngày).
+> - [ ] Xác nhận trên app thật (sau khi trang Kiểm tra số liệu lên app thật) — DB dev là bản sao, có thể cũ.
+> - [ ] Tìm nguyên nhân bằng cách so theo từng NGÀY của 1 tháng (vd 01/2025) với báo cáo KiotViet: đơn trả hàng tính khác ngày? giảm giá trừ 2 lần? đơn thiếu khi nhập file hóa đơn? KHÔNG sửa số trước khi biết nguyên nhân.
+> - [ ] Bảng theo ngày tự lệch giữa (tiền hàng − giảm giá − trả hàng) và cột doanh thu thuần ở hầu hết tháng 2026 → biết cột nào đúng với KiotViet.
+> - [ ] Chặn báo cáo tháng tự động (bộ não thứ 2) cho tới khi hai nguồn khớp.
+
 ### [ ] 🟡 DATA-CHECK-01 — Trang Kiểm tra số liệu: so hai nguồn doanh thu + niêm phong tháng *(code xong 2026-11-12 trên nhánh `feat/kiem-tra-so-lieu`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 
 > Chi tiết: HISTORY.md 2026-11-12, FORMULAS.md §26. Nhánh này tách riêng khỏi `feat/chat-so-sanh-doanh-thu` (đưa lên riêng từng cái được); gộp cả hai thì HISTORY.md / TODO.md xung đột ở đầu file → giữ cả hai đoạn.

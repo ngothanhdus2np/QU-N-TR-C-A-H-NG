@@ -3,6 +3,11 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-11-28
+- **Đưa 2 bản xem trước lên dev**: gộp `feat/chat-so-sanh-doanh-thu` + `feat/kiem-tra-so-lieu` vào nhánh `preview/bo-nao-thu-2` (dựng trên `feat/bo-chuan-giao-dien` để dev giữ trang `/style-guide`). Deploy DEV tự chạy thành công (bản `0f6a3b2`), migration `049_data_check_seals.sql` đã áp vào DB dev. Kiểm tra trên dev.phucsang.com.vn: `/api/data-check/months` và `/api/ai/chat` trả 401 khi chưa đăng nhập; trang Kiểm tra số liệu mở được bằng tài khoản chủ.
+- **Phát hiện trên dữ liệu DEV** (bản sao, chưa đối chiếu với app thật): doanh thu thuần tính từ hóa đơn THẤP HƠN bảng doanh thu theo ngày ở cả 12 tháng 2025 và tháng 1–6/2026, đều khoảng 2–3% mỗi tháng (vd 01/2025 −24.571.000; 08/2025 −13.979.098). Lệch đều mọi tháng → khả năng cao là khác cách tính giữa hai nguồn, chưa tìm nguyên nhân. Bảng theo ngày cũng tự lệch giữa (tiền hàng − giảm giá − trả hàng) và cột doanh thu thuần ở hầu hết các tháng 2026.
+- Files: docs/05-process/HISTORY.md, docs/05-process/TODO.md
+
 ### 2026-11-22 (tối, bộ chuẩn giao diện)
 - **Trang xem trước "Bộ chuẩn"** tại `/style-guide` (ẩn, không có trong menu): cỡ chữ (12/14/16/20/28), 3 mức đậm, tiêu đề, quy tắc chữ in hoa (4 trường hợp), thẻ + khoảng cách, bảng, bảng màu biểu đồ chung kèm 2 biểu đồ mẫu, nút thử font. Chưa áp cho trang nào khác; chờ chủ app duyệt.
 - Thêm `constants/chartColors.ts` (bảng màu biểu đồ chung theo ý nghĩa).
