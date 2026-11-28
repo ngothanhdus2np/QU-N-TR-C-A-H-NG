@@ -28,6 +28,11 @@ import {
   isStaffActive,
 } from '../src/lib';
 import { calcOrderRevenue } from '../src/lib/reportCalculations';
+import { planRevenueCompare, rangesParam, summarizeRevenueCompare, vietnamTodayKey } from '../src/lib/revenueCompare';
+import type { SalesFigures } from '../src/lib/todayMetrics';
+import { getAuthHeaders } from '../services/apiService';
+import { useMyAccount } from '../services/myAccount';
+import { STAFF_TOOL_NAMES, isOwnerRole } from '../src/lib/chatPermissions';
 
 interface ChatInterfaceProps {
   data: AppData;
@@ -73,6 +78,7 @@ const AGENT_META: Record<
     color: 'emerald',
     icon: TrendingUp,
     questions: [
+      'Doanh thu tháng này so với cùng kỳ năm ngoái tăng hay giảm bao nhiêu?',
       'So sánh doanh thu cửa hàng và Shopee tháng này — kênh nào đang tốt hơn?',
       'Tuần nào trong tháng này có doanh thu cao nhất? Nguyên nhân có thể là gì?',
       'Xu hướng doanh thu 3 tháng gần nhất đang tăng hay giảm?',
@@ -138,10 +144,34 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages]);
 
+  // Chỉ tài khoản chủ được hỏi về tiền (CHAT-COMPARE-01). Cổng chính nằm ở máy chủ (routes/ai.ts không đưa
+  // công cụ về tiền cho AI khi người gọi không phải chủ); đây là lớp chặn thứ hai ngay tại trình duyệt.
+  const myAccount = useMyAccount();
+  const isOwner = isOwnerRole(myAccount.role);
+  const canViewCost = myAccount.permissions.viewCost;
+
   // Tool Implementation Handlers
   const callTool = async (name: string, args: any) => {
     setCurrentTool(name);
+    if (!isOwner && !STAFF_TOOL_NAMES.includes(name)) {
+      return { error: 'Phần này chỉ tài khoản chủ cửa hàng xem được.' };
+    }
     switch (name) {
+      // So sánh doanh thu giữa các kỳ: máy chủ tính số (cùng công thức trang Tổng quan, đọc được cả năm cũ),
+      // src/lib/revenueCompare.ts tính chênh lệch + % và viết sẵn câu trả lời. AI không tự tính.
+      case 'compare_revenue': {
+        const plan = planRevenueCompare(args || {}, vietnamTodayKey());
+        if ('error' in plan) return { ok: false, message: plan.error };
+        try {
+          const res = await fetch(`/api/overview/sales-figures?ranges=${rangesParam(plan)}`, { headers: await getAuthHeaders() });
+          if (!res.ok) throw new Error(String(res.status));
+          const json = (await res.json()) as { ranges: { figures: SalesFigures | null }[] };
+          return summarizeRevenueCompare(plan, json.ranges.map(r => r.figures));
+        } catch {
+          return { ok: false, message: 'Máy chủ chưa tính được số liệu bán hàng lúc này. Thử lại sau ít phút.' };
+        }
+      }
+
       case 'get_metadata':
         return {
           employees: data.employees.map(e => ({
@@ -447,7 +477,8 @@ const ChatInterface: React.FC<ChatInterfaceProps> = ({
             name: p.name,
             sku: p.sku,
             salePrice: p.salePrice,
-            importPrice: p.importPrice,
+            // Giá nhập chỉ đưa cho AI khi tài khoản có quyền xem giá vốn.
+            ...(canViewCost ? { importPrice: p.importPrice } : {}),
             stock: p.stock,
             minStock: p.minStock,
             unit: p.unit,

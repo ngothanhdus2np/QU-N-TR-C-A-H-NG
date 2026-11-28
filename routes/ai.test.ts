@@ -176,3 +176,60 @@ describe('/api/ai/{purchase,staff,customer}-insight (Mua hàng · Nhân viên ·
     }
   );
 });
+
+// Khung chat (CHAT-COMPARE-01): chỉ tài khoản chủ được hỏi về tiền. Cổng nằm ở máy chủ — AI không nhận công cụ
+// về tiền khi người gọi không phải chủ, nên dù trình duyệt bị sửa cũng không gọi được.
+describe('POST /api/ai/chat — công cụ theo vai trò', () => {
+  const toolNames = () => {
+    const params = callClaudeMock.mock.calls.at(-1)?.[0] as { tools: { name: string }[]; system: string };
+    return { names: params.tools.map(t => t.name), system: params.system };
+  };
+
+  async function chatAs(role: string | null): Promise<void> {
+    const app = express();
+    app.use(express.json());
+    app.use(role === null ? createAiRouter(requireAuthStub) : createAiRouter(requireAuthStub, async () => role));
+    const server: Server = await new Promise(resolve => {
+      const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    });
+    try {
+      const { port } = server.address() as AddressInfo;
+      callClaudeMock.mockClear();
+      callClaudeMock.mockResolvedValueOnce([{ type: 'text', text: 'ok' }]);
+      const res = await fetch(`http://127.0.0.1:${port}/api/ai/chat`, {
+        method: 'POST',
+        headers: authed,
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'Doanh thu tháng này so với năm ngoái?' }], domain: 'sales' }),
+      });
+      expect(res.status).toBe(200);
+    } finally {
+      server.close();
+    }
+  }
+
+  it('chủ: nhận compare_revenue và các công cụ về tiền', async () => {
+    await chatAs('owner');
+    const { names, system } = toolNames();
+    expect(names).toContain('compare_revenue');
+    expect(names).toContain('get_payroll_preview');
+    expect(system).toContain('compare_revenue');
+  });
+
+  it('thu ngân: không có công cụ nào về tiền, lời dặn AI là từ chối', async () => {
+    await chatAs('cashier');
+    const { names, system } = toolNames();
+    expect(names.sort()).toEqual(['get_inventory_alerts', 'get_product_details']);
+    expect(system).toContain('chỉ tài khoản chủ cửa hàng xem được');
+  });
+
+  it('quản lý cũng không phải chủ', async () => {
+    await chatAs('manager');
+    expect(toolNames().names).not.toContain('compare_revenue');
+  });
+
+  it('quên nối dây vai trò → mặc định quyền thấp nhất (không ai xem được số tiền)', async () => {
+    await chatAs(null);
+    expect(toolNames().names).not.toContain('compare_revenue');
+    expect(toolNames().names).not.toContain('query_ledgers');
+  });
+});

@@ -1,7 +1,8 @@
 import { Router, Request, RequestHandler } from 'express';
 import { inflateRawSync } from 'node:zlib';
 import { callClaude, callClaudeWithFile, callClaudeChat } from '../services/agents/claudeClient';
-import { CFO_TOOLS, buildAgentSystem } from '../services/agents/cfoAgent';
+import { buildAgentSystem, toolsForRole } from '../services/agents/cfoAgent';
+import { vietnamTodayKey } from '../src/lib/revenueCompare';
 import { CONTENT_PROMPTS, type PlatformPrivateConfig } from '../services/agents/contentPrompts';
 
 // In-memory rate limiter — đủ cho single-instance deployment
@@ -111,7 +112,14 @@ setInterval(() => {
   }
 }, 5 * 60_000);
 
-export function createAiRouter(requireAuth: RequestHandler): Router {
+/**
+ * Vai trò của người gọi ('owner' | 'manager' | 'cashier'…) — dùng để quyết định khung chat được hỏi gì.
+ * Không truyền → coi như nhân viên (quyền thấp nhất): quên nối dây thì không ai được xem số tiền, thay vì ai cũng xem được.
+ */
+export type ResolveRole = (req: Request) => Promise<string>;
+const leastPrivilegeRole: ResolveRole = async () => 'cashier';
+
+export function createAiRouter(requireAuth: RequestHandler, resolveRole: ResolveRole = leastPrivilegeRole): Router {
   const router = Router();
 
   router.use('/api/ai', requireAuth);
@@ -446,13 +454,16 @@ export function createAiRouter(requireAuth: RequestHandler): Router {
     try {
       const { messages, domain } = req.body;
       if (!messages) return res.status(400).json({ error: 'messages là bắt buộc' });
-      const today = new Date().toISOString().split('T')[0];
-      const system = buildAgentSystem(domain || 'finance', today);
+      // Vai trò đọc từ phiên đăng nhập ở máy chủ — không tin giá trị trình duyệt gửi lên.
+      const role = await resolveRole(req).catch(() => 'cashier');
+      const today = vietnamTodayKey(); // giờ Việt Nam: trước 7h sáng ngày UTC còn là hôm qua
+      const system = buildAgentSystem(domain || 'finance', today, role);
       const content = await callClaudeChat({
         model: 'claude-sonnet-4-6',
         system,
         messages,
-        tools: CFO_TOOLS,
+        // Nhân viên không nhận công cụ về tiền → AI không thể gọi (CHAT-COMPARE-01).
+        tools: toolsForRole(role),
         temperature: 0.1,
         maxTokens: 4096,
       });
