@@ -14,6 +14,7 @@ import {
   BrainCircuit,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   Cloud,
   CloudOff,
   CreditCard,
@@ -85,6 +86,7 @@ const AccountsTab = lazy(() => import('./tabs/AccountsTab'));
 const ShelfTab = lazy(() => import('./tabs/ShelfTab'));
 const ActivityLogTab = lazy(() => import('../audit/ActivityLogPage'));
 const SystemMapTab = lazy(() => import('./tabs/SystemMapTab'));
+const DataCheckTab = lazy(() => import('./tabs/DataCheckTab'));
 
 type SettingsTab =
   | 'store'
@@ -99,6 +101,7 @@ type SettingsTab =
   | 'integrations'
   | 'sync'
   | 'migration'
+  | 'dataCheck'
   | 'security'
   | 'accounts'
   | 'activityLog'
@@ -194,6 +197,11 @@ const SETTINGS_PAGES: Record<
     description: 'Import từ KiotViet và xóa dữ liệu test',
     icon: Upload,
   },
+  dataCheck: {
+    label: 'Kiểm tra số liệu',
+    description: 'So doanh thu từng tháng giữa hóa đơn, bảng theo ngày và KiotViet; niêm phong tháng đã kiểm tra — chỉ chủ cửa hàng xem được',
+    icon: ClipboardCheck,
+  },
   accounts: {
     label: 'Quản lý tài khoản',
     description: 'Tạo, sửa, khóa tài khoản đăng nhập và phân quyền',
@@ -236,7 +244,7 @@ const SETTINGS_GROUPS: { title: string; items: SettingsTab[] }[] = [
   { title: 'Bán hàng', items: ['pos', 'payments', 'printTemplates'] },
   { title: 'Quản lý', items: ['goods', 'shelves', 'customers'] },
   { title: 'Tiện ích', items: ['notifications', 'integrations'] },
-  { title: 'Dữ liệu', items: ['sync', 'security', 'migration'] },
+  { title: 'Dữ liệu', items: ['sync', 'security', 'migration', 'dataCheck'] },
   { title: 'Tài khoản', items: ['accounts', 'activityLog'] },
   { title: 'Sơ đồ hệ thống', items: ['sysOverview', 'sysOrder', 'sysJobs', 'sysErrors', 'sysDictionary'] },
 ];
@@ -284,6 +292,7 @@ const SECTION_LINKS: Record<SettingsTab, { id: string; label: string }[]> = {
     { id: 'accounts-create', label: 'Tạo tài khoản' },
   ],
   activityLog: [],
+  dataCheck: [],
   sysOverview: [],
   sysOrder: [],
   sysJobs: [],
@@ -455,7 +464,7 @@ const SettingsTabLoader = () => (
 
 // Tab chỉ dành cho chủ cửa hàng (owner) — ẩn khỏi nav với role khác để tránh bấm vào rồi
 // nhận 403 (backend /api/data/audit-logs cũng chặn owner-only, xem routes/data.ts).
-const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog', 'sysOverview', 'sysOrder', 'sysJobs', 'sysErrors', 'sysDictionary']);
+const OWNER_ONLY_TABS = new Set<SettingsTab>(['activityLog', 'dataCheck', 'sysOverview', 'sysOrder', 'sysJobs', 'sysErrors', 'sysDictionary']);
 const isTabVisible = (tab: SettingsTab, role?: string) =>
   !OWNER_ONLY_TABS.has(tab) || role === 'owner';
 
@@ -1734,6 +1743,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
     tab === 'printTemplates' ||
     tab === 'appearance' ||
     tab === 'migration' ||
+    tab === 'dataCheck' ||
     tab === 'accounts' ||
     tab === 'activityLog' ||
     tab === 'sysOverview' ||
@@ -1811,6 +1821,7 @@ const SettingsCenter: React.FC<SettingsCenterProps> = ({
                   )}
                   {activeTab === 'accounts' && <AccountsTab employees={employees} />}
                   {activeTab === 'activityLog' && userRole === 'owner' && <ActivityLogTab />}
+                  {activeTab === 'dataCheck' && userRole === 'owner' && <DataCheckTab />}
                   {activeTab === 'sysOverview' && userRole === 'owner' && <SystemMapTab page="overview" />}
                   {activeTab === 'sysOrder' && userRole === 'owner' && <SystemMapTab page="order" />}
                   {activeTab === 'sysJobs' && userRole === 'owner' && <SystemMapTab page="jobs" />}
