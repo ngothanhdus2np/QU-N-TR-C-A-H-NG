@@ -118,6 +118,30 @@ export type OrderRevenueInput = Pick<ParsedInvoiceRow, 'isReturn' | 'hasReturnLi
 export const orderRevenue = (p: OrderRevenueInput): number =>
   p.isReturn ? -p.totalGross : p.hasReturnLink ? p.cashReceived : p.finalAmount;
 
+/**
+ * Số lưu trên pos_orders sao cho calcOrderRevenue ra đúng orderRevenue.
+ * Đơn đổi/trả (có mã trả hàng) lấy "Khách đã trả"; đơn bán thường lấy "Khách cần trả".
+ */
+export function storedInvoiceAmounts(p: OrderRevenueInput): {
+  totalAmount: number;
+  discount: number;
+  finalAmount: number;
+  isReturn: boolean;
+} {
+  const rev = orderRevenue(p);
+  if (p.isReturn) {
+    const totalAmount = Math.abs(p.totalGross);
+    return { totalAmount, discount: 0, finalAmount: totalAmount, isReturn: true };
+  }
+  const totalAmount = Math.abs(p.totalGross);
+  return {
+    totalAmount,
+    discount: Math.max(0, totalAmount - rev),
+    finalAmount: rev,
+    isReturn: false,
+  };
+}
+
 // Cộng dồn 1 đơn (đã dedup) vào tổng theo ngày.
 export const accumulateInvoiceDayAgg = (prev: DayAgg, p: Pick<ParsedInvoiceRow, 'isReturn' | 'hasReturnLink' | 'totalGross' | 'discount' | 'finalAmount' | 'cashReceived'>): DayAgg => {
   const rev = orderRevenue(p);

@@ -6,8 +6,10 @@ import {
   emptyDayAgg,
   resolveReturnColumns,
   parseReturnRow,
+  storedInvoiceAmounts,
   type SpreadsheetRow,
 } from '../../routes/importParsers';
+import { calcOrderRevenue } from '../../src/lib/reportCalculations';
 
 // Helper: tạo row thưa, set giá trị tại các index chỉ định
 const rowOf = (vals: Record<number, unknown>): SpreadsheetRow => {
@@ -68,6 +70,26 @@ describe('orderRevenue — cơ sở doanh thu theo loại đơn', () => {
   });
   it('đơn trả thuần (TH) → âm theo giá trị hàng', () => {
     expect(orderRevenue({ isReturn: true, hasReturnLink: false, totalGross: 300000, finalAmount: 0, cashReceived: 0 })).toBe(-300000);
+  });
+});
+
+describe('storedInvoiceAmounts — cùng kết quả với calcOrderRevenue', () => {
+  const cases = [
+    { isReturn: false, hasReturnLink: false, totalGross: 500000, finalAmount: 480000, cashReceived: 0 },
+    { isReturn: false, hasReturnLink: true, totalGross: 8000000, finalAmount: 8000000, cashReceived: 0 },
+    { isReturn: false, hasReturnLink: true, totalGross: 399000, finalAmount: 399000, cashReceived: 399000 },
+    { isReturn: true, hasReturnLink: false, totalGross: 300000, finalAmount: 0, cashReceived: 0 },
+  ];
+  it.each(cases)('lưu đơn rồi tính lại ra đúng orderRevenue', input => {
+    const stored = storedInvoiceAmounts(input);
+    expect(
+      calcOrderRevenue({
+        totalAmount: stored.totalAmount,
+        discount: stored.discount,
+        finalAmount: stored.finalAmount,
+        isReturn: stored.isReturn,
+      } as never)
+    ).toBe(orderRevenue(input));
   });
 });
 

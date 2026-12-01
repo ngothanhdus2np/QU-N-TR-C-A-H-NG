@@ -200,6 +200,21 @@ describe('tháng có dữ liệu dừng giữa chừng', () => {
   });
 });
 
+describe('kỳ đã có đủ đơn', () => {
+  it('doanh thu lấy từ đơn, bỏ qua số báo cáo tổng của ngày không có hóa đơn', () => {
+    const s = buildBusinessSummary({
+      period: monthPeriod(2026, 10),
+      now: NOW,
+      revenueRecords: [rev('2026-10-01', 9_000_000), rev('2026-10-02', 4_000_000)],
+      orders: [sale(2026, 10, 1, 10)],
+      ordersCoverPeriod: true,
+      products: [product],
+    });
+    expect(s.revenue).toBe(1_000_000);
+    expect(s.undocumentedDays).toBe(1);
+  });
+});
+
 describe('lãi gộp, chi phí, hòa vốn', () => {
   const orders = [sale(2026, 10, 1, 10), sale(2026, 10, 2, 10), sale(2026, 10, 3, 10)];
   const expenses: ExpenseRecord[] = [

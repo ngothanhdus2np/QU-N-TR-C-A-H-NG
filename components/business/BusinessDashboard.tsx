@@ -176,6 +176,17 @@ const BusinessDashboard: React.FC<Props> = ({
         tag: 'Kinh doanh · Xem nguyên nhân',
       });
     }
+    if (summary.undocumentedDays > 0) {
+      list.push({
+        id: 'undocumented',
+        badge: 'HĐ',
+        tone: 'warn',
+        title: 'Có ngày chưa có hóa đơn',
+        sub: `${summary.undocumentedDays} ngày chỉ có số báo cáo tổng, không có đơn. Những ngày này không tính vào doanh thu.`,
+        tag: 'Nhập chi tiết hóa đơn',
+        target: 'store-revenue',
+      });
+    }
     if (summary.expensesApplicable && summary.expenses.count === 0 && summary.elapsedDays > 0) {
       list.push({
         id: 'expenses',

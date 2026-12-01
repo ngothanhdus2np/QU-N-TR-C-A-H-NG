@@ -5,8 +5,10 @@
  * Công thức ghi ở docs/business-knowledge/FORMULAS.md mục 13.
  *
  * Nguồn dữ liệu:
- * - Doanh thu theo ngày: `revenue_records.netRevenue` (đủ lịch sử từ 2023 → so cùng kỳ được).
- *   Ngày nào chưa có dòng doanh thu mà có đơn bán → lấy doanh thu từ đơn (giống Báo cáo bán hàng).
+ * - Doanh thu theo ngày: nếu đơn của kỳ đã tải đủ thì lấy từ đơn (calcOrderRevenue).
+ *   Ngày chỉ có số báo cáo tổng, không có hóa đơn, không tính vào doanh thu của kỳ đó
+ *   và được đếm ở `undocumentedDays`. Kỳ so sánh / năm cũ vẫn đọc `revenue_records`
+ *   vì lịch sử dài không nằm hết trong đơn đã tải.
  * - Lãi gộp: đi qua `getSalesProfitRowsByDate()` (cùng hàm Báo cáo bán hàng) trên đơn của tháng.
  *   `revenue_records.grossProfit` các năm cũ không tin được (có tháng âm, giá vốn = 0) nên KHÔNG dùng.
  * - Chi phí: `expense_records` (sổ chi phí) trong tháng.
@@ -131,6 +133,8 @@ export interface BusinessSummary {
   /** Hôm nay nằm trong kỳ. */
   isCurrent: boolean;
   latestDataDay: string;
+  /** Ngày trong kỳ đã có dòng sổ nhưng không có hóa đơn. Chỉ đếm khi đơn của kỳ đã tải đủ. */
+  undocumentedDays: number;
 
   revenue: number;
   target: MonthlyTarget | null;
@@ -225,12 +229,24 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
     });
   }
 
-  /** Doanh thu 1 ngày: ưu tiên revenue_records; ngày chưa có dòng thì lấy từ đơn của kỳ đang xem. */
+  /** Doanh thu 1 ngày. Kỳ đang xem, khi đã có đủ đơn: chỉ tính từ đơn.
+   *  Ngày không có đơn thì bằng 0 dù revenue_records còn số báo cáo cũ.
+   *  Ngoài kỳ đó vẫn dùng revenue_records để so cùng kỳ các năm chưa tải đơn. */
   const revenueOn = (key: string) => {
+    const coveredHere = ordersCoverPeriod && !!cutoff && key >= period.start && key <= cutoff;
+    if (coveredHere) return orderRevenue.get(key) ?? 0;
     const fromRecord = recordIndex.get(key);
     if (fromRecord !== undefined) return fromRecord;
     return orderRevenue.get(key) ?? 0;
   };
+  let undocumentedDays = 0;
+  if (ordersCoverPeriod && cutoff) {
+    for (let k = period.start; k <= cutoff; k = addDaysKey(k, 1)) {
+      const recorded = recordIndex.get(k) ?? 0;
+      const fromOrders = orderRevenue.get(k) ?? 0;
+      if (recorded !== 0 && fromOrders === 0) undocumentedDays += 1;
+    }
+  }
   const sumRange = (from: string, to: string) => {
     let total = 0;
     for (let k = from; k <= to; k = addDaysKey(k, 1)) total += revenueOn(k);
@@ -447,6 +463,7 @@ export const buildBusinessSummary = (input: BusinessInput): BusinessSummary => {
     totalDays,
     isCurrent,
     latestDataDay,
+    undocumentedDays,
     revenue,
     target,
     targetSource,

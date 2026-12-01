@@ -2669,3 +2669,20 @@ CREATE INDEX IF NOT EXISTS idx_system_events_created ON public.system_events (cr
 ALTER TABLE public.system_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.system_events FROM anon;
 REVOKE ALL ON public.system_events FROM authenticated;
+
+-- 049: báo cáo tổng KiotViet chỉ để đối soát, không ghi revenue_records.
+CREATE TABLE IF NOT EXISTS public.kiotviet_report_days (
+  date DATE NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('theo_thoi_gian', 'theo_loi_nhuan', 'sync_api')),
+  total_gross NUMERIC NOT NULL DEFAULT 0,
+  discount NUMERIC NOT NULL DEFAULT 0,
+  returns_value NUMERIC NOT NULL DEFAULT 0,
+  net_revenue NUMERIC NOT NULL DEFAULT 0,
+  total_cogs NUMERIC NOT NULL DEFAULT 0,
+  gross_profit NUMERIC NOT NULL DEFAULT 0,
+  imported_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (date, source)
+);
+ALTER TABLE public.kiotviet_report_days ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.kiotviet_report_days FROM anon;
+REVOKE ALL ON public.kiotviet_report_days FROM authenticated;
