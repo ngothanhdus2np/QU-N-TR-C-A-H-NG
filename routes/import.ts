@@ -14,12 +14,13 @@ import { EXCEL_MAX_ROWS, assertSafeExcelBuffer } from '../src/lib/excelSafety';
 import {
   parseInvoiceDetailRow,
   accumulateInvoiceDayAgg,
-  orderRevenue,
   emptyDayAgg,
   resolveReturnColumns,
   parseReturnRow,
+  storedInvoiceAmounts,
 } from './importParsers';
 import { lastDayOfMonth, parseRevenueByTimeRows } from './kiotvietRevenueParser';
+import { rebuildRevenueDays, saveKiotVietReportDays, type KiotVietReportDay } from './revenueRebuild';
 
 type KiotVietRevenueInput = {
   date?: string;
@@ -29,11 +30,6 @@ type KiotVietRevenueInput = {
 type ParsedRevenueRecord = {
   date: string;
   amount: number;
-};
-
-type ExistingRevenueRecord = {
-  id: string;
-  date: string;
 };
 
 type ExistingProductRecord = {
@@ -48,6 +44,20 @@ type ImportedProductRecord = Record<
 
 type SpreadsheetCell = string | number | boolean | Date | null;
 type SpreadsheetRow = SpreadsheetCell[];
+
+function reportDaysFromMap(
+  dateMap: Map<string, { totalGross: number; discount: number; returnsGross: number; netRev: number; cogs: number; profit: number }>
+): KiotVietReportDay[] {
+  return Array.from(dateMap.entries()).map(([date, day]) => ({
+    date,
+    gross: day.totalGross,
+    discount: day.discount,
+    returns: day.returnsGross,
+    net: day.netRev,
+    cogs: day.cogs,
+    profit: day.profit,
+  }));
+}
 
 const readSafeWorkbook = (buf: Buffer, fileName = 'Excel') => {
   assertSafeExcelBuffer(buf, fileName);
@@ -317,31 +327,21 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
         return res.status(400).json({ error: 'Không có dữ liệu hợp lệ' });
       }
 
-      const dates = parsedData.map(d => d.date);
-      const { data: existingRecords } = await supabase
-        .from('revenue_records')
-        .select('id, date')
-        .in('date', dates);
-
-      const existingMap = new Map(
-        (existingRecords as ExistingRevenueRecord[] | null)?.map(r => [r.date, r.id]) || []
-      );
-
-      const recordsToUpsert = parsedData.map(item => {
-        const existingId = existingMap.get(item.date!);
-        return {
-          id: existingId || generateId(),
+      // Không ghi sổ. Đây là số tổng bên ngoài, chỉ để đối soát.
+      const saved = await saveKiotVietReportDays(
+        supabase,
+        'sync_api',
+        parsedData.map(item => ({
           date: item.date,
-          total_gross_revenue: item.amount,
-          net_revenue: item.amount,
-          gross_profit: item.amount,
-          updated_at: new Date().toISOString(),
-        };
-      });
-
-      const { error } = await supabase.from('revenue_records').upsert(recordsToUpsert);
-      if (error) throw error;
-      res.json({ success: true, count: recordsToUpsert.length });
+          gross: item.amount,
+          discount: 0,
+          returns: 0,
+          net: item.amount,
+          cogs: 0,
+          profit: 0,
+        }))
+      );
+      res.json({ success: true, mode: 'reconcile', count: saved, wroteLedger: false });
     } catch (error: unknown) {
       console.error('KiotViet Sync Error:', error);
       res.status(500).json({ error: getErrorMessage(error) });
@@ -859,16 +859,13 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
             seenOrders.add(p.orderCode);
             dateMap.set(date, accumulateInvoiceDayAgg(dateMap.get(date) ?? emptyDayAgg(), p));
 
-            const rev = orderRevenue(p);
+            const amounts = storedInvoiceAmounts(p);
             orderMap.set(p.orderCode, {
               date: dateTime,
-              totalAmount: p.totalGross,
-              // Lưu discount = Tổng tiền hàng − doanh thu để calcOrderRevenue (totalAmount − discount)
-              // ra đúng doanh thu. Đơn bán thường = giảm giá thật (rev = Khách cần trả);
-              // đơn đổi/trả = phần chênh do hàng đổi (rev = Khách đã trả).
-              discount: Math.max(0, p.totalGross - rev),
-              finalAmount: rev,
-              isReturn: p.isReturn,
+              totalAmount: amounts.totalAmount,
+              discount: amounts.discount,
+              finalAmount: amounts.finalAmount,
+              isReturn: amounts.isReturn,
               items: new Map(),
               paymentMethod: p.paymentMethod,
               customerName: p.customerName && p.customerName !== 'Khách lẻ' ? p.customerName : undefined,
@@ -1010,43 +1007,19 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
           },
         });
 
-      // ── Upsert revenue_records ──
-      const dates = Array.from(dateMap.keys());
-      const { data: existingRevRecords } = await supabase
-        .from('revenue_records')
-        .select('id, date')
-        .in('date', dates);
-      const existingDateMap = new Map(
-        (existingRevRecords as ExistingRevenueRecord[] | null)?.map(r => [r.date, r.id]) ?? []
-      );
-      const revenueToUpsert = dates.map(date => {
-        const d = dateMap.get(date)!;
-        const base = {
-          id: existingDateMap.get(date) ?? generateId(),
-          date,
-          total_gross_revenue: Math.round(d.totalGross),
-          discount: Math.round(Math.abs(d.discount)),
-          net_revenue: Math.round(d.netRev),
-          returns_value: Math.round(d.returnsGross),
-          revenue_other: 0,
-        };
-        // "Theo lợi nhuận" cung cấp COGS và lợi nhuận thực → ghi đè 2 cột này
-        // "Theo thời gian" không có COGS → không gửi lên, Supabase giữ nguyên giá trị cũ
-        if (isTheoLoiNhuan) {
-          return { ...base, total_cogs: Math.round(d.cogs), gross_profit: Math.round(d.profit) };
-        }
-        return base;
-      });
+      if (isTheoThoiGian) {
+        const saved = await saveKiotVietReportDays(supabase, 'theo_thoi_gian', reportDaysFromMap(dateMap));
+        return res.json({
+          success: true,
+          mode: 'reconcile',
+          days: saved,
+          wroteLedger: false,
+        });
+      }
 
+      // Báo cáo tổng không ghi sổ. Sổ ngày được dựng từ đơn ở cuối handler.
       const BATCH = 500;
       let firstError: string | null = null;
-      for (let i = 0; i < revenueToUpsert.length; i += BATCH) {
-        const { error: e } = await supabase
-          .from('revenue_records')
-          .upsert(revenueToUpsert.slice(i, i + BATCH), { onConflict: 'id' });
-        if (e && !firstError) firstError = e.message;
-      }
-      if (firstError) throw new Error(firstError);
 
       // ── Upsert product_groups + product_group_revenue ──
       const uniqueGroupNames = Array.from(
@@ -1192,9 +1165,19 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
         newCustomersCount = toInsert.length;
       }
 
+      const orderDates = ordersToUpsert.map(order => String(order.date).slice(0, 10));
+      const rebuilt = await rebuildRevenueDays(supabase, orderDates);
+      const reconciled = isTheoLoiNhuan
+        ? await saveKiotVietReportDays(supabase, 'theo_loi_nhuan', reportDaysFromMap(dateMap))
+        : 0;
+
       res.json({
         success: true,
+        mode: 'orders',
+        wroteLedger: true,
         days: dateMap.size,
+        daysRebuilt: rebuilt.daysRebuilt,
+        reconciledDays: reconciled,
         orders: seenOrders.size,
         ordersUpserted: ordersToUpsert.length,
         groups: uniqueGroupNames.length,
@@ -1530,6 +1513,13 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
         else if (Number(row[44] || 0) > 0) paymentMethod = 'Other';
 
         if (!orderMap.has(invoiceCode)) {
+          const amounts = storedInvoiceAmounts({
+            isReturn,
+            hasReturnLink: String(row[11] || '').trim() !== '',
+            totalGross: totalAmount,
+            finalAmount,
+            cashReceived: Math.abs(Number(row[42] || 0)),
+          });
           orderMap.set(invoiceCode, {
             date: dateTime,
             customerId:    isRealCustomer ? customerIdFromKiotVietCode(customerCode) : null,
@@ -1538,7 +1528,12 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
             staffId:       String(row[21] || '').trim() ? stableUuidFromKey(`kiotviet-staff:${String(row[21]).trim()}`) : '',
             channel:       String(row[22] || '').trim(),
             notes:         String(row[37] || '').trim(),
-            totalAmount, discount: discountAmt, finalAmount, cashReceived: Math.abs(Number(row[42] || 0)), paymentMethod, isReturn,
+            totalAmount: amounts.totalAmount,
+            discount: amounts.discount,
+            finalAmount: amounts.finalAmount,
+            cashReceived: Math.abs(Number(row[42] || 0)),
+            paymentMethod,
+            isReturn: amounts.isReturn,
             items: new Map(),
           });
         }
@@ -1637,80 +1632,10 @@ export function createImportRouter(supabase: SupabaseClient, requireAuth: Reques
       });
       const skipped = await upsertPosOrdersWithSchemaFallback(supabase, ordersToUpsert, IBATCH);
 
-      // ── 3. Revenue records — tính lại từ pos_orders trong DB ──
-      // Dùng DB thay vì dữ liệu file để tránh lỗi khi 2 file giao nhau ngày:
-      // sau khi upsert orders, query lại toàn bộ orders trong khoảng ngày bị ảnh hưởng
-      // → aggregate → ghi revenue_records luôn đúng bất kể thứ tự import.
       const affectedDates = Array.from(new Set(ordersToUpsert.map(o => o.date.slice(0, 10))));
-      if (affectedDates.length > 0) {
-        const minDate = affectedDates.reduce((a, b) => (a < b ? a : b));
-        const dayAfterMax = (() => {
-          const d = new Date(affectedDates.reduce((a, b) => (a > b ? a : b)));
-          d.setDate(d.getDate() + 1);
-          return d.toISOString().slice(0, 10);
-        })();
+      const rebuilt = await rebuildRevenueDays(supabase, affectedDates);
 
-        type DBOrder = { date: string; total_amount: number; discount: number; final_amount: number; is_return: boolean; refund_amount: number };
-        const { data: dbOrders } = await supabase
-          .from('pos_orders')
-          .select('date, total_amount, discount, final_amount, is_return, refund_amount')
-          .gte('date', minDate)
-          .lt('date', dayAfterMax);
-
-        type DayRev = { totalGross: number; discount: number; netRev: number; returnsGross: number };
-        const revenueByDate = new Map<string, DayRev>(
-          affectedDates.map(d => [d, { totalGross: 0, discount: 0, netRev: 0, returnsGross: 0 }])
-        );
-        for (const ord of (dbOrders ?? []) as DBOrder[]) {
-          const day = ord.date.slice(0, 10);
-          const prev = revenueByDate.get(day);
-          if (!prev) continue;
-          if (!ord.is_return) {
-            revenueByDate.set(day, {
-              totalGross:   prev.totalGross + (ord.total_amount ?? 0),
-              discount:     prev.discount   + (ord.discount ?? 0),
-              netRev:       prev.netRev     + (ord.final_amount ?? 0),
-              returnsGross: prev.returnsGross,
-            });
-          } else {
-            const returnAmt = Math.abs(ord.refund_amount || ord.final_amount || 0);
-            revenueByDate.set(day, {
-              ...prev,
-              returnsGross: prev.returnsGross + returnAmt,
-              netRev:       prev.netRev       - returnAmt,
-            });
-          }
-        }
-
-        const { data: existingRevRecords } = await supabase
-          .from('revenue_records')
-          .select('id, date')
-          .in('date', affectedDates);
-        const existingDateMap = new Map(
-          (existingRevRecords as ExistingRevenueRecord[] | null)?.map(r => [r.date, r.id]) ?? []
-        );
-        const revenueToUpsert = affectedDates.map(date => {
-          const d = revenueByDate.get(date)!;
-          return {
-            id:                  existingDateMap.get(date) ?? generateId(),
-            date,
-            total_gross_revenue: Math.round(d.totalGross),
-            discount:            Math.round(Math.abs(d.discount)),
-            net_revenue:         Math.round(d.netRev),
-            returns_value:       Math.round(d.returnsGross),
-            revenue_other:       0,
-          };
-        });
-        for (let i = 0; i < revenueToUpsert.length; i += IBATCH) {
-          const { error: e } = await supabase
-            .from('revenue_records')
-            .upsert(revenueToUpsert.slice(i, i + IBATCH), { onConflict: 'id' });
-          if (e && !firstError) firstError = e.message;
-        }
-        if (firstError) throw new Error(firstError);
-      }
-
-      res.json({ success: true, customers: customersToUpsert.length, orders: ordersToUpsert.length, revenuedays: affectedDates.length, skipped });
+      res.json({ success: true, customers: customersToUpsert.length, orders: ordersToUpsert.length, revenuedays: rebuilt.daysRebuilt, skipped });
     } catch (error: unknown) {
       console.error('[Import /kiotviet-invoices]', getErrorMessage(error));
       res.status(500).json({ error: getErrorMessage(error) });
