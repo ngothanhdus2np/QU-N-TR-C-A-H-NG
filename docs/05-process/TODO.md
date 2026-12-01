@@ -28,6 +28,8 @@
 > - [ ] Tìm nguyên nhân bằng cách so theo từng NGÀY của 1 tháng (vd 01/2025) với báo cáo KiotViet: đơn trả hàng tính khác ngày? giảm giá trừ 2 lần? đơn thiếu khi nhập file hóa đơn? KHÔNG sửa số trước khi biết nguyên nhân.
 > - [ ] Bảng theo ngày tự lệch giữa (tiền hàng − giảm giá − trả hàng) và cột doanh thu thuần ở hầu hết tháng 2026 → biết cột nào đúng với KiotViet.
 > - [ ] Chặn báo cáo tháng tự động (bộ não thứ 2) cho tới khi hai nguồn khớp.
+> - [ ] **Từ 2026-12-01 (28df203)**: nhập chi tiết hóa đơn sẽ dựng lại `revenue_records` từ `pos_orders` → trang Kiểm tra số liệu (DATA-CHECK-01) so hai nguồn giống nhau, luôn "khớp". Phải sửa trang để so hóa đơn ↔ `kiotviet_report_days` (báo cáo tổng KiotViet) trước khi dùng nó kết luận độ tin cậy.
+> - [ ] App thật: migration `049_kiotviet_report_days.sql` chưa thấy lần chạy tay (deploy.yml 01/12 chạy do push, không chạy migration) → nhờ user bấm Run workflow với ô migration = Có.
 
 ### [ ] 🟡 DATA-CHECK-01 — Trang Kiểm tra số liệu: so hai nguồn doanh thu + niêm phong tháng *(code xong 2026-11-12 trên nhánh `feat/kiem-tra-so-lieu`; chờ user xem thử, chưa gộp `main`, chưa lên app thật)*
 

@@ -3,6 +3,10 @@
 > Chỉ ghi việc đã **hoàn thành**. Không ghi kế hoạch, không ghi TODO.
 > Agent cuối ca → thêm phiên mới lên **đầu file**.
 
+### 2026-12-01
+- **Cập nhật dev theo bản mới nhất**: gộp `main` (28df203 — báo cáo tổng KiotViet tách sang bảng `kiotviet_report_days`, sổ ngày dựng lại từ hóa đơn) vào `preview/bo-nao-thu-2`; xung đột duy nhất ở `supabase_setup.sql`, giữ cả hai bảng mới. tsc không lỗi mới, 840 test pass (4 test `importProducts` lỗi do phiên thiếu thư viện xlsx), `vite build` thành công.
+- Files: supabase_setup.sql (gộp), docs/05-process/HISTORY.md, docs/05-process/TODO.md
+
 ### 2026-11-28
 - **Đưa 2 bản xem trước lên dev**: gộp `feat/chat-so-sanh-doanh-thu` + `feat/kiem-tra-so-lieu` vào nhánh `preview/bo-nao-thu-2` (dựng trên `feat/bo-chuan-giao-dien` để dev giữ trang `/style-guide`). Deploy DEV tự chạy thành công (bản `0f6a3b2`), migration `049_data_check_seals.sql` đã áp vào DB dev. Kiểm tra trên dev.phucsang.com.vn: `/api/data-check/months` và `/api/ai/chat` trả 401 khi chưa đăng nhập; trang Kiểm tra số liệu mở được bằng tài khoản chủ.
 - **Phát hiện trên dữ liệu DEV** (bản sao, chưa đối chiếu với app thật): doanh thu thuần tính từ hóa đơn THẤP HƠN bảng doanh thu theo ngày ở cả 12 tháng 2025 và tháng 1–6/2026, đều khoảng 2–3% mỗi tháng (vd 01/2025 −24.571.000; 08/2025 −13.979.098). Lệch đều mọi tháng → khả năng cao là khác cách tính giữa hai nguồn, chưa tìm nguyên nhân. Bảng theo ngày cũng tự lệch giữa (tiền hàng − giảm giá − trả hàng) và cột doanh thu thuần ở hầu hết các tháng 2026.
